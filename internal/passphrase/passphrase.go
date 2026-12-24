@@ -97,7 +97,7 @@ var DefaultChannels = []string{
 var (
 	ErrNoGame       = errors.New("no passphrase found, and the game does not run")
 	ErrNoPassphrase = errors.New("no passphrase found in the running game's profiles")
-	ErrNoGameFolder = errors.New("no passphrase found, and the running game's folder is unknown or cannot be read")
+	ErrNoGameFolder = errors.New("no passphrase found, and the running game's folder is unknown, or it or a profile in it cannot be read")
 )
 
 type Finder struct {
@@ -130,7 +130,7 @@ func (f *Finder) Find(o Options) ([]Candidate, error) {
 	if p, err := f.readFile(o.PluginDir); err == nil && Valid(p) {
 		add(p, SourceFile)
 	}
-	list, readable := profiles(o.channelFolders())
+	list, clientFolderReadable := profiles(o.channelFolders())
 	secrets, allRead := f.readProfiles(list)
 	for _, secret := range secrets {
 		add(secret.Reveal(), SourceProfile)
@@ -141,7 +141,7 @@ func (f *Finder) Find(o Options) ([]Candidate, error) {
 		return found, nil
 	case !o.Game.Running:
 		return nil, ErrNoGame
-	case o.Game.Exe == "" || !readable || !allRead:
+	case o.Game.Exe == "" || !clientFolderReadable || !allRead:
 		return nil, ErrNoGameFolder
 	default:
 		return nil, ErrNoPassphrase
@@ -240,10 +240,10 @@ func FromProfileXML(r io.Reader) (string, bool) {
 	}
 }
 
-func profiles(channels []string) (list []profile, readable bool) {
+func profiles(channels []string) (list []profile, clientFolderReadable bool) {
 	paths, _ := children(channels, "USER")
 	paths, _ = children(paths, "Client")
-	paths, readable = children(paths, "*")
+	paths, clientFolderReadable = children(paths, "*")
 	for _, name := range []string{"Profiles", "*", "attributes.xml"} {
 		paths, _ = children(paths, name)
 	}
@@ -253,7 +253,7 @@ func profiles(channels []string) (list []profile, readable bool) {
 		}
 	}
 	slices.SortStableFunc(list, func(a, b profile) int { return cmp.Compare(b.changedUnixNano, a.changedUnixNano) })
-	return list[:min(len(list), maxProfiles)], readable
+	return list[:min(len(list), maxProfiles)], clientFolderReadable
 }
 
 func children(folders []string, name string) (paths []string, readable bool) {

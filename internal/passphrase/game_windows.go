@@ -9,6 +9,8 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+const gameProcessAccess = windows.PROCESS_QUERY_LIMITED_INFORMATION
+
 type process struct {
 	started time.Time
 	path    string
@@ -52,7 +54,7 @@ func newestGame(list []process) Game {
 }
 
 func processDetails(pid uint32) (started time.Time, path string) {
-	handle, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+	handle, err := windows.OpenProcess(gameProcessAccess, false, pid)
 	if err != nil {
 		return time.Time{}, ""
 	}

@@ -62,7 +62,7 @@ the plugin sends the situation signals it needs from the start.
 
 ## Non-goals (for now)
 
-- Situations switching button sets in Commander (project 2).
+- Situations switching button sets in Commander (a later step in Commander).
 - Showing plugin values on the KB7 (Commander refuses them by design).
 - Plugin actions from the G703: its buttons live in the mouse's own memory
   and send keys; Commander cannot run a plugin step from them. The G703
@@ -127,9 +127,8 @@ the plugin sends the situation signals it needs from the start.
   one that no button shows, before it reads the next key press. Measured:
   with a change every 50 ms, presses are missed for seconds; every 500 ms,
   the delay is a few milliseconds. The plugin therefore paces its values.
-- **Toolchain:** Go 1.27.4 (installed under the user's `sdk` folder, not
-  on PATH), the same as Commander. No Rust, no Python, no `protoc`
-  installed.
+- **Toolchain:** Go 1.27.4, the same as Commander. Building needs no Rust,
+  Python or `protoc`.
 - **Windows** only for now, like Commander's devices.
 - The game's actions are rate limited (the same action again within 200 ms
   is refused) and filtered (cutscene, menu). Only actions the running game
@@ -144,14 +143,13 @@ the plugin sends the situation signals it needs from the start.
   Go on the same protos; a new game patch means copying the new protos and
   generating again.
 - B. Rust with CIG's crates (official client, mock server, field
-  catalog): least connection code, but a second language and a toolchain
-  that is not installed. Not chosen.
+  catalog): least connection code, but a second language and toolchain.
+  Not chosen.
 - Rejected: building on Sokren's TypeScript (needs a Node runtime, code we
   do not control); Python (users would need Python installed).
 
-For the Commander side, situations later follow approach A of that
-discussion: situations are plugin signals, and Commander, not the plugin,
-decides which buttons show. The plugin never names a page or a layout.
+On Commander's side, situations are plugin signals, and Commander, not the
+plugin, decides which buttons show. The plugin never names a page or a layout.
 
 ## Design
 
@@ -216,7 +214,10 @@ before. A file that changed less than 500 ms ago stays closed for now, since
 the game may still be saving it. What it held before counts until the next
 look, also when a changed file cannot be read for a moment. A time in the
 future, from a wrong clock, counts as old enough: waiting for it could take
-forever.
+forever. A profile that is not there at a look is forgotten. Everything is
+forgotten, so every profile is read again, after the game was off and after
+the game refused every candidate. One goroutine owns the finder that remembers
+all this.
 
 A candidate that the game refuses is skipped for this round, and the next
 one is tried at least 1 s later; so an old `passphrase.txt` never blocks the
@@ -499,7 +500,7 @@ sent within 2 ms of its line (99 of 100); values within 500 ms; a situation
 ### Templates
 
 In `templates/`, with a short README of how to use them today (copy by
-hand), until Commander offers "Load template" (project 2):
+hand), until Commander offers "Load template" (a later step in Commander):
 
 - `displaypad-star-citizen.toml`: `[[button]]` tables to add to a file in
   Commander's `devices/displaypad/profiles/`: buttons that show values
@@ -578,7 +579,8 @@ proto/                       CIG's .proto files, unchanged, and SDK_TAG
 third_party/cig/             CIG's LICENSE and NOTICE
 LICENSE  SECURITY.md         MIT, the plugin's own code
 templates/  assets/pictures/
-tools/                       genproto, sdkwatch, symbols, scsim (a fake game), plughost
+tools/                       symbols, scsim (a fake game), plughost
+tools/sdk/                   a module of its own: genproto, later sdkwatch
 build.ps1                    builds dist/star-citizen/
 .github/workflows/           ci.yml (vet, test, race, build), sdk-watch.yml
 ```

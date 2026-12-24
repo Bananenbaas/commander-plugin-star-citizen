@@ -85,6 +85,13 @@ func TestProcessDetails(t *testing.T) {
 	}
 }
 
+func TestGameProcessAccessIsLimited(t *testing.T) {
+	const queryLimitedInformation = 0x1000
+	if gameProcessAccess != queryLimitedInformation {
+		t.Errorf("got %#x, want %#x", gameProcessAccess, queryLimitedInformation)
+	}
+}
+
 func startProgramThatAllowsOnly(t *testing.T, access string) (pid uint32) {
 	t.Helper()
 	descriptor, err := windows.SecurityDescriptorFromString("D:(A;;" + access + ";;;WD)")
