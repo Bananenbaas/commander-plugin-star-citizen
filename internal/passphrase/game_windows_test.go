@@ -7,22 +7,39 @@ import (
 	"time"
 )
 
+func TestIsGame(t *testing.T) {
+	for name, want := range map[string]bool{
+		"StarCitizen.exe":          true,
+		"STARCITIZEN.EXE":          true,
+		"StarCitizen_Launcher.exe": false,
+		"explorer.exe":             false,
+		"":                         false,
+	} {
+		if got := isGame(name); got != want {
+			t.Errorf("isGame(%q) = %v, want %v", name, got, want)
+		}
+	}
+}
+
 func TestNewestGame(t *testing.T) {
 	early := time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC)
 	late := early.Add(time.Hour)
+	const a, b = `C:\LIVE\Bin64\StarCitizen.exe`, `C:\PTU\Bin64\STARCITIZEN.EXE`
+	const other = `C:\StarCitizen\explorer.exe`
 	tests := []struct {
 		name string
 		list []process
 		want Game
 	}{
 		{"empty list", nil, Game{}},
-		{"other programs", []process{{"explorer.exe", late, `C:\explorer.exe`}, {"StarCitizen_Launcher.exe", late, `C:\l.exe`}}, Game{}},
-		{"any letter case", []process{{"STARCITIZEN.EXE", early, `C:\a`}}, Game{Running: true, Exe: `C:\a`}},
-		{"newest last", []process{{"StarCitizen.exe", early, `C:\a`}, {"StarCitizen.exe", late, `C:\b`}}, Game{Running: true, Exe: `C:\b`}},
-		{"newest first", []process{{"StarCitizen.exe", late, `C:\b`}, {"StarCitizen.exe", early, `C:\a`}}, Game{Running: true, Exe: `C:\b`}},
-		{"nothing readable", []process{{name: "StarCitizen.exe"}}, Game{Running: true}},
-		{"newest has no path", []process{{"StarCitizen.exe", early, `C:\a`}, {"StarCitizen.exe", late, ""}}, Game{Running: true}},
-		{"unreadable beside readable", []process{{"StarCitizen.exe", early, `C:\a`}, {name: "StarCitizen.exe"}}, Game{Running: true, Exe: `C:\a`}},
+		{"one", []process{{early, a}}, Game{Running: true, Exe: a}},
+		{"newest last", []process{{early, a}, {late, b}}, Game{Running: true, Exe: b}},
+		{"newest first", []process{{late, b}, {early, a}}, Game{Running: true, Exe: b}},
+		{"nothing readable", []process{{}}, Game{Running: true}},
+		{"newest has no path", []process{{early, a}, {late, ""}}, Game{Running: true}},
+		{"unreadable beside readable", []process{{early, a}, {}}, Game{Running: true, Exe: a}},
+		{"id used again by another program", []process{{late, other}}, Game{Running: true}},
+		{"the same beside the game", []process{{early, a}, {late, other}}, Game{Running: true, Exe: a}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

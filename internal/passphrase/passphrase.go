@@ -4,11 +4,13 @@ package passphrase
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/binary"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -18,9 +20,12 @@ import (
 )
 
 const (
-	maxFile    = 4 << 10 // bytes read of passphrase.txt
-	maxProfile = 1 << 20 // bytes read of a player profile
-	maxLength  = 128     // characters in a passphrase
+	maxFile     = 4 << 10 // bytes read of passphrase.txt
+	maxProfile  = 1 << 20 // bytes read of a player profile
+	maxProfiles = 16      // player profiles looked at
+	maxLength   = 128     // characters in a passphrase
+
+	settleTime = 2 * time.Second // a file is remembered when it has not changed for so long
 )
 
 const hidden = "(hidden)"
@@ -66,14 +71,16 @@ type Candidate struct {
 // Game says whether the game runs, and from where.
 type Game struct {
 	Running bool
-	Exe     string // full path of StarCitizen.exe, "" when unknown
+	// Exe is the full path of StarCitizen.exe, "" when unknown. Never log it:
+	// it can hold a Windows user name.
+	Exe string
 }
 
 // Options says where Find looks.
 type Options struct {
 	PluginDir string   // the plugin's folder, with data\passphrase.txt
 	Game      Game     // from RunningGame
-	Roots     []string // channel folders for when Game.Exe is unknown, such as DefaultRoots
+	Roots     []string // channel folders for when the game runs and Game.Exe is unknown, such as DefaultRoots
 }
 
 // DefaultRoots are the channel folders of a default install of the game.
@@ -87,14 +94,29 @@ var DefaultRoots = []string{
 var (
 	ErrNoGame       = errors.New("no passphrase found, and the game does not run")
 	ErrNoPassphrase = errors.New("no passphrase found in the running game's profiles")
-	ErrNoGameFolder = errors.New("no passphrase found, and the running game's folder is unknown")
+	ErrNoGameFolder = errors.New("no passphrase found, and the running game's folder is unknown or cannot be read")
 )
 
+// Finder finds passphrases. It remembers what it read in a player profile, so
+// that it opens the game's file again only after a change. The zero value is
+// ready to use, by one goroutine at a time.
+type Finder struct {
+	read map[profile]Secret                  // from the last round; an empty Secret is a profile without one
+	open func(path string) (*os.File, error) // openShared when nil; for tests
+}
+
+// profile is a player profile as it was at one moment.
+type profile struct {
+	path    string
+	changed int64 // Unix time in nanoseconds
+	size    int64
+}
+
 // Find lists the passphrases to try, in this order and each value once: the
-// one in passphrase.txt, then those of the game's player profiles, last
-// changed first. What cannot be read or used is left out. An empty list comes
-// with one of the three errors above; there are no others.
-func Find(o Options) ([]Candidate, error) {
+// one in passphrase.txt, then, only while the game runs, those of its player
+// profiles, last changed first. What cannot be read or used is left out. An
+// empty list comes with one of the three errors above; there are no others.
+func (f *Finder) Find(o Options) ([]Candidate, error) {
 	var found []Candidate
 	add := func(p string, source Source) {
 		if !slices.ContainsFunc(found, func(c Candidate) bool { return c.Secret.Reveal() == p }) {
@@ -102,24 +124,20 @@ func Find(o Options) ([]Candidate, error) {
 		}
 	}
 
-	if data, err := readStart(filepath.Join(o.PluginDir, "data", "passphrase.txt"), maxFile); err == nil {
-		if p := strings.TrimSpace(decode(data)); Valid(p) {
-			add(p, SourceFile)
-		}
+	if p, err := f.readFile(o.PluginDir); err == nil && Valid(p) {
+		add(p, SourceFile)
 	}
-	roots := o.Roots
-	if o.Game.Exe != "" {
+	var roots []string
+	switch {
+	case !o.Game.Running: // the game's files are left alone
+	case o.Game.Exe != "":
 		roots = []string{filepath.Dir(filepath.Dir(o.Game.Exe))} // <channel>\Bin64\StarCitizen.exe
+	default:
+		roots = o.Roots
 	}
-	for _, path := range profiles(roots) {
-		// Read in one go, so that the game's file is open only for a moment.
-		data, err := readStart(path, maxProfile)
-		if err != nil {
-			continue
-		}
-		if p, ok := FromProfileXML(bytes.NewReader(data)); ok {
-			add(p, SourceProfile)
-		}
+	list, readable := profiles(roots)
+	for _, secret := range f.readProfiles(list) {
+		add(secret.Reveal(), SourceProfile)
 	}
 
 	switch {
@@ -127,11 +145,71 @@ func Find(o Options) ([]Candidate, error) {
 		return found, nil
 	case !o.Game.Running:
 		return nil, ErrNoGame
-	case o.Game.Exe == "":
+	case o.Game.Exe == "" || !readable:
 		return nil, ErrNoGameFolder
 	default:
 		return nil, ErrNoPassphrase
 	}
+}
+
+// FileIgnored reports whether passphrase.txt is there but of no use: it
+// cannot be read, or its text cannot be a passphrase. A blank file is fine.
+func (f *Finder) FileIgnored(pluginDir string) bool {
+	p, err := f.readFile(pluginDir)
+	return err != nil || p != "" && !Valid(p)
+}
+
+// readFile gives the text of passphrase.txt without the white space around
+// it, "" when there is no such file.
+func (f *Finder) readFile(pluginDir string) (string, error) {
+	data, err := f.readStart(filepath.Join(pluginDir, "data", "passphrase.txt"), maxFile)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	return strings.TrimSpace(decode(data)), err
+}
+
+// readProfiles gives the passphrases in the profiles and opens only those
+// that are new or changed. Profiles that are not in the list are forgotten.
+func (f *Finder) readProfiles(list []profile) []Secret {
+	var found []Secret
+	read := make(map[profile]Secret)
+	for _, p := range list {
+		secret, known := f.read[p]
+		if !known {
+			// The game may still be writing a file that has just changed.
+			settled := time.Since(time.Unix(0, p.changed)) >= settleTime
+			data, err := f.readStart(p.path, maxProfile)
+			if err != nil {
+				continue
+			}
+			text, _ := FromProfileXML(bytes.NewReader(data))
+			secret, known = NewSecret(text), settled
+		}
+		if known {
+			read[p] = secret
+		}
+		if secret.Reveal() != "" {
+			found = append(found, secret)
+		}
+	}
+	f.read = read
+	return found
+}
+
+// readStart reads at most the first limit bytes of a file, in one go, so that
+// it is open only for a moment.
+func (f *Finder) readStart(path string, limit int64) ([]byte, error) {
+	open := f.open
+	if open == nil {
+		open = openShared
+	}
+	file, err := open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return io.ReadAll(io.LimitReader(file, limit))
 }
 
 // Valid reports whether p can be a passphrase: 1 to 128 printable ASCII
@@ -178,53 +256,39 @@ func FromProfileXML(r io.Reader) (string, bool) {
 }
 
 // profiles lists the player profiles in the channel folders, last changed
-// first.
-func profiles(roots []string) []string {
-	paths := roots
-	for _, name := range []string{"USER", "Client", "*", "Profiles", "*", "attributes.xml"} {
-		paths = children(paths, name)
+// first and not more than maxProfiles. It also reports whether any of the
+// folders has a USER\Client that can be read.
+func profiles(roots []string) (list []profile, readable bool) {
+	paths, _ := children(roots, "USER")
+	paths, _ = children(paths, "Client")
+	paths, readable = children(paths, "*")
+	for _, name := range []string{"Profiles", "*", "attributes.xml"} {
+		paths, _ = children(paths, name)
 	}
-	type profile struct {
-		path    string
-		changed time.Time
-	}
-	var list []profile
 	for _, path := range paths {
 		if info, err := os.Stat(path); err == nil {
-			list = append(list, profile{path, info.ModTime()})
+			list = append(list, profile{path, info.ModTime().UnixNano(), info.Size()})
 		}
 	}
-	slices.SortStableFunc(list, func(a, b profile) int { return b.changed.Compare(a.changed) })
-	sorted := make([]string, len(list))
-	for i, p := range list {
-		sorted[i] = p.path
-	}
-	return sorted
+	slices.SortStableFunc(list, func(a, b profile) int { return cmp.Compare(b.changed, a.changed) })
+	return list[:min(len(list), maxProfiles)], readable
 }
 
 // children lists what is called name in the folders, in any letter case; "*"
-// stands for everything. A folder that cannot be read has no children.
-func children(folders []string, name string) []string {
-	var paths []string
+// stands for every folder. It also reports whether any of the folders could be
+// read.
+func children(folders []string, name string) (paths []string, readable bool) {
 	for _, folder := range folders {
-		entries, _ := os.ReadDir(folder)
+		entries, err := os.ReadDir(folder)
+		readable = readable || err == nil
 		for _, e := range entries {
-			if name == "*" || strings.EqualFold(e.Name(), name) {
+			// A link counts as a folder, since it can lead to one.
+			if strings.EqualFold(e.Name(), name) || name == "*" && !e.Type().IsRegular() {
 				paths = append(paths, filepath.Join(folder, e.Name()))
 			}
 		}
 	}
-	return paths
-}
-
-// readStart reads at most the first limit bytes of a file.
-func readStart(path string, limit int64) ([]byte, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	return io.ReadAll(io.LimitReader(f, limit))
+	return paths, readable
 }
 
 // decode reads text as UTF-8, or as UTF-16 when it starts with that mark:

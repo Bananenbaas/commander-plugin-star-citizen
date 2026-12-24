@@ -185,26 +185,35 @@ The plugin makes a list of candidates and tries them in this order:
    the plugin cannot find the passphrase by itself. It lives in `data\`
    because Commander fingerprints every other file of the plugin; the plugin
    itself writes nothing outside `data\` either.
-2. The game's player profile, as StarDeck does: the attribute
+2. While the game runs, its player profiles, as StarDeck does: the attribute
    `GameTelemetryPassphrase` in `USER\Client\*\Profiles\*\attributes.xml`
    (folder names in any letter case, at most 1 MiB read) under the channel
    folder (`LIVE`, `PTU`, `EPTU`). The channel folder is found from the
    running `StarCitizen.exe` (its folder's parent; the most recently started
-   one), else the default install folders
-   `C:\Program Files\Roberts Space Industries\StarCitizen\<channel>`. The
-   most recently changed file comes first. The game's process is opened with
-   `PROCESS_QUERY_LIMITED_INFORMATION` only, never with more: there is an
-   anti-cheat beside it.
+   one). Only when its path cannot be read, the default install folders
+   `C:\Program Files\Roberts Space Industries\StarCitizen\<channel>` are used.
+   The most recently changed file comes first, and at most 16 are looked at.
+   The game's process is opened with `PROCESS_QUERY_LIMITED_INFORMATION`
+   only, never with more: there is an anti-cheat beside it.
+
+The game's files are left alone as much as possible. While the game does not
+run, only `passphrase.txt` counts, so the game's passphrase is never offered to
+another program on the port either. A profile is opened for reading only,
+for a moment, and in a way that lets the game write, rename or delete it at
+the same time. What it held is remembered, and it is opened again only when
+its time or size has changed, or when it could not be read or had changed
+less than 2 s before.
 
 A candidate that the game refuses is skipped for this round, and the next
 one is tried at least 1 s later; so an old `passphrase.txt` never blocks the
 right one in the profile. When all are refused: `Wrong passphrase`, wait
-10 s, read everything again.
+10 s, look at everything again.
 
 Nothing found while the game does not run is simply `Offline`. Nothing
 found while the game does run is `No passphrase`, with one log line that
 says to switch on Game Telemetry in the game's options, or, when the game's
-folder could not be read, to put the passphrase in `data\passphrase.txt`.
+folder is unknown or cannot be read, to put the passphrase in
+`data\passphrase.txt`.
 
 The passphrase is never logged, never sent anywhere but `127.0.0.1:2942`.
 Errors from the game are logged by their code only, never by their text,

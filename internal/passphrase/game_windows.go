@@ -1,6 +1,7 @@
 package passphrase
 
 import (
+	"path/filepath"
 	"strings"
 	"time"
 	"unsafe"
@@ -8,10 +9,9 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// process is a program in the process list. Only for the game are started and
-// path filled in, and then only when Windows gives them.
+// process is a process with the name of the game. What Windows does not give is
+// the zero value.
 type process struct {
-	name    string
 	started time.Time
 	path    string
 }
@@ -28,11 +28,11 @@ func RunningGame() Game {
 	var list []process
 	entry := windows.ProcessEntry32{Size: uint32(unsafe.Sizeof(windows.ProcessEntry32{}))}
 	for err = windows.Process32First(snapshot, &entry); err == nil; err = windows.Process32Next(snapshot, &entry) {
-		p := process{name: windows.UTF16ToString(entry.ExeFile[:])}
-		if isGame(p.name) {
-			p.started, p.path = processDetails(entry.ProcessID)
+		if !isGame(windows.UTF16ToString(entry.ExeFile[:])) {
+			continue
 		}
-		list = append(list, p)
+		started, path := processDetails(entry.ProcessID)
+		list = append(list, process{started, path})
 	}
 	return newestGame(list)
 }
@@ -40,12 +40,16 @@ func RunningGame() Game {
 func isGame(name string) bool { return strings.EqualFold(name, "StarCitizen.exe") }
 
 // newestGame picks the game that started last; one with an unknown start
-// counts as the oldest.
+// counts as the oldest. Details with another program in them are not the
+// game's: Windows can give the id of a process that ended to a new one.
 func newestGame(list []process) Game {
 	var game Game
 	var newest time.Time
 	for _, p := range list {
-		if isGame(p.name) && (!game.Running || p.started.After(newest)) {
+		if p.path != "" && !isGame(filepath.Base(p.path)) {
+			p = process{}
+		}
+		if !game.Running || p.started.After(newest) {
 			game = Game{Running: true, Exe: p.path}
 			newest = p.started
 		}

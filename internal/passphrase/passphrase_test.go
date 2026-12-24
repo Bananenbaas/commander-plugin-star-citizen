@@ -19,18 +19,27 @@ import (
 // All passphrases in these tests are made up.
 const (
 	fromFile    = "canal-iris-diamond"
-	fromProfile = "pilot-comet-harbour"
+	fromProfile = "pilot-comet-harbor"
 )
+
+// playing is a game that runs from an unknown folder, so that Roots count.
+var playing = Game{Running: true}
+
+// The helpers fail with fixed texts: a path can hold a user name.
 
 func write(t *testing.T, path, content string) string {
 	t.Helper()
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatal(err)
+	if os.MkdirAll(filepath.Dir(path), 0o755) != nil || os.WriteFile(path, []byte(content), 0o644) != nil {
+		t.Fatal("cannot write a test file")
 	}
 	return path
+}
+
+func makeFolder(t *testing.T, path string) {
+	t.Helper()
+	if os.MkdirAll(path, 0o755) != nil {
+		t.Fatal("cannot make a test folder")
+	}
 }
 
 func writeFile(t *testing.T, pluginDir, content string) {
@@ -38,28 +47,35 @@ func writeFile(t *testing.T, pluginDir, content string) {
 	write(t, filepath.Join(pluginDir, "data", "passphrase.txt"), content)
 }
 
-// writeProfile uses the lower-case folder names of a real install.
+// profilePath uses the lower-case folder names of a real install.
+func profilePath(channel, client, profile string) string {
+	return filepath.Join(channel, "user", "client", client, "Profiles", profile, "attributes.xml")
+}
+
 func writeProfile(t *testing.T, channel, client, profile, content string) string {
 	t.Helper()
-	return write(t, filepath.Join(channel, "user", "client", client, "Profiles", profile, "attributes.xml"), content)
+	return write(t, profilePath(channel, client, profile), content)
 }
 
 func profileXML(value string) string {
 	return `<Attributes Version="35"><Attr name="GameTelemetryPassphrase" value="` + value + `"/></Attributes>`
 }
 
+var testStart = time.Now()
+
+// setChanged gives a file the same time for the same ago.
 func setChanged(t *testing.T, path string, ago time.Duration) {
 	t.Helper()
-	when := time.Now().Add(-ago)
-	if err := os.Chtimes(path, when, when); err != nil {
-		t.Fatal(err)
+	when := testStart.Add(-ago)
+	if os.Chtimes(path, when, when) != nil {
+		t.Fatal("cannot set the time of a test file")
 	}
 }
 
 // expect checks the candidates, written as "value (source)", in order.
-func expect(t *testing.T, o Options, want ...string) {
+func expect(t *testing.T, f *Finder, o Options, want ...string) {
 	t.Helper()
-	found, err := Find(o)
+	found, err := f.Find(o)
 	if err != nil {
 		t.Fatalf("Find: %v", err)
 	}
@@ -76,37 +92,47 @@ func TestFileThenProfile(t *testing.T) {
 	plugin, channel := t.TempDir(), t.TempDir()
 	writeFile(t, plugin, fromFile)
 	writeProfile(t, channel, "0", "default", profileXML(fromProfile))
-	expect(t, Options{PluginDir: plugin, Roots: []string{channel}},
+	expect(t, new(Finder), Options{PluginDir: plugin, Game: playing, Roots: []string{channel}},
 		fromFile+" (passphrase.txt)", fromProfile+" (game profile)")
 }
 
 func TestBlankFileIsSkipped(t *testing.T) {
-	tests := map[string]string{
-		"empty":             "",
-		"white space":       " \r\n\t\r\n",
-		"only a mark":       "\xEF\xBB\xBF",
-		"too long":          strings.Repeat("a", 129),
-		"two lines":         "canal\r\niris",
-		"other letters":     "pilot-é",
-		"UTF-16, no mark":   "c\x00a\x00n\x00a\x00l\x00",
-		"text past 4 KiB":   strings.Repeat(" ", 4096) + fromFile,
-		"odd UTF-16 rubble": "\xFF\xFE\x00\xD8\x01",
+	tests := []struct {
+		name, content string
+		ignored       bool
+	}{
+		{"empty", "", false},
+		{"white space", " \r\n\t\r\n", false},
+		{"only a mark", "\xEF\xBB\xBF", false},
+		{"nothing in the first 4 KiB", strings.Repeat(" ", 4096) + fromFile, false},
+		{"too long", strings.Repeat("a", 129), true},
+		{"two lines", "canal\r\niris", true},
+		{"other letters", "pilot-é", true},
+		{"UTF-16, no mark", "c\x00a\x00n\x00a\x00l\x00", true},
+		{"odd UTF-16 rubble", "\xFF\xFE\x00\xD8\x01", true},
 	}
-	for name, content := range tests {
-		t.Run(name, func(t *testing.T) {
-			plugin, channel := t.TempDir(), t.TempDir()
-			writeFile(t, plugin, content)
-			writeProfile(t, channel, "0", "default", profileXML(fromProfile))
-			expect(t, Options{PluginDir: plugin, Roots: []string{channel}}, fromProfile+" (game profile)")
+	check := func(t *testing.T, plugin string, ignored bool) {
+		t.Helper()
+		channel := t.TempDir()
+		writeProfile(t, channel, "0", "default", profileXML(fromProfile))
+		var f Finder
+		expect(t, &f, Options{PluginDir: plugin, Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+		if got := f.FileIgnored(plugin); got != ignored {
+			t.Errorf("FileIgnored = %v, want %v", got, ignored)
+		}
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			plugin := t.TempDir()
+			writeFile(t, plugin, tt.content)
+			check(t, plugin, tt.ignored)
 		})
 	}
+	t.Run("missing", func(t *testing.T) { check(t, t.TempDir(), false) })
 	t.Run("a folder", func(t *testing.T) {
-		plugin, channel := t.TempDir(), t.TempDir()
-		if err := os.MkdirAll(filepath.Join(plugin, "data", "passphrase.txt"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		writeProfile(t, channel, "0", "default", profileXML(fromProfile))
-		expect(t, Options{PluginDir: plugin, Roots: []string{channel}}, fromProfile+" (game profile)")
+		plugin := t.TempDir()
+		makeFolder(t, filepath.Join(plugin, "data", "passphrase.txt"))
+		check(t, plugin, true)
 	})
 }
 
@@ -129,7 +155,11 @@ func TestFileEncodings(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			plugin := t.TempDir()
 			writeFile(t, plugin, content)
-			expect(t, Options{PluginDir: plugin}, fromFile+" (passphrase.txt)")
+			var f Finder
+			expect(t, &f, Options{PluginDir: plugin}, fromFile+" (passphrase.txt)")
+			if f.FileIgnored(plugin) {
+				t.Error("FileIgnored = true, want false")
+			}
 		})
 	}
 }
@@ -140,7 +170,7 @@ func TestSameValueOnce(t *testing.T) {
 	writeProfile(t, channel, "0", "default", profileXML(fromFile))
 	setChanged(t, writeProfile(t, channel, "1", "default", profileXML(fromProfile)), time.Hour)
 	setChanged(t, writeProfile(t, channel, "2", "default", profileXML(fromProfile)), 2*time.Hour)
-	expect(t, Options{PluginDir: plugin, Roots: []string{channel}},
+	expect(t, new(Finder), Options{PluginDir: plugin, Game: playing, Roots: []string{channel}},
 		fromFile+" (passphrase.txt)", fromProfile+" (game profile)")
 }
 
@@ -151,8 +181,45 @@ func TestProfilesNewestFirst(t *testing.T) {
 	setChanged(t, writeProfile(t, live, "1", "default", profileXML("fourth")), 4*time.Hour)
 	setChanged(t, writeProfile(t, ptu, "0", "default", profileXML("second")), 2*time.Hour)
 	setChanged(t, writeProfile(t, ptu, "1", "default", "<Attributes"), time.Minute)
-	expect(t, Options{PluginDir: t.TempDir(), Roots: []string{live, filepath.Join(live, "missing"), ptu}},
+	expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{live, filepath.Join(live, "missing"), ptu}},
 		"first (game profile)", "second (game profile)", "third (game profile)", "fourth (game profile)")
+}
+
+func TestSixteenProfilesAtMost(t *testing.T) {
+	channel := t.TempDir()
+	var want []string
+	for i := range 20 {
+		value := fmt.Sprintf("pilot-%d", i)
+		setChanged(t, writeProfile(t, channel, fmt.Sprint(i), "default", profileXML(value)), time.Duration(i+1)*time.Hour)
+		if i < 16 {
+			want = append(want, value+" (game profile)")
+		}
+	}
+	expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, want...)
+}
+
+func TestOddProfiles(t *testing.T) {
+	channel := t.TempDir()
+	write(t, filepath.Join(channel, "user", "client", "0"), "a file")
+	makeFolder(t, profilePath(channel, "1", "default"))
+	write(t, filepath.Join(channel, "user", "client", "2", "Profiles", "loose.txt"), "a file")
+	o := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+	if _, err := new(Finder).Find(o); !errors.Is(err, ErrNoGameFolder) {
+		t.Errorf("got error %v, want %v", err, ErrNoGameFolder)
+	}
+	writeProfile(t, channel, "2", "default", profileXML(fromProfile))
+	expect(t, new(Finder), o, fromProfile+" (game profile)")
+}
+
+// A loose file is not listed as a folder, so that it is not opened as one.
+func TestEveryFolder(t *testing.T) {
+	folder := t.TempDir()
+	write(t, filepath.Join(folder, "loose.txt"), "a file")
+	makeFolder(t, filepath.Join(folder, "0"))
+	paths, readable := children([]string{folder}, "*")
+	if len(paths) != 1 || filepath.Base(paths[0]) != "0" || !readable {
+		t.Errorf("got %d folders, readable %v, want only the folder 0", len(paths), readable)
+	}
 }
 
 func TestGameFolder(t *testing.T) {
@@ -163,41 +230,180 @@ func TestGameFolder(t *testing.T) {
 	exe := filepath.Join(live, "Bin64", "StarCitizen.exe")
 
 	t.Run("the running game's folder only", func(t *testing.T) {
-		expect(t, Options{PluginDir: t.TempDir(), Game: Game{Running: true, Exe: exe}, Roots: []string{elsewhere}},
+		expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: Game{Running: true, Exe: exe}, Roots: []string{elsewhere}},
 			"from-live (game profile)")
 	})
 	t.Run("the default folders when its path is unknown", func(t *testing.T) {
-		expect(t, Options{PluginDir: t.TempDir(), Game: Game{Running: true}, Roots: []string{elsewhere}},
+		expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{elsewhere}},
 			"from-elsewhere (game profile)")
 	})
 	t.Run("upper-case folders", func(t *testing.T) {
 		channel := t.TempDir()
 		write(t, filepath.Join(channel, "USER", "CLIENT", "0", "PROFILES", "DEFAULT", "ATTRIBUTES.XML"), profileXML("from-upper"))
-		expect(t, Options{PluginDir: t.TempDir(), Roots: []string{channel}}, "from-upper (game profile)")
+		expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, "from-upper (game profile)")
 	})
 }
 
 func TestNothingFound(t *testing.T) {
-	channel := t.TempDir()
-	writeProfile(t, channel, "0", "default", profileXML(""))
-	exe := filepath.Join(channel, "Bin64", "StarCitizen.exe")
+	blank, bare := t.TempDir(), t.TempDir()
+	writeProfile(t, blank, "0", "default", profileXML(""))
+	fileAsFolder := t.TempDir()
+	write(t, filepath.Join(fileAsFolder, "user", "client"), "a file")
+	empty := t.TempDir()
+	makeFolder(t, filepath.Join(empty, "user", "client"))
+	exe := func(channel string) Game {
+		return Game{Running: true, Exe: filepath.Join(channel, "Bin64", "StarCitizen.exe")}
+	}
 	tests := []struct {
-		name string
-		game Game
-		want error
+		name  string
+		game  Game
+		roots []string
+		want  error
 	}{
-		{"not running", Game{}, ErrNoGame},
-		{"running, folder unknown", Game{Running: true}, ErrNoGameFolder},
-		{"running, folder known", Game{Running: true, Exe: exe}, ErrNoPassphrase},
+		{"not running", Game{}, []string{blank}, ErrNoGame},
+		{"running, path unknown", playing, []string{blank}, ErrNoGameFolder},
+		{"running, path unknown, no roots", playing, nil, ErrNoGameFolder},
+		{"running, no passphrase in the profile", exe(blank), nil, ErrNoPassphrase},
+		{"running, no profile yet", exe(empty), nil, ErrNoPassphrase},
+		{"running, no client folder", exe(bare), []string{blank}, ErrNoGameFolder},
+		{"running, a file as client folder", exe(fileAsFolder), nil, ErrNoGameFolder},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			found, err := Find(Options{PluginDir: t.TempDir(), Game: tt.game, Roots: []string{channel}})
+			found, err := new(Finder).Find(Options{PluginDir: t.TempDir(), Game: tt.game, Roots: tt.roots})
 			if len(found) != 0 || err == nil || !errors.Is(err, tt.want) {
 				t.Errorf("got %d candidates and error %v, want none and %v", len(found), err, tt.want)
 			}
 		})
 	}
+}
+
+// countingFinder also gives the number of times it opened a profile.
+func countingFinder() (*Finder, *int) {
+	opened := new(int)
+	return &Finder{open: func(path string) (*os.File, error) {
+		if filepath.Base(path) == "attributes.xml" {
+			*opened++
+		}
+		return openShared(path)
+	}}, opened
+}
+
+func expectOpened(t *testing.T, opened *int, want int) {
+	t.Helper()
+	if *opened != want {
+		t.Errorf("profiles opened %d times, want %d", *opened, want)
+	}
+}
+
+func TestGameOffLeavesProfilesAlone(t *testing.T) {
+	plugin, channel := t.TempDir(), t.TempDir()
+	setChanged(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), time.Hour)
+	f, opened := countingFinder()
+	off := Options{PluginDir: plugin, Roots: []string{channel}}
+	if found, err := f.Find(off); len(found) != 0 || !errors.Is(err, ErrNoGame) {
+		t.Errorf("got %d candidates and error %v, want none and %v", len(found), err, ErrNoGame)
+	}
+	writeFile(t, plugin, fromFile)
+	expect(t, f, off, fromFile+" (passphrase.txt)")
+	expectOpened(t, opened, 0)
+
+	on := off
+	on.Game = playing
+	expect(t, f, on, fromFile+" (passphrase.txt)", fromProfile+" (game profile)")
+	expect(t, f, off, fromFile+" (passphrase.txt)")
+}
+
+func TestUnchangedProfileIsOpenedOnce(t *testing.T) {
+	channel := t.TempDir()
+	setChanged(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), time.Hour)
+	setChanged(t, writeProfile(t, channel, "1", "default", profileXML("")), time.Hour)
+	f, opened := countingFinder()
+	for range 3 {
+		expect(t, f, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+	}
+	expectOpened(t, opened, 2)
+}
+
+func TestChangedProfileIsReadAgain(t *testing.T) {
+	channel := t.TempDir()
+	o := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+	f, opened := countingFinder()
+	for i, step := range []struct {
+		value string
+		ago   time.Duration
+	}{
+		{"canal", 3 * time.Hour},
+		{"comet", 2 * time.Hour},     // same size, other time
+		{"comet-two", 2 * time.Hour}, // other size, same time
+	} {
+		setChanged(t, writeProfile(t, channel, "0", "default", profileXML(step.value)), step.ago)
+		expect(t, f, o, step.value+" (game profile)")
+		expectOpened(t, opened, i+1)
+	}
+}
+
+func TestFreshProfileIsReadAgain(t *testing.T) {
+	channel := t.TempDir()
+	path := writeProfile(t, channel, "0", "default", profileXML(fromProfile))
+	now := time.Now().Add(time.Minute) // surely less than 2 s ago, however slow the test runs
+	if os.Chtimes(path, now, now) != nil {
+		t.Fatal("cannot set the time of a test file")
+	}
+	f, opened := countingFinder()
+	for range 2 {
+		expect(t, f, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+	}
+	expectOpened(t, opened, 2)
+}
+
+func TestFailedReadIsTriedAgain(t *testing.T) {
+	failures := map[string]func(path string) (*os.File, error){
+		"open": func(string) (*os.File, error) { return nil, os.ErrPermission },
+		"read": func(path string) (*os.File, error) {
+			file, err := openShared(path)
+			if err == nil {
+				file.Close()
+			}
+			return file, err
+		},
+	}
+	for name, fail := range failures {
+		t.Run(name, func(t *testing.T) {
+			channel := t.TempDir()
+			setChanged(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), time.Hour)
+			exe := filepath.Join(channel, "Bin64", "StarCitizen.exe")
+			o := Options{PluginDir: t.TempDir(), Game: Game{Running: true, Exe: exe}}
+			f := &Finder{open: fail}
+			if _, err := f.Find(o); !errors.Is(err, ErrNoPassphrase) {
+				t.Errorf("got error %v, want %v", err, ErrNoPassphrase)
+			}
+			f.open = nil
+			expect(t, f, o, fromProfile+" (game profile)")
+		})
+	}
+}
+
+func TestUnlistedProfileIsForgotten(t *testing.T) {
+	channel := t.TempDir()
+	on := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+	off := Options{PluginDir: on.PluginDir}
+	f, opened := countingFinder()
+	path := writeProfile(t, channel, "0", "default", profileXML(fromProfile))
+	setChanged(t, path, time.Hour)
+	expect(t, f, on, fromProfile+" (game profile)")
+
+	f.Find(off)
+	expect(t, f, on, fromProfile+" (game profile)")
+	expectOpened(t, opened, 2)
+
+	if os.Remove(path) != nil {
+		t.Fatal("cannot remove a test file")
+	}
+	f.Find(on)
+	setChanged(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), time.Hour)
+	expect(t, f, on, fromProfile+" (game profile)")
+	expectOpened(t, opened, 3)
 }
 
 func TestDefaultRoots(t *testing.T) {
@@ -211,7 +417,7 @@ func TestDefaultRoots(t *testing.T) {
 func TestFromProfileXML(t *testing.T) {
 	written, err := os.ReadFile(filepath.Join("testdata", "attributes.xml"))
 	if err != nil {
-		t.Fatal(err)
+		t.Fatal("cannot read testdata")
 	}
 	filler := "<Attributes><!--" + strings.Repeat("x", 2<<20) + "-->"
 	tests := []struct{ name, xml, want string }{
@@ -286,6 +492,10 @@ func TestSecretIsHidden(t *testing.T) {
 	}
 
 	candidate := Candidate{Secret: secret, Source: SourceFile}
+	channel := t.TempDir()
+	setChanged(t, writeProfile(t, channel, "0", "default", profileXML(fromFile)), time.Hour)
+	var used Finder
+	expect(t, &used, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromFile+" (game profile)")
 	type unexported struct{ secret Secret }
 	values := map[string]any{
 		"secret":     secret,
@@ -294,6 +504,7 @@ func TestSecretIsHidden(t *testing.T) {
 		"candidates": []Candidate{candidate},
 		"unexported": unexported{secret},
 		"behind one": &unexported{secret},
+		"finder":     &used,
 		"error":      fmt.Errorf("wrapped: %w", refusedError{secret}),
 		"error text": fmt.Errorf("wrapped: %v", candidate),
 	}
