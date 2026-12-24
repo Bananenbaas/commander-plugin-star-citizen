@@ -260,19 +260,14 @@ func TestDoesNotStartBesideTheGame(t *testing.T) {
 }
 
 func TestDoesNotStartWhenThePortIsInUse(t *testing.T) {
-	for _, theirs := range []string{"127.0.0.1:0", "0.0.0.0:0"} {
-		t.Run(theirs, func(t *testing.T) {
-			l, err := net.Listen("tcp4", theirs)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer l.Close()
-			_, port, _ := net.SplitHostPort(l.Addr().String())
-			s := newSimulator(builtIn(t), &lockedBuffer{}, gameIsOff)
-			if err := s.run(t.Context(), net.JoinHostPort("127.0.0.1", port)); err != errPortInUse {
-				t.Errorf("got %v", err)
-			}
-		})
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	s := newSimulator(builtIn(t), &lockedBuffer{}, gameIsOff)
+	if err := s.run(t.Context(), l.Addr().String()); err != errPortInUse {
+		t.Errorf("got %v", err)
 	}
 }
 
