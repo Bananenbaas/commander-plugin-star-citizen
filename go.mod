@@ -5,7 +5,7 @@ go 1.27
 toolchain go1.27.4
 
 require (
-	github.com/Bananenbaas/commander-plugins v0.2.0
+	github.com/Bananenbaas/commander-plugins v0.2.1
 	golang.org/x/sys v0.48.0
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
