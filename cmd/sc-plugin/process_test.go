@@ -19,12 +19,12 @@ import (
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/frametest"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/passphrase"
-	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry/telemetrytest"
 )
 
 const (
 	childVariable = "SC_PLUGIN_CHILD"
+	gameVariable  = "SC_PLUGIN_GAME"
 	librariesTalk = "libraries talk"
 
 	commanderKillsAfter = 2 * time.Second
@@ -33,10 +33,10 @@ const (
 
 func TestMain(m *testing.M) {
 	if os.Getenv(childVariable) == "1" {
-		if os.Args[1] == librariesTalk {
+		if len(os.Args) > 1 && os.Args[1] == librariesTalk {
 			letLibrariesTalk()
 		} else {
-			playPlugin(os.Args[1])
+			playPlugin(os.Getenv(gameVariable))
 		}
 		return
 	}
@@ -51,30 +51,39 @@ func letLibrariesTalk() {
 	grpclog.Error("error")
 }
 
-func childCommand(t *testing.T, argument string) *exec.Cmd {
+func childCommand(t *testing.T, gameAddr string, arguments ...string) *exec.Cmd {
 	t.Helper()
 	program, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command(program, argument)
-	cmd.Env = append(os.Environ(), childVariable+"=1", "GORACE=atexit_sleep_ms=0")
+	cmd := exec.Command(program, arguments...)
+	cmd.Dir = folderWithPassphrase(t, "secret")
+	cmd.Env = append(os.Environ(), childVariable+"=1", gameVariable+"="+gameAddr, "GORACE=atexit_sleep_ms=0")
 	return cmd
+}
+
+func folderWithPassphrase(t *testing.T, secret string) string {
+	t.Helper()
+	folder := t.TempDir()
+	data := filepath.Join(folder, "data")
+	if err := os.Mkdir(data, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(data, "passphrase.txt"), []byte(secret), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return folder
 }
 
 func playPlugin(gameAddr string) {
 	silenceLibraries()
-	secret := passphrase.Candidate{Secret: passphrase.NewSecret("secret"), Source: passphrase.SourceProfile}
-	err := run(context.Background(), os.Stdin, os.Stdout, deps{
-		candidates:  func() ([]passphrase.Candidate, error) { return []passphrase.Candidate{secret}, nil },
-		forget:      func() {},
-		fileIgnored: func() bool { return false },
-		dial: func(ctx context.Context) (net.Conn, error) {
-			return new(net.Dialer).DialContext(ctx, "tcp", gameAddr)
-		},
-		waits: telemetry.DefaultWaits,
-	})
-	if err != nil {
+	gameIsOff := func() passphrase.Game { return passphrase.Game{} }
+	d := shipped(&passphraseSearch{pluginDir: ".", runningGame: gameIsOff})
+	d.dial = func(ctx context.Context) (net.Conn, error) {
+		return new(net.Dialer).DialContext(ctx, "tcp", gameAddr)
+	}
+	if run(context.Background(), os.Stdin, os.Stdout, d) != nil {
 		os.Exit(1)
 	}
 }
@@ -223,5 +232,5 @@ func TestShippedProgramEndsWithoutHello(t *testing.T) {
 }
 
 func TestLibrariesAreSilent(t *testing.T) {
-	startChild(t, childCommand(t, librariesTalk)).endsAfterInputIsClosed()
+	startChild(t, childCommand(t, "", librariesTalk)).endsAfterInputIsClosed()
 }

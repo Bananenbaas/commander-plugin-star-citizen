@@ -114,7 +114,9 @@ game's telemetry schemas in `proto/`, the code generated from them in
 ([source and version](third_party/cig/README.md)). The built program
 contains them, so as a whole it is free of charge, non-commercial and only
 for Star Citizen. The licenses of Go and of the other libraries in the program
-are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The test program in
+`tools/plughost` uses Commander's code, so that folder is under the
+[GPL](tools/plughost/LICENSE); it isn't part of the plugin.
 
 Star Citizen, Roberts Space Industries, Cloud Imperium and related names and
 logos are trademarks of Cloud Imperium Games.

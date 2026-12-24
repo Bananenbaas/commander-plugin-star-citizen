@@ -645,7 +645,10 @@ proto/                       CIG's .proto files, unchanged, and SDK_TAG
 third_party/cig/             CIG's LICENSE and NOTICE
 LICENSE  SECURITY.md         MIT, the plugin's own code
 templates/  assets/pictures/
-tools/                       symbols, scsim (a fake game), plughost
+internal/e2e/                the plugin against the real Commander
+tools/                       symbols, scsim (a fake game)
+tools/plughost/              a module of its own, GPL: Commander's plugin
+                             manager for internal/e2e, never shipped
 tools/sdk/                   a module of its own: genproto, later sdkwatch
 build.ps1                    builds dist/star-citizen/
 .github/workflows/           ci.yml (vet, test, race, build), sdk-watch.yml
@@ -717,9 +720,23 @@ program does not use, so only that step in CI switches it on.
   with a timer. After a wanted change, `go test ./cmd/sc-plugin -run TestReplay
   -update` writes the output files again; read what changed.
 - A run against Commander's real plugin manager and layout loader, built from
-  a temporary copy of Commander's source. Commander itself is not touched.
+  a temporary copy of a commit of Commander's source:
+  `tools/plughost/run.ps1`. Commander itself is not touched. Without the script
+  the test in `internal/e2e` is skipped, also in CI. The plugin in it is the test
+  build of `cmd/sc-plugin`, which differs from the shipped program in two things:
+  the game's address comes from outside, and it never looks for the real game or
+  its passphrase. The test host stops unless its folder holds the file
+  `plughost-test`: the manager starts every plugin that is on, so it must never
+  get a real configuration.
 - `tools/scsim`, a fake game on the real port, so that buttons and lights can
-  be seen working without the game.
+  be seen working without the game: `go run ./tools/scsim`, with the word
+  `simulator` in `data\passphrase.txt`, to be deleted afterwards. It plays a
+  made-up minute again and again, or with `-session` a file as the replays use,
+  and sends 20 frames a second. Gear, shields and lights follow the plugin's
+  actions until the session itself changes them. It listens on this PC only, does
+  not start while the game runs or the port is in use, and stops when the game
+  starts: from then on the plugin offers the passphrase of the real game. It never
+  prints a passphrase that it received, nor an action name that it does not know.
 - In the game, by hand: the situations (including a multi-crew mining
   or salvage ship such as the MOLE or Reclaimer, to see whether a crew or
   turret seat reports MINING or SALVAGE), N/O/B lighting, the action list.
