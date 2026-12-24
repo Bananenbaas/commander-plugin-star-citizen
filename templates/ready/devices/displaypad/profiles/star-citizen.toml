@@ -1,0 +1,89 @@
+[[button]]
+position = 0
+symbol = "media/symbols/sc_shields.png"
+color = "#30E070"
+title_size = "large"
+plugin = "star-citizen"
+plugin_value = "shields"
+plugin_text = "Shields {value}"
+
+[[button]]
+position = 1
+symbol = "media/symbols/sc_hull.png"
+color = "#30E070"
+title_size = "large"
+plugin = "star-citizen"
+plugin_value = "hull"
+plugin_text = "Hull {value}"
+
+[[button]]
+position = 2
+symbol = "media/symbols/sc_fuel.png"
+color = "#30E070"
+title_size = "large"
+plugin = "star-citizen"
+plugin_value = "fuel"
+plugin_text = "Fuel {value}"
+
+[[button]]
+position = 3
+symbol = "media/symbols/sc_quantum_fuel.png"
+color = "#FF9000"
+title_size = "large"
+plugin = "star-citizen"
+plugin_value = "quantum_fuel"
+plugin_text = "QT fuel {value}"
+
+[[button]]
+position = 4
+symbol = "media/symbols/sc_speed.png"
+color = "#00AAFF"
+title_size = "large"
+plugin = "star-citizen"
+plugin_value = "speed_or_eta"
+plugin_text = "{value}"
+
+[[button]]
+position = 5
+symbol = "media/symbols/sc_altitude.png"
+color = "#00AAFF"
+title_size = "large"
+plugin = "star-citizen"
+plugin_value = "altitude"
+plugin_text = "Alt {value}"
+
+[[button]]
+position = 6
+picture = "media/pictures/sc_gear.png"
+color = "#30E070"
+action = ["plugin star-citizen gear"]
+
+[[button]]
+position = 7
+picture = "media/pictures/sc_lights.png"
+color = "#FFAA00"
+action = ["plugin star-citizen lights"]
+
+[[button]]
+position = 8
+picture = "media/pictures/sc_flight_ready.png"
+color = "#00AAFF"
+action = ["plugin star-citizen flight_ready"]
+
+[[button]]
+position = 9
+picture = "media/pictures/sc_quantum_mode.png"
+color = "#A040FF"
+action = ["plugin star-citizen quantum_mode"]
+
+[[button]]
+position = 10
+picture = "media/pictures/sc_mining_mode.png"
+color = "#FF9000"
+action = ["plugin star-citizen mining_mode"]
+
+[[button]]
+position = 11
+picture = "media/pictures/sc_salvage_mode.png"
+color = "#00D0A0"
+action = ["plugin star-citizen salvage_mode"]

@@ -1,0 +1,5 @@
+name = "Star Citizen"
+program = "StarCitizen.exe"
+
+[devices]
+kb7 = 4

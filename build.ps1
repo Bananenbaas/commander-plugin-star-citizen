@@ -137,8 +137,12 @@ function New-DistFolder {
     foreach ($source in $copies.Keys) {
         Copy-Item -LiteralPath (Join-Path $repo $source) -Destination (Join-Path $dist $copies[$source])
     }
-    Copy-Tree (Join-Path $repo 'assets\pictures') (Join-Path $dist 'pictures') '.png'
     Copy-Tree (Join-Path $repo 'templates') (Join-Path $dist 'templates') '.toml', '.md'
+    foreach ($kind in 'pictures', 'symbols') {
+        $drawings = Join-Path $repo "assets\$kind"
+        Copy-Tree $drawings (Join-Path $dist $kind) '.png'
+        Copy-Tree $drawings (Join-Path $dist "templates\ready\media\$kind") '.png'
+    }
 }
 
 function Test-ProgramNotRunning([string]$Program) {

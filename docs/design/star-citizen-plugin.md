@@ -161,8 +161,8 @@ plugin, decides which buttons show. The plugin never names a page or a layout.
                        program = "sc-plugin.exe"
   sc-plugin.exe
   data/passphrase.txt  optional, written by the player (see Passphrase)
-  pictures/            our own colored symbols, for templates
-                       (from assets/pictures/ in the repo)
+  pictures/            colored pictures for buttons (assets/pictures/)
+  symbols/             white symbols that Commander colors (assets/symbols/)
   templates/           see Templates
   LICENSE.txt  LICENSE-CIG.txt  NOTICE-CIG.txt  THIRD-PARTY-NOTICES.txt
   README.txt           what it does, data use, how to switch telemetry on
@@ -566,32 +566,49 @@ sent within 2 ms of its line (99 of 100); values within 500 ms; a situation
 
 ### Templates
 
-In `templates/`, with a short README of how to use them today (copy by
-hand), until Commander offers "Load template" (a later step in Commander):
+In `templates/`, ready to use without editing. Everything in them can be
+changed in Commander's window afterwards. `templates/README.md` says which of
+the two ways fits the player: copy a whole game profile, or add the same
+tables to a profile that is there already.
 
-- `displaypad-star-citizen.toml`: `[[button]]` tables to add to a file in
-  Commander's `devices/displaypad/profiles/`: buttons that show values
-  (shields, hull, fuel, quantum fuel, status, situation), each with its name
-  in the text (`Shields {value}`), and buttons with plugin action steps
-  (gear, lights, flight ready, quantum mode, mining mode, salvage mode) with
-  our own colored pictures.
-- `kb7-star-citizen-lighting.toml`: KB7 `[[light.layer]]` status lights for
-  N (`star-citizen.gear`), O (`star-citizen.shields`) and B
-  (`star-citizen.quantum`), to replace the lights that guess from key
-  presses, plus one for `star-citizen.warning`. A button whose `state`
-  names a replaced light must change in the same edit, or Commander refuses
-  the whole configuration; the README shows how.
-- `g703-star-citizen.md`: suggested key binds for the mouse's extra buttons
-  (key steps, not plugin actions; see Non-goals).
+- `ready/`: a piece of a configuration folder to copy as it is.
+  - `profiles/star-citizen.toml`: the game profile Star Citizen, with the
+    program `StarCitizen.exe` and KB7 profile 4 (counted from 0). A status
+    light shows only while the game profile's own KB7 profile is active, so it
+    must be on the KB7. The last one is the least likely to be taken; two game
+    profiles on one KB7 profile make Commander refuse the whole configuration.
+  - `devices/displaypad/profiles/star-citizen.toml`: all twelve buttons. Top
+    row: `shields`, `hull`, `fuel`, `quantum_fuel`, `speed_or_eta` and
+    `altitude`, each a white symbol in the button's color with a short text.
+    Bottom row: the actions `gear`, `lights`, `flight_ready`,
+    `quantum_mode`, `mining_mode` and `salvage_mode`, each a colored
+    picture with its word. The plugin sends the color of a level itself.
+  - `devices/kb7/profiles/star-citizen.toml`: all keys white, with the status
+    lights on top. It has no screen buttons.
+  - `media/pictures/` and `media/symbols/` are not in the repo: the build
+    copies them from `assets/`.
+- `parts/displaypad-buttons.toml` and `parts/kb7-status-lights.toml`: the
+  same buttons and status lights, to add to a profile that is there already.
+  The lights are N (`star-citizen.gear`), O (`star-citizen.shields`), B
+  (`star-citizen.quantum`) and M (`star-citizen.warning`), without a key,
+  hold or start value. A button whose `state` names a replaced light must
+  change in the same edit, or Commander refuses the whole configuration.
+- `g703-star-citizen.md`: keys for the mouse's extra buttons (key steps, not
+  plugin actions; see Non-goals).
 
-A button's `picture` is looked up in Commander's configuration folder, and
-one missing picture stops the whole DisplayPad configuration. So the
-templates use `media/pictures/sc_<id>.png`, and the user copies the pictures
-there first; removing the plugin then never takes the buttons away.
+A button with a symbol gets Commander's frame and keeps its text. A button with
+a `picture` fills the whole key and shows no text, so the values use symbols
+and only the actions use pictures. A button's file is looked up in Commander's
+configuration folder, and one missing file stops the whole DisplayPad
+configuration. So the templates use `media/`, and the files are copied there;
+removing the plugin then never takes the buttons away.
 
-Colored symbols are drawn by a small Go tool (`tools/symbols/`) into
-`assets/pictures/`. Commander tints a button's `symbol`, so colored ones are
-used as its `picture`.
+`tools/symbols/` draws the pictures and the symbols into `assets/`, and a
+test keeps the committed files the same as what it draws. The word on a picture
+is set in Barlow Condensed SemiBold; the font and its license, the SIL Open
+Font License, are beside the tool. The font is only in the tool, not in the
+plugin. Commander tints a button's `symbol`, so a colored drawing can only be
+a `picture`.
 
 ### License, publishing and contact
 
@@ -646,7 +663,7 @@ internal/pb/                 Go generated from CIG's .proto files
 proto/                       CIG's .proto files, unchanged, and SDK_TAG
 third_party/cig/             CIG's LICENSE and NOTICE
 LICENSE  SECURITY.md         MIT, the plugin's own code
-templates/  assets/pictures/
+templates/  assets/pictures/  assets/symbols/
 internal/e2e/                the plugin against the real Commander
 tools/                       symbols, scsim (a fake game)
 tools/plughost/              a module of its own, GPL: Commander's plugin

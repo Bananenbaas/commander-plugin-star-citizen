@@ -6,6 +6,8 @@ toolchain go1.27.4
 
 require (
 	github.com/Bananenbaas/commander-plugins v0.2.1
+	github.com/BurntSushi/toml v1.6.0
+	golang.org/x/image v0.46.0
 	golang.org/x/net v0.60.0
 	golang.org/x/sys v0.48.0
 	google.golang.org/grpc v1.86.0

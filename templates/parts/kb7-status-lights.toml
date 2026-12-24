@@ -1,0 +1,23 @@
+[[light.layer]]
+effect = "state"
+name = "star-citizen.gear"
+color = "#30E070"
+keys = ["N"]
+
+[[light.layer]]
+effect = "state"
+name = "star-citizen.shields"
+color = "#00D0FF"
+keys = ["O"]
+
+[[light.layer]]
+effect = "state"
+name = "star-citizen.quantum"
+color = "#A040FF"
+keys = ["B"]
+
+[[light.layer]]
+effect = "state"
+name = "star-citizen.warning"
+color = "#FF2020"
+keys = ["M"]

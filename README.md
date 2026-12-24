@@ -34,6 +34,13 @@ source.**
 
 The plugin finds the game's passphrase by itself.
 
+## Ready-made buttons and lights
+
+The `templates` folder of the built plugin holds a game profile for Star
+Citizen: DisplayPad buttons that show shields, hull, fuel, speed and more, six
+buttons for game actions, and status lights for the KB7. Its `README.md` says
+how to use it and how to use your own icons.
+
 ## Build and install
 
 You need Windows, [Go](https://go.dev/dl/) 1.27 or newer,

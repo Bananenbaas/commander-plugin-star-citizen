@@ -104,6 +104,14 @@ Never share this file. If someone else may have seen your passphrase, click
 Regenerate next to New Game Telemetry Passphrase in the game.
 
 
+READY-MADE BUTTONS AND LIGHTS
+
+The templates folder holds a game profile for Star Citizen: DisplayPad buttons
+that show shields, hull, fuel, speed and more, six buttons for game actions,
+and status lights for the KB7. Read templates\README.md before you copy
+anything. It also says how to use your own icons.
+
+
 CIG'S RULES
 
 One button press is one game action. Don't put the plugin's actions in macros
