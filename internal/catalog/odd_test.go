@@ -52,7 +52,7 @@ const (
 	annunciatorRows  = "signal:missile_warning signal:warning signal:caution "
 	quantumRows      = "signal:quantum value:quantum_eta "
 	flightRows       = flightStateRows + settingsRows + instrumentRows
-	shipRows         = flightRows + annunciatorRows + quantumRows + "signal:shields signal:power signal:engines signal:weapons_power signal:lights signal:scm signal:doors_locked value:ship value:shields value:hull "
+	shipRows         = flightRows + annunciatorRows + quantumRows + "signal:shields signal:power signal:engines signal:weapons_power signal:lights signal:scm signal:doors_locked value:ship value:shields value:hull value:speed_or_eta "
 	situationRows    = "signal:pilot value:situation "
 	vitalsRows       = "signal:low_oxygen value:health value:oxygen value:hunger value:thirst value:body_temp "
 	actorStateRows   = situationRows + "signal:armistice signal:crimestat value:location value:objective value:credits value:crimestat "
@@ -146,6 +146,9 @@ func TestEveryMissingPart(t *testing.T) {
 				b.wantText("status", "Connected")
 				b.values["status"] = full.values["status"]
 			}
+			if path == "vehicle.state.quantum_travel" {
+				wantSpeedInstead(t, full, b)
+			}
 			wantOnlyGone(t, full, b, want[path])
 		})
 	}
@@ -159,6 +162,7 @@ func TestMissingNumbers(t *testing.T) {
 	full, b := newBoard(t), newBoard(t)
 	full.settle(busy())
 	b.settle(f)
+	wantSpeedInstead(t, full, b)
 	wantOnlyGone(t, full, b, "value:hull value:quantum_fuel value:quantum_eta")
 }
 
@@ -193,6 +197,9 @@ func TestUnknownEnumNumbers(t *testing.T) {
 				b.wantText("status", "Connected")
 				b.values["status"] = full.values["status"]
 			}
+			if path == "vehicle.state.quantum_travel.state" {
+				wantSpeedInstead(t, full, b)
+			}
 			wantOnlyGone(t, full, b, want[path])
 		})
 	})
@@ -208,6 +215,7 @@ var plausible = map[string]*regexp.Regexp{
 	"quantum_fuel": percentage,
 	"quantum_eta":  regexp.MustCompile(`^(\d\d?:[0-5]\d)?$`),
 	"speed":        regexp.MustCompile(`^(\d{1,4} m/s|\d{1,3}(,\d{3})? km/s)?$`),
+	"speed_or_eta": regexp.MustCompile(`^(QT \d\d?:[0-5]\d|\d{1,4} m/s|\d{1,3}(,\d{3})? km/s)?$`),
 	"altitude":     regexp.MustCompile(`^(\d{1,4} m|\d{2,4}\.\d km)?$`),
 	"health":       percentage,
 	"oxygen":       percentage,
@@ -285,7 +293,11 @@ func TestBadNumbers(t *testing.T) {
 		}
 		for _, number := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
 			t.Run(fmt.Sprint(path, " ", number), func(t *testing.T) {
-				wantOnlyGone(t, full, set(t, path, number), rows[path])
+				b := set(t, path, number)
+				if path == "vehicle.state.quantum_travel.eta_seconds" {
+					wantSpeedInstead(t, full, b)
+				}
+				wantOnlyGone(t, full, b, rows[path])
 			})
 		}
 		for _, number := range []float64{-1, 3.4e38} {
@@ -358,4 +370,10 @@ func FuzzFrame(f *testing.F) {
 		b.wantOn()
 		b.wantCleared()
 	})
+}
+
+func wantSpeedInstead(t *testing.T, full, b *board) {
+	t.Helper()
+	b.wantText("speed_or_eta", "123 m/s")
+	b.values["speed_or_eta"] = full.values["speed_or_eta"]
 }

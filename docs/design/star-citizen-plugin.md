@@ -392,6 +392,7 @@ test, a short hold is added.
 | `quantum_fuel` | Quantum fuel | in %; empty when not sent |
 | `quantum_eta` | Quantum ETA | `eta_seconds` as `m:ss` while traveling |
 | `speed` | Speed | whole numbers: m/s below 10,000 m/s, from there on (quantum travel) km/s with thousands separators, as in `60,000 km/s`; empty above the speed of light |
+| `speed_or_eta` | Speed or quantum ETA | the text of `quantum_eta` with `QT ` before it while there is one, else the text of `speed`; one key that shows what matters at that moment |
 | `altitude` | Altitude | `radar_altitude` in m or km; empty from 1,000,000 m, the game's "does not apply" |
 | `health` | Health | `current` as a % of 100: an injury lowers the maximum too, which "% of max" would hide |
 | `oxygen` | Oxygen | % of max |

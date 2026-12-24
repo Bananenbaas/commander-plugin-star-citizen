@@ -66,6 +66,7 @@ var values = []protocol.Entry{
 	{ID: "quantum_fuel", Name: "Quantum fuel"},
 	{ID: "quantum_eta", Name: "Quantum ETA"},
 	{ID: "speed", Name: "Speed"},
+	{ID: "speed_or_eta", Name: "Speed or quantum ETA"},
 	{ID: "altitude", Name: "Altitude"},
 	{ID: "health", Name: "Health"},
 	{ID: "oxygen", Name: "Oxygen"},
@@ -127,7 +128,7 @@ func TestOnlyDifferencesAreSent(t *testing.T) {
 	f.Vehicle.State.Flight.Instruments.Speed = 12
 	ch := b.frame(f)
 	if !slices.Equal(ch.Signals, []protocol.Signal{{ID: "lights", On: true}}) ||
-		!slices.Equal(ch.Values, []protocol.Value{{ID: "speed", Text: "12 m/s"}}) || ch.Urgent {
+		!slices.Equal(ch.Values, []protocol.Value{{ID: "speed", Text: "12 m/s"}, {ID: "speed_or_eta", Text: "12 m/s"}}) || ch.Urgent {
 		t.Errorf("change = %+v, want lights and speed, not urgent", ch)
 	}
 }
@@ -147,6 +148,7 @@ func TestPilotFrame(t *testing.T) {
 		{ID: "quantum_fuel", Text: "61%"},
 		{ID: "quantum_eta"},
 		{ID: "speed", Text: "0 m/s"},
+		{ID: "speed_or_eta", Text: "0 m/s"},
 		{ID: "altitude", Text: "4 m"},
 		{ID: "health", Text: "100%", Color: green},
 		{ID: "oxygen", Text: "98%", Color: green},
@@ -415,7 +417,7 @@ func TestVehicleWhileOnFootIsOff(t *testing.T) {
 	f.Vehicle = busy().Vehicle
 	b.settle(f)
 	b.wantOn("on_foot", "in_game")
-	for _, id := range []string{"ship", "shields", "hull", "fuel", "quantum_fuel", "quantum_eta", "speed", "altitude"} {
+	for _, id := range []string{"ship", "shields", "hull", "fuel", "quantum_fuel", "quantum_eta", "speed", "speed_or_eta", "altitude"} {
 		b.wantValue(id, "", "")
 	}
 }
@@ -535,6 +537,52 @@ func TestQuantum(t *testing.T) {
 			b.wantText("quantum_eta", want.eta)
 		})
 	}
+}
+
+func TestSpeedOrETA(t *testing.T) {
+	const (
+		idle      = pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_IDLE
+		aligning  = pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_ALIGNING
+		traveling = pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_TRAVELING
+	)
+	flying := func(state pb.QuantumTravelState, eta *float32) *pb.TelemetryStreamResponse {
+		f := frametest.Pilot()
+		f.Vehicle.State.Flight.Instruments.Speed = 455
+		f.Vehicle.State.QuantumTravel = &pb.VehicleQuantumTravel{State: state, EtaSeconds: eta}
+		return f
+	}
+	noQuantum := flying(idle, nil)
+	noQuantum.Vehicle.State.QuantumTravel = nil
+	for _, tt := range []struct {
+		name  string
+		frame *pb.TelemetryStreamResponse
+		want  string
+	}{
+		{"traveling with an ETA", flying(traveling, proto.Float32(48)), "QT 0:48"},
+		{"traveling without an ETA", flying(traveling, nil), "455 m/s"},
+		{"traveling with an impossible ETA", flying(traveling, proto.Float32(-1)), "455 m/s"},
+		{"aligning", flying(aligning, proto.Float32(48)), "455 m/s"},
+		{"idle", flying(idle, proto.Float32(48)), "455 m/s"},
+		{"no quantum section", noQuantum, "455 m/s"},
+		{"on foot", frametest.OnFoot(), ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			b := newBoard(t)
+			b.frame(tt.frame)
+			b.wantValue("speed_or_eta", tt.want, "")
+		})
+	}
+	t.Run("into and out of quantum travel", func(t *testing.T) {
+		b := newBoard(t)
+		for _, step := range []struct {
+			state pb.QuantumTravelState
+			want  string
+		}{{idle, "455 m/s"}, {traveling, "QT 0:48"}, {idle, "455 m/s"}} {
+			b.frame(flying(step.state, proto.Float32(48)))
+			b.wantText("speed_or_eta", step.want)
+			b.wait(50 * time.Millisecond)
+		}
+	})
 }
 
 func TestWarningAndCaution(t *testing.T) {

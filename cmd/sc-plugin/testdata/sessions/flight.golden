@@ -39,6 +39,7 @@
      0 {"value":{"id":"quantum_fuel","text":""}}
      0 {"value":{"id":"quantum_eta","text":""}}
      0 {"value":{"id":"speed","text":""}}
+     0 {"value":{"id":"speed_or_eta","text":""}}
      0 {"value":{"id":"altitude","text":""}}
      0 {"value":{"id":"health","text":""}}
      0 {"value":{"id":"oxygen","text":""}}
@@ -85,6 +86,7 @@
   7100 {"value":{"id":"fuel","text":"74%","color":"#30E070"}}
   7100 {"value":{"id":"quantum_fuel","text":"61%"}}
   7100 {"value":{"id":"speed","text":"0 m/s"}}
+  7100 {"value":{"id":"speed_or_eta","text":"0 m/s"}}
   7100 {"value":{"id":"altitude","text":"4 m"}}
   7407 {"signal":{"id":"power","on":true}}
   7500 {"signal":{"id":"pilot","on":true}}
@@ -97,35 +99,43 @@
   7867 {"signal":{"id":"landed","on":false}}
   8100 {"value":{"id":"shields","text":"55%","color":"#30E070"}}
   8100 {"value":{"id":"speed","text":"39 m/s"}}
+  8100 {"value":{"id":"speed_or_eta","text":"39 m/s"}}
   8100 {"value":{"id":"altitude","text":"152 m"}}
   8327 {"signal":{"id":"gear","on":false}}
   8327 {"signal":{"id":"armistice","on":false}}
   8600 {"value":{"id":"shields","text":"85%","color":"#30E070"}}
   8600 {"value":{"id":"speed","text":"101 m/s"}}
+  8600 {"value":{"id":"speed_or_eta","text":"101 m/s"}}
   8600 {"value":{"id":"altitude","text":"1272 m"}}
   9100 {"value":{"id":"shields","text":"100%","color":"#30E070"}}
   9100 {"value":{"id":"speed","text":"163 m/s"}}
+  9100 {"value":{"id":"speed_or_eta","text":"163 m/s"}}
   9100 {"value":{"id":"altitude","text":"3512 m"}}
   9247 {"signal":{"id":"scm","on":false}}
   9247 {"signal":{"id":"nav","on":true}}
   9477 {"signal":{"id":"quantum","on":true}}
   9477 {"signal":{"id":"quantum_ready","on":false}}
   9600 {"value":{"id":"speed","text":"412 m/s"}}
+  9600 {"value":{"id":"speed_or_eta","text":"412 m/s"}}
   9600 {"value":{"id":"altitude","text":"38.0 km"}}
   9600 {"value":{"id":"location","text":"ArcCorp"}}
  10100 {"value":{"id":"quantum_eta","text":"1:05"}}
  10100 {"value":{"id":"speed","text":"3,000 km/s"}}
+ 10100 {"value":{"id":"speed_or_eta","text":"QT 1:05"}}
  10100 {"value":{"id":"altitude","text":""}}
  10100 {"value":{"id":"location","text":"Stanton"}}
  10600 {"value":{"id":"quantum_fuel","text":"57%"}}
  10600 {"value":{"id":"quantum_eta","text":"0:47"}}
  10600 {"value":{"id":"speed","text":"19,000 km/s"}}
+ 10600 {"value":{"id":"speed_or_eta","text":"QT 0:47"}}
  11100 {"value":{"id":"quantum_fuel","text":"51%"}}
  11100 {"value":{"id":"quantum_eta","text":"0:20"}}
  11100 {"value":{"id":"speed","text":"43,000 km/s"}}
+ 11100 {"value":{"id":"speed_or_eta","text":"QT 0:20"}}
  11600 {"value":{"id":"quantum_fuel","text":"47%"}}
  11600 {"value":{"id":"quantum_eta","text":"0:02"}}
  11600 {"value":{"id":"speed","text":"59,000 km/s"}}
+ 11600 {"value":{"id":"speed_or_eta","text":"QT 0:02"}}
  11777 {"signal":{"id":"quantum","on":false}}
  11777 {"signal":{"id":"quantum_ready","on":true}}
  12007 {"signal":{"id":"scm","on":true}}
@@ -134,10 +144,12 @@
  12100 {"value":{"id":"quantum_eta","text":""}}
  12100 {"value":{"id":"location","text":"Port Tressler"}}
  12100 {"value":{"id":"speed","text":"60 m/s"}}
+ 12100 {"value":{"id":"speed_or_eta","text":"60 m/s"}}
  12100 {"value":{"id":"altitude","text":"300 m"}}
  12237 {"signal":{"id":"gear","on":true}}
  12237 {"signal":{"id":"armistice","on":true}}
  12600 {"value":{"id":"speed","text":"2 m/s"}}
+ 12600 {"value":{"id":"speed_or_eta","text":"2 m/s"}}
  12600 {"value":{"id":"altitude","text":"5 m"}}
  12697 {"signal":{"id":"landed","on":true}}
  12927 {"signal":{"id":"shields","on":false}}
@@ -146,6 +158,7 @@
  12927 {"signal":{"id":"power","on":false}}
  12927 {"signal":{"id":"engines","on":false}}
  13100 {"value":{"id":"speed","text":"0 m/s"}}
+ 13100 {"value":{"id":"speed_or_eta","text":"0 m/s"}}
  13100 {"value":{"id":"altitude","text":"3 m"}}
  13157 {"signal":{"id":"gear","on":false}}
  13157 {"signal":{"id":"landed","on":false}}
@@ -156,6 +169,7 @@
  13600 {"value":{"id":"fuel","text":""}}
  13600 {"value":{"id":"quantum_fuel","text":""}}
  13600 {"value":{"id":"speed","text":""}}
+ 13600 {"value":{"id":"speed_or_eta","text":""}}
  13600 {"value":{"id":"altitude","text":""}}
  13600 {"value":{"id":"objective","text":""}}
  13600 {"value":{"id":"credits","text":"1,276,567"}}

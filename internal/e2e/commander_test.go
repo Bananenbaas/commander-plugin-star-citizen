@@ -140,8 +140,8 @@ func (c *commander) wantsWholeOffer() {
 	if p.Name != displayName {
 		c.t.Errorf("name %q", p.Name)
 	}
-	if len(p.Values) != 19 || len(p.Signals) != 32 || len(p.Actions) != 36 {
-		c.t.Errorf("%d values, %d signals, %d actions; want 19, 32, 36", len(p.Values), len(p.Signals), len(p.Actions))
+	if len(p.Values) != 20 || len(p.Signals) != 32 || len(p.Actions) != 36 {
+		c.t.Errorf("%d values, %d signals, %d actions; want 20, 32, 36", len(p.Values), len(p.Signals), len(p.Actions))
 	}
 	hello := catalog.New().Hello()
 	for i, a := range hello.Actions {

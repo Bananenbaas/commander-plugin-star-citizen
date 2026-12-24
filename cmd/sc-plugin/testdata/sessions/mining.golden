@@ -39,6 +39,7 @@
      0 {"value":{"id":"quantum_fuel","text":""}}
      0 {"value":{"id":"quantum_eta","text":""}}
      0 {"value":{"id":"speed","text":""}}
+     0 {"value":{"id":"speed_or_eta","text":""}}
      0 {"value":{"id":"altitude","text":""}}
      0 {"value":{"id":"health","text":""}}
      0 {"value":{"id":"oxygen","text":""}}
@@ -73,6 +74,7 @@
   5337 {"value":{"id":"fuel","text":"74%","color":"#30E070"}}
   5337 {"value":{"id":"quantum_fuel","text":"61%"}}
   5337 {"value":{"id":"speed","text":"0 m/s"}}
+  5337 {"value":{"id":"speed_or_eta","text":"0 m/s"}}
   5337 {"value":{"id":"altitude","text":"0 m"}}
   5337 {"value":{"id":"health","text":"100%","color":"#30E070"}}
   5337 {"value":{"id":"oxygen","text":"98%","color":"#30E070"}}
@@ -113,6 +115,7 @@
   8867 {"value":{"id":"fuel","text":""}}
   8867 {"value":{"id":"quantum_fuel","text":""}}
   8867 {"value":{"id":"speed","text":""}}
+  8867 {"value":{"id":"speed_or_eta","text":""}}
   8867 {"value":{"id":"altitude","text":""}}
   8867 {"value":{"id":"health","text":"0%","color":"#FF2020"}}
   8867 {"value":{"id":"oxygen","text":"21%","color":"#FF2020"}}

@@ -195,19 +195,13 @@ var values = []struct {
 		}
 		return percentText(optional(instruments.QuantumFuel)), ""
 	}},
-	{"quantum_eta", "Quantum ETA", func(v *view) (string, string) {
-		travel := v.ship.GetQuantumTravel()
-		if travel.GetState() != pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_TRAVELING {
-			return "", ""
+	{"quantum_eta", "Quantum ETA", func(v *view) (string, string) { return v.quantumETA(), "" }},
+	{"speed", "Speed", func(v *view) (string, string) { return v.speed(), "" }},
+	{"speed_or_eta", "Speed or quantum ETA", func(v *view) (string, string) {
+		if eta := v.quantumETA(); eta != "" {
+			return "QT " + eta, ""
 		}
-		return etaText(optional(travel.EtaSeconds)), ""
-	}},
-	{"speed", "Speed", func(v *view) (string, string) {
-		instruments := v.ship.GetFlight().GetInstruments()
-		if instruments == nil {
-			return "", ""
-		}
-		return speedText(float64(instruments.GetSpeed())), ""
+		return v.speed(), ""
 	}},
 	{"altitude", "Altitude", func(v *view) (string, string) {
 		instruments := v.ship.GetFlight().GetInstruments()
@@ -244,6 +238,22 @@ var values = []struct {
 		}
 		return crimeStatText(v.actor.GetCrimeStat()), ""
 	}},
+}
+
+func (v *view) quantumETA() string {
+	travel := v.ship.GetQuantumTravel()
+	if travel.GetState() != pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_TRAVELING {
+		return ""
+	}
+	return etaText(optional(travel.EtaSeconds))
+}
+
+func (v *view) speed() string {
+	instruments := v.ship.GetFlight().GetInstruments()
+	if instruments == nil {
+		return ""
+	}
+	return speedText(float64(instruments.GetSpeed()))
 }
 
 func (v *view) fuel() float64 {

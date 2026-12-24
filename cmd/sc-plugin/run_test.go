@@ -54,7 +54,7 @@ func TestHelloFirst(t *testing.T) {
 			t.Fatal(err)
 		}
 		h := first.Hello
-		if h.Protocol != 1 || len(h.Signals) != 32 || len(h.Values) != 19 || len(h.Actions) != 36 {
+		if h.Protocol != 1 || len(h.Signals) != 32 || len(h.Values) != 20 || len(h.Actions) != 36 {
 			t.Errorf("protocol %d, %d signals, %d values, %d actions", h.Protocol, len(h.Signals), len(h.Values), len(h.Actions))
 		}
 		for _, s := range h.Signals {

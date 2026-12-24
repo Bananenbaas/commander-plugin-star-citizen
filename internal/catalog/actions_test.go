@@ -89,7 +89,7 @@ func TestIDs(t *testing.T) {
 		kind    string
 		entries []protocol.Entry
 		count   int
-	}{{"signal", h.Signals, 32}, {"value", h.Values, 19}, {"action", h.Actions, 36}} {
+	}{{"signal", h.Signals, 32}, {"value", h.Values, 20}, {"action", h.Actions, 36}} {
 		if len(list.entries) != list.count {
 			t.Errorf("%d %ss, want %d", len(list.entries), list.kind, list.count)
 		}
