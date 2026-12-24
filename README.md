@@ -1,15 +1,108 @@
 # SC Link for Star Citizen (unofficial)
 
 A plugin for [Commander](https://github.com/Bananenbaas/commander) that
-reads the live game state from Star Citizen's local telemetry service and
-sends game actions when you press a button. Work in progress: see the
-design in [`docs/design/`](docs/design/star-citizen-plugin.md).
+connects it to Star Citizen on the same PC.
 
 This project is unofficial and independent. It is neither endorsed nor
-supported by Roberts Space Industries or Cloud Imperium Games. Star Citizen
-and related names are trademarks of Cloud Imperium Games.
+supported by Roberts Space Industries or Cloud Imperium Games.
 
-Support and privacy questions: [Issues](../../issues).
+**There's no release or download yet. For now, you build the plugin from
+source.**
+
+## What it does
+
+- It shows live data from the game on DisplayPad buttons, such as shields,
+  fuel and speed.
+- It switches status lights that follow the game, such as landing gear down.
+- It sends a game action when you press a button that you set up for it.
+
+## What it doesn't do
+
+- It never sends a game action by itself.
+- It can't eject, self-destruct or leave your seat in an emergency.
+- It doesn't read the game's memory and doesn't change any game file.
+- It shows nothing about other players.
+- It sends no data away from your PC.
+
+## Switch on telemetry in the game
+
+1. Open **Options > Comms, FOIP, VR & Head Tracking** and scroll to the end of
+   the list.
+2. Set **Game Telemetry** to **Yes**.
+3. To send game actions from your buttons, set **Game Telemetry Actions** to
+   **Yes**.
+
+The plugin finds the game's passphrase by itself.
+
+## Build and install
+
+You need Windows, [Go](https://go.dev/dl/) 1.27 or newer,
+[Git](https://git-scm.com/) and Commander. The first build downloads the Go
+libraries that the plugin uses.
+
+1. In Commander, open **Settings**, go to **Logging and files**, and click
+   **Open** next to the configuration folder. Note the folder's path.
+2. In PowerShell, run these commands with your configuration folder's path:
+
+   ```powershell
+   git clone https://github.com/Bananenbaas/commander-plugin-star-citizen
+   cd commander-plugin-star-citizen
+   powershell -ExecutionPolicy Bypass -File .\build.ps1 -Install "C:\path\to\configuration folder"
+   ```
+
+3. Switch the plugin on in Commander's Settings. Commander asks whether you
+   trust the plugin.
+
+Without `-Install`, the script only builds the folder `dist\star-citizen`.
+
+To update, switch the plugin off in Commander's Settings. Then run `git pull`
+and the build command again, and switch the plugin on. Commander asks for your
+consent again. Commander 0.3.0-beta.2 and older first say that the plugin's
+files changed, and ask when you switch the plugin on a second time.
+
+The built folder's `README.txt` says how to set up buttons and lights.
+
+## Your data
+
+| Data | Where it comes from | What happens to it | How to remove it |
+|---|---|---|---|
+| Telemetry: your ship and your character, live | The game | Kept in memory only; values and signals go to Commander on your PC | Gone when the plugin stops |
+| Passphrase | Your game profile (only read), or `data\passphrase.txt` | Sent to port 2942 on your PC | Delete `passphrase.txt`; it's plain text |
+| Log lines: the connection, and actions that didn't work | The plugin | Written to Commander's log, without passphrase, player name or location | With Commander's log |
+
+**Recipients: none.** Nothing leaves your PC.
+
+## Your passphrase
+
+Whatever program listens on port 2942 of your PC gets the passphrase.
+
+Keep the game's option **Local Services Access** on **Local Only**.
+**External** opens the game to your network. The connection isn't encrypted,
+so others on the network could read your passphrase and telemetry, and send
+game actions if you allow them.
+
+You only need `data\passphrase.txt` in the plugin's folder when the plugin
+can't find the passphrase by itself. Click the **Game Telemetry Passphrase**
+button in the game to copy it, paste it into Notepad, and save the file under
+that name. Never share the file. If someone else may have seen your
+passphrase, click **Regenerate** next to **New Game Telemetry Passphrase**.
+
+## CIG's rules
+
+One button press is one game action. Don't put the plugin's actions in macros
+that repeat.
+
+## Limits
+
+Any game patch can change the game's telemetry service. Parts of the plugin,
+or all of it, may then stop working until it's updated. An action works only if
+your game version offers it and **Game Telemetry Actions** is on.
+
+## Help, privacy and security
+
+For help and privacy questions, open an issue under [Issues](../../issues).
+Never post a passphrase or personal data there. Report a security problem
+privately through the **Security** tab, see [SECURITY.md](SECURITY.md).
 
 ## License
 
@@ -20,4 +113,8 @@ game's telemetry schemas in `proto/`, the code generated from them in
 `internal/pb/*.pb.go`, and the license and notice in `third_party/cig/`
 ([source and version](third_party/cig/README.md)). The built program
 contains them, so as a whole it is free of charge, non-commercial and only
-for Star Citizen.
+for Star Citizen. The licenses of Go and of the other libraries in the program
+are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+Star Citizen, Roberts Space Industries, Cloud Imperium and related names and
+logos are trademarks of Cloud Imperium Games.
