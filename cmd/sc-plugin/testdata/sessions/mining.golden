@@ -1,0 +1,161 @@
+     0 {"signal":{"id":"mining","on":false}}
+     0 {"signal":{"id":"salvage","on":false}}
+     0 {"signal":{"id":"scanning","on":false}}
+     0 {"signal":{"id":"gunner","on":false}}
+     0 {"signal":{"id":"pilot","on":false}}
+     0 {"signal":{"id":"crew","on":false}}
+     0 {"signal":{"id":"on_foot","on":false}}
+     0 {"signal":{"id":"in_game","on":false}}
+     0 {"signal":{"id":"gear","on":false}}
+     0 {"signal":{"id":"shields","on":false}}
+     0 {"signal":{"id":"quantum","on":false}}
+     0 {"signal":{"id":"quantum_ready","on":false}}
+     0 {"signal":{"id":"lights","on":false}}
+     0 {"signal":{"id":"power","on":false}}
+     0 {"signal":{"id":"engines","on":false}}
+     0 {"signal":{"id":"weapons_power","on":false}}
+     0 {"signal":{"id":"landed","on":false}}
+     0 {"signal":{"id":"vtol","on":false}}
+     0 {"signal":{"id":"decoupled","on":false}}
+     0 {"signal":{"id":"cruise","on":false}}
+     0 {"signal":{"id":"scm","on":false}}
+     0 {"signal":{"id":"nav","on":false}}
+     0 {"signal":{"id":"doors_locked","on":false}}
+     0 {"signal":{"id":"missile_warning","on":false}}
+     0 {"signal":{"id":"warning","on":false}}
+     0 {"signal":{"id":"caution","on":false}}
+     0 {"signal":{"id":"armistice","on":false}}
+     0 {"signal":{"id":"crimestat","on":false}}
+     0 {"signal":{"id":"downed","on":false}}
+     0 {"signal":{"id":"dead","on":false}}
+     0 {"signal":{"id":"low_oxygen","on":false}}
+     0 {"signal":{"id":"low_fuel","on":false}}
+     0 {"value":{"id":"status","text":"Offline"}}
+     0 {"value":{"id":"situation","text":""}}
+     0 {"value":{"id":"ship","text":""}}
+     0 {"value":{"id":"shields","text":""}}
+     0 {"value":{"id":"hull","text":""}}
+     0 {"value":{"id":"fuel","text":""}}
+     0 {"value":{"id":"quantum_fuel","text":""}}
+     0 {"value":{"id":"quantum_eta","text":""}}
+     0 {"value":{"id":"speed","text":""}}
+     0 {"value":{"id":"altitude","text":""}}
+     0 {"value":{"id":"health","text":""}}
+     0 {"value":{"id":"oxygen","text":""}}
+     0 {"value":{"id":"hunger","text":""}}
+     0 {"value":{"id":"thirst","text":""}}
+     0 {"value":{"id":"body_temp","text":""}}
+     0 {"value":{"id":"location","text":""}}
+     0 {"value":{"id":"objective","text":""}}
+     0 {"value":{"id":"credits","text":""}}
+     0 {"value":{"id":"crimestat","text":""}}
+     0 {"log":"SC Link dev"}
+     0 {"log":"waiting for the game (Unavailable)"}
+  5000 {"value":{"id":"status","text":"Connected"}}
+  5000 {"log":"game actions 1/6: v_toggle_landing_system, v_lights, v_flightready, v_vtol_toggle, v_power_toggle, v_power_toggle_shields, v_power_toggle_weapons, v_power_toggle_thrusters"}
+  5000 {"log":"game actions 2/6: v_ifcs_vector_decoupling_toggle, v_ifcs_throttle_swap_mode, v_master_mode_cycle, v_toggle_qdrive_engagement, v_set_quantum_mode, v_set_flight_mode, v_set_guns_mode"}
+  5000 {"log":"game actions 3/6: v_set_mining_mode, v_set_salvage_mode, v_set_scan_mode, v_scanning_trigger_scan, v_invoke_ping, v_mining_use_consumable1, v_mining_use_consumable2, v_mining_use_consumable3"}
+  5000 {"log":"game actions 4/6: v_mining_use_permanent_modifier, v_toggle_mining_laser_type, v_jettison_volatile_cargo, v_salvage_focus_fracture, v_salvage_focus_disintegrate, v_salvage_focus_all_heads"}
+  5000 {"log":"game actions 5/6: v_salvage_focus_left, v_salvage_focus_right, v_salvage_cycle_modifiers_focused, v_salvage_toggle_gimbal_mode, v_light_amplification_toggle, v_atc_request"}
+  5000 {"log":"game actions 6/6: v_atc_loading_area_request"}
+  5000 {"log":"game actions: 36 offered; not among them: none"}
+  5000 {"log":"connected to the game (passphrase from game profile)"}
+  5337 {"signal":{"id":"in_game","on":true}}
+  5337 {"signal":{"id":"shields","on":true}}
+  5337 {"signal":{"id":"quantum_ready","on":true}}
+  5337 {"signal":{"id":"power","on":true}}
+  5337 {"signal":{"id":"engines","on":true}}
+  5337 {"signal":{"id":"scm","on":true}}
+  5337 {"value":{"id":"status","text":"In game"}}
+  5337 {"value":{"id":"ship","text":"MOLE"}}
+  5337 {"value":{"id":"shields","text":"82%","color":"#30E070"}}
+  5337 {"value":{"id":"hull","text":"97%","color":"#30E070"}}
+  5337 {"value":{"id":"fuel","text":"74%","color":"#30E070"}}
+  5337 {"value":{"id":"quantum_fuel","text":"61%"}}
+  5337 {"value":{"id":"speed","text":"0 m/s"}}
+  5337 {"value":{"id":"altitude","text":"0 m"}}
+  5337 {"value":{"id":"health","text":"100%","color":"#30E070"}}
+  5337 {"value":{"id":"oxygen","text":"98%","color":"#30E070"}}
+  5337 {"value":{"id":"hunger","text":"64%"}}
+  5337 {"value":{"id":"thirst","text":"57%"}}
+  5337 {"value":{"id":"body_temp","text":"37 °C"}}
+  5337 {"value":{"id":"location","text":"Yela"}}
+  5337 {"value":{"id":"crimestat","text":"0"}}
+  5900 {"signal":{"id":"crew","on":true}}
+  5900 {"value":{"id":"situation","text":"Crew seat"}}
+  6257 {"signal":{"id":"weapons_power","on":true}}
+  7177 {"signal":{"id":"caution","on":true}}
+  7300 {"signal":{"id":"mining","on":true}}
+  7300 {"signal":{"id":"crew","on":false}}
+  7300 {"value":{"id":"situation","text":"Mining"}}
+  7867 {"signal":{"id":"missile_warning","on":true}}
+  7867 {"signal":{"id":"warning","on":true}}
+  7867 {"value":{"id":"shields","text":"45%","color":"#FF9000"}}
+  7867 {"value":{"id":"hull","text":"90%","color":"#30E070"}}
+  7867 {"value":{"id":"health","text":"80%","color":"#30E070"}}
+  8367 {"value":{"id":"shields","text":"15%","color":"#FF2020"}}
+  8367 {"value":{"id":"hull","text":"34%","color":"#FF9000"}}
+  8367 {"value":{"id":"health","text":"36%","color":"#FF9000"}}
+  8787 {"signal":{"id":"shields","on":false}}
+  8787 {"signal":{"id":"quantum_ready","on":false}}
+  8787 {"signal":{"id":"power","on":false}}
+  8787 {"signal":{"id":"engines","on":false}}
+  8787 {"signal":{"id":"weapons_power","on":false}}
+  8787 {"signal":{"id":"scm","on":false}}
+  8787 {"signal":{"id":"missile_warning","on":false}}
+  8787 {"signal":{"id":"warning","on":false}}
+  8787 {"signal":{"id":"caution","on":false}}
+  8787 {"signal":{"id":"downed","on":true}}
+  8787 {"signal":{"id":"low_oxygen","on":true}}
+  8867 {"value":{"id":"ship","text":""}}
+  8867 {"value":{"id":"shields","text":""}}
+  8867 {"value":{"id":"hull","text":""}}
+  8867 {"value":{"id":"fuel","text":""}}
+  8867 {"value":{"id":"quantum_fuel","text":""}}
+  8867 {"value":{"id":"speed","text":""}}
+  8867 {"value":{"id":"altitude","text":""}}
+  8867 {"value":{"id":"health","text":"0%","color":"#FF2020"}}
+  8867 {"value":{"id":"oxygen","text":"21%","color":"#FF2020"}}
+  9300 {"signal":{"id":"mining","on":false}}
+  9300 {"signal":{"id":"on_foot","on":true}}
+  9367 {"value":{"id":"situation","text":"On foot or EVA"}}
+  9477 {"signal":{"id":"downed","on":false}}
+  9477 {"signal":{"id":"dead","on":true}}
+  9937 {"signal":{"id":"on_foot","on":false}}
+  9937 {"signal":{"id":"in_game","on":false}}
+  9937 {"signal":{"id":"low_oxygen","on":false}}
+  9937 {"value":{"id":"status","text":"Loading"}}
+  9937 {"value":{"id":"situation","text":""}}
+  9937 {"value":{"id":"health","text":""}}
+  9937 {"value":{"id":"oxygen","text":""}}
+  9937 {"value":{"id":"hunger","text":""}}
+  9937 {"value":{"id":"thirst","text":""}}
+  9937 {"value":{"id":"body_temp","text":""}}
+  9937 {"value":{"id":"location","text":""}}
+  9937 {"value":{"id":"crimestat","text":""}}
+ 10167 {"signal":{"id":"in_game","on":true}}
+ 10167 {"signal":{"id":"dead","on":false}}
+ 10167 {"value":{"id":"status","text":"In game"}}
+ 10167 {"value":{"id":"oxygen","text":"98%","color":"#30E070"}}
+ 10167 {"value":{"id":"hunger","text":"64%"}}
+ 10167 {"value":{"id":"thirst","text":"57%"}}
+ 10167 {"value":{"id":"body_temp","text":"37 °C"}}
+ 10167 {"value":{"id":"location","text":"Orison"}}
+ 10167 {"value":{"id":"credits","text":"1,234,567"}}
+ 10167 {"value":{"id":"crimestat","text":"0"}}
+ 10667 {"value":{"id":"health","text":"100%","color":"#30E070"}}
+ 10700 {"signal":{"id":"on_foot","on":true}}
+ 11167 {"value":{"id":"situation","text":"On foot or EVA"}}
+ 11547 {"signal":{"id":"on_foot","on":false}}
+ 11547 {"signal":{"id":"in_game","on":false}}
+ 11547 {"value":{"id":"status","text":"Offline"}}
+ 11547 {"value":{"id":"situation","text":""}}
+ 11547 {"value":{"id":"health","text":""}}
+ 11547 {"value":{"id":"oxygen","text":""}}
+ 11547 {"value":{"id":"hunger","text":""}}
+ 11547 {"value":{"id":"thirst","text":""}}
+ 11547 {"value":{"id":"body_temp","text":""}}
+ 11547 {"value":{"id":"location","text":""}}
+ 11547 {"value":{"id":"credits","text":""}}
+ 11547 {"value":{"id":"crimestat","text":""}}
+ 11547 {"log":"disconnected from the game (Unavailable)"}

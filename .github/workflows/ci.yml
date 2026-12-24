@@ -42,6 +42,11 @@ jobs:
         run: |
           go test -race ./...
           go -C tools/sdk test -race ./...
+      - name: Long soak test (8 hours in virtual time)
+        if: runner.os == 'Linux'
+        env:
+          SC_SOAK: "8"
+        run: go test -count=1 -run '^TestSoak$' ./cmd/sc-plugin
       - name: Cross build for Windows
         if: runner.os == 'Linux'
         env:
@@ -49,6 +54,7 @@ jobs:
         run: |
           go vet ./...
           go build ./...
+          go build ./cmd/sc-plugin
       - name: Generated code is current
         if: runner.os == 'Linux'
         run: |
