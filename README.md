@@ -21,7 +21,8 @@ source.**
 - It never sends a game action by itself.
 - It can't eject, self-destruct or leave your seat in an emergency.
 - It doesn't read the game's memory and doesn't change any game file.
-- It shows nothing about other players.
+- It doesn't look for data about other players. Texts from the game, such as a
+  mission objective, appear as the game writes them.
 - It sends no data away from your PC.
 
 ## Switch on telemetry in the game

@@ -25,6 +25,17 @@ function Assert-OnPath([string]$Command) {
     }
 }
 
+function Test-Link([IO.FileSystemInfo]$Item) {
+    return [bool]($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)
+}
+
+function Assert-NoLink([string]$Folder) {
+    $item = Get-Item -LiteralPath $Folder -Force -ErrorAction SilentlyContinue
+    if ($item -and (Test-Link $item)) {
+        Stop-Build "'$Folder' is a link to another folder. Remove the link and run this again."
+    }
+}
+
 function Resolve-ConfigurationFolder([string]$Folder) {
     if ([string]::IsNullOrWhiteSpace($Folder) -or -not (Test-Path -LiteralPath $Folder -PathType Container)) {
         Stop-Build "There is no folder '$Folder'."
@@ -87,7 +98,7 @@ function Get-FilesWithoutFollowingLinks([string]$Folder) {
         if (-not $item.PSIsContainer) {
             $item
         }
-        elseif (-not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        elseif (-not (Test-Link $item)) {
             Get-FilesWithoutFollowingLinks $item.FullName
         }
     }
@@ -97,12 +108,17 @@ function Get-RelativePath([string]$Folder, [string]$Path) {
     return $Path.Substring($Folder.TrimEnd('\').Length + 1)
 }
 
+function Get-TrackedFiles([string]$Folder) {
+    $names = git -C $Folder -c core.quotepath=off ls-files
+    Assert-Success 'git ls-files'
+    foreach ($name in $names) {
+        Get-Item -LiteralPath (Join-Path $Folder $name) -Force
+    }
+}
+
 function Copy-Tree([string]$Source, [string]$Target, [string[]]$Extensions) {
     New-Item -ItemType Directory -Force -Path $Target | Out-Null
-    if (-not (Test-Path -LiteralPath $Source)) {
-        return
-    }
-    foreach ($file in Get-FilesWithoutFollowingLinks $Source) {
+    foreach ($file in Get-TrackedFiles $Source) {
         if ($Extensions -notcontains $file.Extension) {
             continue
         }
@@ -113,6 +129,8 @@ function Copy-Tree([string]$Source, [string]$Target, [string[]]$Extensions) {
 }
 
 function New-DistFolder {
+    Assert-NoLink (Split-Path -Parent $dist)
+    Assert-NoLink $dist
     if (Test-Path -LiteralPath $dist) {
         Remove-Item -LiteralPath $dist -Recurse -Force
     }
@@ -165,6 +183,7 @@ function Install-Plugin([string]$ConfigurationFolder) {
         }
     }
     $target = Join-Path $ConfigurationFolder 'plugins\star-citizen'
+    Assert-NoLink $target
     if (-not (Test-ProgramNotRunning (Join-Path $target $programName))) {
         Stop-Build "Switch the plugin off in Commander's Settings first, then run this again."
     }

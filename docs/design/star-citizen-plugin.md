@@ -435,10 +435,10 @@ minutes), 100 °C for the body temperature, 999,999,999,999 aUEC, and 9 for the
 CrimeStat (the game's scale ends at 5; the signal is on for any number above
 0). The altitude is in km from 10,000 m on.
 
-Texts of the game lose control characters, invalid bytes and spaces at both
-ends, and are cut at 64 characters, before they are compared with what was
-sent. Commander does the same, so a difference that nobody can see is not
-sent. A value has changed when its text or its color has.
+Texts of the game lose control characters, characters that turn the direction
+of text, line and paragraph separators, invalid bytes and spaces at both ends,
+and are cut at 64 characters, before they are compared with what was sent. So a
+difference that nobody can see is not sent. A value has changed when its text or its color has.
 
 A ship without a display name is sent with its class name, with or without the
 number of that one ship at the end. Only such a name is shortened: the number

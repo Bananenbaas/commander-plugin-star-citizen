@@ -175,6 +175,10 @@ func isNumberSuffix(s string) bool {
 	return ok && digits != "" && strings.Trim(digits, "0123456789") == ""
 }
 
+func isUnseen(r rune) bool {
+	return unicode.IsControl(r) || unicode.In(r, unicode.Bidi_Control, unicode.Zl, unicode.Zp)
+}
+
 func clean(s string) string {
 	var b strings.Builder
 	b.Grow(min(len(s), protocol.MaxText*utf8.UTFMax))
@@ -182,7 +186,7 @@ func clean(s string) string {
 		r, size := utf8.DecodeRuneInString(s)
 		s = s[size:]
 		invalid := r == utf8.RuneError && size == 1
-		if invalid || unicode.IsControl(r) || count == 0 && unicode.IsSpace(r) {
+		if invalid || isUnseen(r) || count == 0 && unicode.IsSpace(r) {
 			continue
 		}
 		b.WriteRune(r)
