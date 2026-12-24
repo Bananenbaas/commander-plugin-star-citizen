@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -41,4 +42,20 @@ func TestPanicInAnActionIsContained(t *testing.T) {
 		}
 		wantsMatches(t, logged, `fault in an action: \*errors\.errorString at cmd/sc-plugin\.TestPanicInAnActionIsContained\.[\w.]+:\d+`)
 	})
+}
+
+func TestOnlyAValidActionIDIsRepeatedInTheLog(t *testing.T) {
+	w := newWorker(nil, nil)
+	for _, tt := range []struct{ name, id, want string }{
+		{"valid", "self_destruct", `unknown action "self_destruct"`},
+		{"longest", strings.Repeat("a", 64), `unknown action "` + strings.Repeat("a", 64) + `"`},
+		{"too long", strings.Repeat("a", 65), "unknown action"},
+		{"huge", strings.Repeat("a", 60000), "unknown action"},
+		{"other characters", "gear\n{}", "unknown action"},
+		{"empty", "", "unknown action"},
+	} {
+		if line := w.offer(press{tt.id, time.Now()}); line != tt.want {
+			t.Errorf("%s: %.80q", tt.name, line)
+		}
+	}
 }

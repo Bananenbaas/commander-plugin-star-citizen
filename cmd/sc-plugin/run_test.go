@@ -170,7 +170,7 @@ func TestUnknownActionIsLogged(t *testing.T) {
 		r.press("self_destruct", "self_destruct", "")
 		r.at(time.Second)
 		r.wantsTriggered()
-		r.wantsLogsAfterConnecting(`1s unknown action "self_destruct"`, `1s unknown action ""`)
+		r.wantsLogsAfterConnecting(`1s unknown action "self_destruct"`, `1s unknown action`)
 	})
 }
 

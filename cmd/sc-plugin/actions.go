@@ -24,8 +24,9 @@ const (
 )
 
 const (
-	noLine         = ""
-	lineActionsOff = "switch on Game Telemetry Actions in the game's options"
+	noLine            = ""
+	lineUnknownAction = "unknown action"
+	lineActionsOff    = "switch on Game Telemetry Actions in the game's options"
 )
 
 type press struct {
@@ -57,7 +58,7 @@ func newWorker(trigger func(context.Context, string) (pb.TriggerGameActionStatus
 func (w *worker) offer(p press) (line string) {
 	action, known := catalog.ActionByID(p.actionID)
 	if !known {
-		return fmt.Sprintf("unknown action %q", p.actionID)
+		return lineUnknown(p.actionID)
 	}
 	select {
 	case w.queue <- waitingPress{action, p.at}:
@@ -97,6 +98,13 @@ func (w *worker) handle(ctx context.Context, p waitingPress) (line string) {
 		line = lineAnswer(p.action, answer, err)
 	})
 	return line
+}
+
+func lineUnknown(actionID string) string {
+	if !protocol.ValidID(actionID) {
+		return lineUnknownAction
+	}
+	return fmt.Sprintf("%s %q", lineUnknownAction, actionID)
 }
 
 func lineDropped(a catalog.Action) string { return a.Name + ": dropped, the press came too late" }
