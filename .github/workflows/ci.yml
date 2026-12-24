@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test ./...
+      # The tools on CIG's schemas are a module of their own.
+      - run: go -C tools/sdk vet ./...
+      - run: go -C tools/sdk test ./...
+      # The race detector needs cgo, which the released program does not use.
+      - if: runner.os == 'Linux'
+        env:
+          CGO_ENABLED: "1"
+        run: |
+          go test -race ./...
+          go -C tools/sdk test -race ./...
+      - name: Cross build for Windows
+        if: runner.os == 'Linux'
+        env:
+          GOOS: windows
+        run: |
+          go vet ./...
+          go build ./...
+      - name: Generated code is current
+        if: runner.os == 'Linux'
+        run: |
+          go -C tools/sdk run ./genproto -root ../..
+          git add -A
+          git diff --cached --exit-code -- internal/pb
