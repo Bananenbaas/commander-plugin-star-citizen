@@ -27,6 +27,13 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version-file: go.mod
+          cache: false
+      - name: Generated code is current
+        if: runner.os == 'Linux'
+        run: |
+          go -C tools/sdk run ./genproto -root ../..
+          git add -A
+          git diff --cached --exit-code -- internal/pb
       - name: Vet the plugin
         run: go vet ./...
       - name: Test the plugin
@@ -55,9 +62,3 @@ jobs:
           go vet ./...
           go build ./...
           go build ./cmd/sc-plugin
-      - name: Generated code is current
-        if: runner.os == 'Linux'
-        run: |
-          go -C tools/sdk run ./genproto -root ../..
-          git add -A
-          git diff --cached --exit-code -- internal/pb

@@ -85,6 +85,7 @@ report() {
 }
 
 fetch() {
+  export GIT_LFS_SKIP_SMUDGE=1
   git init -q "$clone"
   git -C "$clone" fetch -q --depth 1 "$sdk" "refs/tags/$TAG"
   [[ $(git -C "$clone" rev-parse 'FETCH_HEAD^{commit}') == "$COMMIT" ]] || stop "$TAG moved while the watch ran"

@@ -17,6 +17,7 @@ readonly accepted='^(proto/([A-Za-z0-9_]+/)*[A-Za-z0-9_]+\.proto|proto/SDK_TAG|i
 readonly not_in_summary='[^A-Za-z0-9_./ ,:;()+!-]'
 readonly most_files=500
 readonly most_kilobytes=4096
+readonly most_kilobytes_together=16384
 readonly most_summary_bytes=50000
 
 readonly steps=(generate vet test tools build)
@@ -48,6 +49,7 @@ accept() {
   done < <(find "$update" ! -type d -print0)
   ((count <= most_files)) || stop 'the update holds too many files'
   [[ -z $(find "$update" -type f -size "+${most_kilobytes}k") ]] || stop 'the update holds a file that is too big'
+  [[ $(du -sk -- "$update" | cut -f 1) -le $most_kilobytes_together ]] || stop 'the update is too big'
   [[ $(< "$update/proto/SDK_TAG") == "$TAG" ]] || stop 'proto/SDK_TAG holds another tag'
   [[ -n $(find "$update/proto" -name '*.proto') ]] || stop 'the update holds no schemas'
   [[ -n $(find "$update/internal/pb" -name '*.pb.go') ]] || stop 'the update holds no generated code'
@@ -58,7 +60,7 @@ accept() {
 accept_summary() {
   local file=$update/summary.txt
   [[ -s $file && $(wc -c < "$file") -le $most_summary_bytes ]] || stop 'the summary is empty or too long'
-  if grep -q "$not_in_summary" "$file"; then
+  if grep -qa "$not_in_summary" "$file" || [[ $(tr -d '\0\r' < "$file" | wc -c) -ne $(wc -c < "$file") ]]; then
     stop 'the summary holds unexpected characters'
   fi
 }

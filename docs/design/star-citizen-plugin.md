@@ -727,8 +727,11 @@ is.
   write) runs none of that code. Text from outside never reaches a shell
   line. The second job takes only the files it knows by name, and refuses a
   summary with characters that could be a link, a mention or the end of a code
-  block. The first job uses no cache for Go, so what it runs cannot reach
-  later runs through it.
+  block.
+- `ci.yml` makes the generated code again and compares it before it runs any
+  code of the branch. The other way round, bad code in `internal/pb` could
+  hide itself from that check. No workflow uses a cache for Go, so what runs
+  in one cannot reach another through it.
 - GitHub stops scheduled workflows in a public repo after 60 days without
   activity. The README says how to switch it on again, and
   following CIG's releases on GitHub is a backup. The checks on a pull request

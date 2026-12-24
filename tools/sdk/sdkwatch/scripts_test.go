@@ -506,6 +506,16 @@ func TestOnlySchemasAreCopied(t *testing.T) {
 	}
 }
 
+func TestPrepareRefusesTooMuchTogether(t *testing.T) {
+	u := newBench(t).check(t, allPassed)
+	for i := range 5 {
+		write(t, u.file(fmt.Sprintf("proto/big%d.proto", i)), strings.Repeat("x", 4<<20))
+	}
+	if _, _, err := u.try(t, "sdk-publish.sh", "prepare", u.names...); err == nil {
+		t.Error("accepted")
+	}
+}
+
 func TestPrepareRefusesWhatItDoesNotKnow(t *testing.T) {
 	u := newBench(t).check(t, allPassed)
 	before := u.git(t, u.work, "rev-parse", "HEAD")
@@ -532,6 +542,8 @@ func TestPrepareRefusesWhatItDoesNotKnow(t *testing.T) {
 		{"a name in the summary", "summary.txt", "+ @name\n"},
 		{"a link in the summary", "summary.txt", "+ [a](b)\n"},
 		{"a control character", "summary.txt", "+ a\x1b\n"},
+		{"a zero byte", "summary.txt", "+ a\x00b\n"},
+		{"a carriage return", "summary.txt", "+ a\r\n"},
 		{"no outcomes", "outcomes.txt", ""},
 		{"an unknown outcome", "outcomes.txt", strings.Replace(outcomes, "vet=success", "vet=fine", 1)},
 		{"an outcome too many", "outcomes.txt", outcomes + "vet=failure\n"},
