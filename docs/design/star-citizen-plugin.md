@@ -307,7 +307,9 @@ A state signal whose sub-frame is missing (no vehicle while on foot) is off,
 and its values are empty. Ship rows also go off when the actor is not seated
 or the game is not in play. `downed` and `dead` are forgotten when the
 connection is lost or the player goes back to the main menu; the events are
-not always sent, so health counts too.
+not always sent, so health counts too. After a spawn or respawn, a
+health of 0 counts only once health was above 0 or the game sent a downed or
+dead event, since a new body may not be filled in yet.
 
 Older game versions are reported to send frames with only some sections.
 CIG's documentation says a section is present while it applies, and the

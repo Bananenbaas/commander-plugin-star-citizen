@@ -68,6 +68,11 @@ func TestLife(t *testing.T) {
 		"dead before health is 0": {{at(5, deadEvent), false, true}, {at(0), false, true}, {at(100), false, false}},
 		"downed, then respawn":    {{at(5, downedEvent), true, false}, {at(5, respawnEvent), false, false}},
 		"downed, then spawn":      {{at(5, downedEvent), true, false}, {at(5, spawnEvent), false, false}},
+		"respawn at 0":            {{at(0, deadEvent), false, true}, {at(0, respawnEvent), false, false}, {at(0), false, false}, {at(100), false, false}, {at(0), true, false}},
+		"spawn at 0":              {{at(0, spawnEvent), false, false}, {at(0), false, false}, {at(100), false, false}, {at(0), true, false}},
+		"respawn at 0, downed":    {{at(0, respawnEvent), false, false}, {at(0, downedEvent), true, false}, {at(0), true, false}, {at(20), false, false}, {at(0), true, false}},
+		"respawn at 0, dead":      {{at(0, respawnEvent), false, false}, {at(0, deadEvent), false, true}, {at(0), false, true}, {at(100), false, false}, {at(0), true, false}},
+		"respawn while loading":   {{in(loading, at(0, respawnEvent)), false, false}, {at(0), false, false}, {at(100), false, false}, {at(0), true, false}},
 		"all in one frame":        {{at(100, downedEvent, deadEvent, respawnEvent), false, false}},
 		"odd health":              {{at(0, downedEvent), true, false}, {at(float32(math.NaN())), true, false}, {at(float32(math.Inf(1))), true, false}},
 		"kept while loading":      {{at(0, deadEvent), false, true}, {frametest.Loading(), false, true}, {at(100, respawnEvent), false, false}},
@@ -95,4 +100,14 @@ func TestLostConnectionForgetsLife(t *testing.T) {
 	b.link(catalog.LinkOffline)
 	b.frame(withHealth(frametest.OnFoot(), 5))
 	b.wantSignals(map[string]bool{"downed": false})
+}
+
+func TestHealthAtZeroCountsAfterNewConnection(t *testing.T) {
+	b := newBoard(t)
+	b.frame(withEvents(withHealth(frametest.OnFoot(), 0), respawnEvent))
+	b.wantSignals(map[string]bool{"downed": false})
+	b.link(catalog.LinkOffline)
+	b.link(catalog.LinkConnected)
+	b.frame(withHealth(frametest.OnFoot(), 0))
+	b.wantSignals(map[string]bool{"downed": true})
 }

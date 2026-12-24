@@ -10,7 +10,8 @@ type life struct {
 	// atZero: the health was 0 since the player went down or died. Only then
 	// does health above 0 mean recovery: the event can come before the health
 	// drops.
-	atZero bool
+	atZero         bool
+	awaitingHealth bool
 }
 
 func (l *life) update(f *pb.TelemetryStreamResponse) {
@@ -25,10 +26,11 @@ func (l *life) update(f *pb.TelemetryStreamResponse) {
 			if !l.downed {
 				l.downed, l.atZero = true, false
 			}
+			l.awaitingHealth = false
 		case pb.GameEvent_GAME_EVENT_TYPE_ACTOR_DEAD:
 			*l = life{dead: true, atZero: l.dead && l.atZero}
 		case pb.GameEvent_GAME_EVENT_TYPE_ACTOR_SPAWN, pb.GameEvent_GAME_EVENT_TYPE_ACTOR_RESPAWN:
-			*l = life{}
+			*l = life{awaitingHealth: true}
 		}
 	}
 	if state != pb.GameState_GAME_STATE_IN_GAME {
@@ -36,10 +38,12 @@ func (l *life) update(f *pb.TelemetryStreamResponse) {
 	}
 	health := current(f.GetActor().GetVitals().GetHealth())
 	switch {
-	case health <= 0:
+	case health <= 0 && !l.awaitingHealth:
 		l.downed = !l.dead
 		l.atZero = true
 	case health > 0 && l.atZero:
 		*l = life{}
+	case health > 0:
+		l.awaitingHealth = false
 	}
 }
