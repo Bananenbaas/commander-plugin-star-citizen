@@ -105,6 +105,7 @@ func TestFormats(t *testing.T) {
 		{"credits", credits, 1e12, "", ""},
 		{"crimestat", crimeStat, 0, "0", ""},
 		{"crimestat", crimeStat, 5, "5", ""},
+		{"crimestat", crimeStat, 9, "9", ""},
 		{"crimestat", crimeStat, 10, "", ""},
 	} {
 		t.Run(fmt.Sprint(tt.id, " ", tt.number), func(t *testing.T) {
@@ -213,13 +214,15 @@ func TestGameTexts(t *testing.T) {
 
 func TestInvisibleDifferenceIsNotSent(t *testing.T) {
 	long := strings.Repeat("é", 64)
+	inPlace := func(name string) *pb.TelemetryStreamResponse {
+		f := frametest.OnFoot()
+		hierarchy := f.Actor.State.Location.Hierarchy
+		hierarchy[len(hierarchy)-1].DisplayName = name
+		return f
+	}
 	b := newBoard(t)
-	f := frametest.OnFoot()
-	hierarchy := f.Actor.State.Location.Hierarchy
-	hierarchy[len(hierarchy)-1].DisplayName = long + " and more"
-	b.settle(f)
-	hierarchy[len(hierarchy)-1].DisplayName = long + " and something else"
-	if ch := b.frame(f); !ch.Empty() {
+	b.settle(inPlace(long + " and more"))
+	if ch := b.frame(inPlace(long + " and something else")); !ch.Empty() {
 		t.Errorf("change = %+v, want nothing", ch)
 	}
 }

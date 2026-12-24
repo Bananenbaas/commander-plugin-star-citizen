@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -229,6 +231,22 @@ func TestEveryFolder(t *testing.T) {
 	}
 }
 
+func TestLinkedFolderCounts(t *testing.T) {
+	channel, elsewhere := t.TempDir(), t.TempDir()
+	writeProfile(t, elsewhere, "0", "default", profileXML(fromProfile))
+	makeFolder(t, filepath.Join(channel, "user", "client"))
+	target := filepath.Join(elsewhere, "user", "client", "0")
+	link := filepath.Join(channel, "user", "client", "0")
+	if runtime.GOOS == "windows" {
+		if exec.Command("cmd", "/c", "mklink", "/J", link, target).Run() != nil {
+			t.Fatal("cannot make a junction")
+		}
+	} else if os.Symlink(target, link) != nil {
+		t.Fatal("cannot make a link")
+	}
+	expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+}
+
 func TestGameFolder(t *testing.T) {
 	install, elsewhere := t.TempDir(), t.TempDir()
 	live := filepath.Join(install, "LIVE")
@@ -295,6 +313,48 @@ func countingFinder() (*Finder, *int) {
 		}
 		return openShared(path)
 	}}, opened
+}
+
+func TestErrorsHoldNoPath(t *testing.T) {
+	blank, unreadable := t.TempDir(), t.TempDir()
+	writeProfile(t, blank, "0", "default", profileXML(""))
+	unreadablePath := writeProfile(t, unreadable, "0", "default", profileXML(fromProfile))
+	exe := func(channel string) string { return filepath.Join(channel, "Bin64", "StarCitizen.exe") }
+	for name, game := range map[string]Game{
+		"not running":        {},
+		"unknown path":       {Running: true},
+		"no passphrase":      {Running: true, Exe: exe(blank)},
+		"missing folder":     {Running: true, Exe: exe(filepath.Join(blank, "missing"))},
+		"unreadable profile": {Running: true, Exe: exe(unreadable)},
+	} {
+		f := &Finder{open: func(path string) (*os.File, error) {
+			if path == unreadablePath {
+				return nil, &os.PathError{Op: "open", Path: path, Err: os.ErrPermission}
+			}
+			return openShared(path)
+		}}
+		_, err := f.Find(Options{PluginDir: t.TempDir(), Game: game})
+		if err != ErrNoGame && err != ErrNoPassphrase && err != ErrNoGameFolder {
+			t.Errorf("%s: an error that is not one of the three fixed ones", name)
+		}
+	}
+}
+
+func TestProfileIsClosedAfterReading(t *testing.T) {
+	channel := t.TempDir()
+	writeProfile(t, channel, "0", "default", profileXML(fromProfile))
+	var opened *os.File
+	f := &Finder{open: func(path string) (*os.File, error) {
+		file, err := openShared(path)
+		if filepath.Base(path) == "attributes.xml" {
+			opened = file
+		}
+		return file, err
+	}}
+	expect(t, f, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+	if !errors.Is(opened.Close(), os.ErrClosed) {
+		t.Error("the profile is still open")
+	}
 }
 
 func expectOpened(t *testing.T, opened *int, want int) {
@@ -383,6 +443,7 @@ func TestFreshProfileStaysClosed(t *testing.T) {
 	}{
 		{"just now", 0, 0},
 		{"499 ms old", 499 * time.Millisecond, 0},
+		{"500 ms old", 500 * time.Millisecond, 1},
 		{"600 ms old", 600 * time.Millisecond, 1},
 		{"an hour in the future", -time.Hour, 1},
 	} {
@@ -568,6 +629,7 @@ func TestFromProfileXML(t *testing.T) {
 		{"blank", profileXML("  "), ""},
 		{"not usable", profileXML("pilot-é"), ""},
 		{"empty", "", ""},
+		{"unusable before usable", `<A><Attr name="GameTelemetryPassphrase" value=""/>` + profileXML("canal") + profileXML("comet") + `</A>`, "canal"},
 		{"cut off", `<Attributes><Attr name="GameTelemetryPassphrase" value="can`, ""},
 		{"malformed", `<Attributes></Attr><<` + profileXML(fromFile), ""},
 		{"past 1 MiB", filler + profileXML(fromFile) + "</Attributes>", ""},

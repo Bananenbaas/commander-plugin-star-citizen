@@ -1,14 +1,32 @@
 package main
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/pluginpb"
 )
+
+func TestEverySchemaIsGenerated(t *testing.T) {
+	var found []string
+	err := fs.WalkDir(os.DirFS("../../../proto"), ".", func(path string, _ fs.DirEntry, err error) error {
+		if strings.HasSuffix(path, ".proto") {
+			found = append(found, path)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if listed := slices.Sorted(slices.Values(schemas)); !slices.Equal(found, listed) {
+		t.Errorf("proto holds %q, schemas lists %q", found, listed)
+	}
+}
 
 func response(names ...string) *pluginpb.CodeGeneratorResponse {
 	r := &pluginpb.CodeGeneratorResponse{}
@@ -73,15 +91,36 @@ func TestAddFilesRefusesBadResponses(t *testing.T) {
 	}
 }
 
+func hideStandardError(t *testing.T) {
+	t.Helper()
+	nowhere, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shown := os.Stderr
+	os.Stderr = nowhere
+	t.Cleanup(func() {
+		os.Stderr = shown
+		nowhere.Close()
+	})
+}
+
 func TestRunGeneratorReportsExitCode(t *testing.T) {
+	hideStandardError(t)
 	response, err := runGenerator(t.Context(), "./no-such-generator", &pluginpb.CodeGeneratorRequest{})
 	if err == nil {
 		t.Errorf("no error, response %v", response)
 	}
 }
 
+func emptyWorkingFolder(t *testing.T) string {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	return "."
+}
+
 func TestReplaceFiles(t *testing.T) {
-	dir := t.TempDir()
+	dir := emptyWorkingFolder(t)
 	write(t, filepath.Join(dir, "a.pb.go"), "old a")
 	if err := replaceFiles(dir, map[string]string{"a.pb.go": "new a", "b.pb.go": "new b"}); err != nil {
 		t.Fatal(err)
@@ -94,8 +133,18 @@ func TestReplaceFiles(t *testing.T) {
 	wantEntries(t, dir, 2)
 }
 
+func TestReplaceFilesStaysOnTheDiskOfTheFolder(t *testing.T) {
+	dir := emptyWorkingFolder(t)
+	missing := filepath.Join(dir, "missing")
+	t.Setenv("TMP", missing)
+	t.Setenv("TMPDIR", missing)
+	if replaceFiles(dir, map[string]string{"a.pb.go": "new a"}) != nil {
+		t.Error("the system's folder for temporary files was used")
+	}
+}
+
 func TestReplaceFilesRemovesFilesNoLongerGenerated(t *testing.T) {
-	dir := t.TempDir()
+	dir := emptyWorkingFolder(t)
 	write(t, filepath.Join(dir, "a.pb.go"), "old a")
 	write(t, filepath.Join(dir, "gone.pb.go"), "old gone")
 	write(t, filepath.Join(dir, "doc.go"), "by hand")
@@ -112,7 +161,7 @@ func TestReplaceFilesRemovesFilesNoLongerGenerated(t *testing.T) {
 }
 
 func TestReplaceFilesUndoesEverythingOnFailure(t *testing.T) {
-	dir := t.TempDir()
+	dir := emptyWorkingFolder(t)
 	replaced, removed := filepath.Join(dir, "a.pb.go"), filepath.Join(dir, "gone.pb.go")
 	write(t, replaced, "old a")
 	write(t, removed, "old gone")
