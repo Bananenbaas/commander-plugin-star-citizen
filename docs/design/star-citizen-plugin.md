@@ -9,7 +9,7 @@ Commander gets the live state of Star Citizen and can send game actions,
 without Star Citizen being built into Commander. The plugin is a separate
 program that Commander starts (Commander's `docs/PLUGINS.md`, protocol 1).
 
-The plugin offers a **fixed catalogue**, the same for every device: actions,
+The plugin offers a **fixed catalog**, the same for every device: actions,
 values, and states (signals). It knows nothing about devices or layouts.
 Users place what they want on any device Commander supports. The plugin also
 ships **default templates** for known devices, which users start from and
@@ -48,7 +48,7 @@ the plugin sends the situation signals it needs from the start.
    and connects to the game's telemetry service.
 2. Finds the passphrase by itself (see Passphrase); keeps working when the
    game starts later, stops, restarts, or the player makes a new passphrase.
-3. Offers the catalogue below: values, signals and actions, with names
+3. Offers the catalog below: values, signals and actions, with names
    users see in Commander's editor.
 4. Sends a value or signal only when it changes: signals at once, values
    collected and at most every 500 ms (see "Messages to Commander").
@@ -75,7 +75,7 @@ the plugin sends the situation signals it needs from the start.
 - Editing the game's `user.cfg` to switch telemetry on. The README tells
   the player how to switch it on in the game's options.
 - Scan results, cargo or anything about other players or ships: the
-  telemetry has none, and CIG's licence forbids it.
+  telemetry has none, and CIG's license forbids it.
 - Force feedback (the game does not fill it yet).
 - Remote access, a network port of its own, a window of its own.
 
@@ -84,9 +84,9 @@ the plugin sends the situation signals it needs from the start.
 - **No game action without a deliberate press.** A change in telemetry
   never triggers a game action, directly or indirectly. Actions are sent
   only in answer to Commander's `action` message (a button the player
-  pressed). This is CIG's licence, section 4.
+  pressed). This is CIG's license, section 4.
 - No CIG art, icons or logos in the repo or the build. Our own symbols, in
-  colour where we like.
+  color where we like.
 - No data leaves the PC. No telemetry is written to disk except short log
   lines (no passphrase, no player name, no location in the log).
 - Never `v_self_destruct`, `v_eject`, `v_emergency_exit` or any action not
@@ -102,7 +102,7 @@ the plugin sends the situation signals it needs from the start.
 - **CIG's Star Citizen Developer Terms and Licence** (the SDK's `LICENSE`)
   cover the `.proto` files and what is generated from them: free,
   non-commercial, Star Citizen only, own name and branding, marked as
-  unofficial and independent, CIG's licence and notices included with every
+  unofficial and independent, CIG's license and notices included with every
   copy, no conflicting restrictions on CIG's materials. Before installation,
   explain what the tool does, its limits and how it uses data, with a
   support and privacy contact (the README does this). The plugin's own
@@ -142,7 +142,7 @@ the plugin sends the situation signals it needs from the start.
   Go on the same protos; a new game patch means copying the new protos and
   generating again.
 - B. Rust with CIG's crates (official client, mock server, field
-  catalogue): least connection code, but a second language and a toolchain
+  catalog): least connection code, but a second language and a toolchain
   that is not installed. Not chosen.
 - Rejected: building on Sokren's TypeScript (needs a Node runtime, code we
   do not control); Python (users would need Python installed).
@@ -161,14 +161,14 @@ decides which buttons show. The plugin never names a page or a layout.
                        program = "sc-plugin.exe"
   sc-plugin.exe
   data/passphrase.txt  optional, written by the player (see Passphrase)
-  pictures/            our own coloured symbols, for templates
+  pictures/            our own colored symbols, for templates
                        (from assets/pictures/ in the repo)
   templates/           see Templates
   LICENSE.txt  LICENSE-CIG.txt  NOTICE-CIG.txt  THIRD-PARTY-NOTICES.txt
   README.txt           what it does, data use, how to switch telemetry on
 ```
 
-**Name:** users see **SC Link for Star Citizen (unofficial)**. CIG's licence
+**Name:** users see **SC Link for Star Citizen (unofficial)**. CIG's license
 asks for an own name with compatibility in plain text, and Commander's
 consent question shows this name. The plugin's
 id, the repo and the module path keep their descriptive names.
@@ -245,7 +245,7 @@ since that text comes from outside.
 - Messages from the game are limited to 1 MiB. A frame that the plugin cannot
   handle is skipped and logged once; it never ends the program.
 
-### The catalogue
+### The catalog
 
 Ids are the plugin's; names are what users see. "From" is the telemetry
 field (`types.proto`). A value's `text` is short (it is cut at 64, and a
@@ -325,7 +325,7 @@ test, a short hold is added.
 | `hull` | Hull | `health` in % |
 | `fuel` | Fuel | `hydrogen_fuel` in %; empty until this ship has sent more than 0, since 0 also means "not sent" |
 | `quantum_fuel` | Quantum fuel | in %; empty when not sent |
-| `quantum_eta` | Quantum ETA | `eta_seconds` as `m:ss` while travelling |
+| `quantum_eta` | Quantum ETA | `eta_seconds` as `m:ss` while traveling |
 | `speed` | Speed | m/s, whole numbers |
 | `altitude` | Altitude | `radar_altitude` in m or km; empty from 1,000,000 m, the game's "does not apply" |
 | `health` | Health | `current` as a % of 100: an injury lowers the maximum too, which "% of max" would hide |
@@ -338,9 +338,9 @@ test, a short hold is added.
 | `credits` | aUEC | balance with thousands separators; empty at 0, which means "not known" |
 | `crimestat` | CrimeStat | the number |
 
-A value colour (`#rrggbb`) is sent where it helps: shields, hull, fuel,
+A value color (`#rrggbb`) is sent where it helps: shields, hull, fuel,
 oxygen and health in green, orange below 50 %, red below 25 %, taken from
-the rounded number that is shown. Buttons without a colour keep their own.
+the rounded number that is shown. Buttons without a color keep their own.
 A number that is not finite, or a gauge without a maximum, gives an empty
 text.
 
@@ -412,7 +412,7 @@ Telemetry Actions is off, the log says to switch it on.
 
 On start: read Commander's `hello`, answer with the plugin's `hello` (all
 values, actions, signals). Then `status` is `Offline` until connected. Each
-frame is turned into the catalogue's state; only what changed is sent.
+frame is turned into the catalog's state; only what changed is sent.
 
 - **Signals, `status` and the clearing after a lost connection go at once.**
   They drive the lights and are rare.
@@ -445,7 +445,7 @@ hand), until Commander offers "Load template" (project 2):
   (shields, hull, fuel, quantum fuel, status, situation), each with its name
   in the text (`Shields {value}`), and buttons with plugin action steps
   (gear, lights, flight ready, quantum mode, mining mode, salvage mode) with
-  our own coloured pictures.
+  our own colored pictures.
 - `kb7-star-citizen-lighting.toml`: KB7 `[[light.layer]]` status lights for
   N (`star-citizen.gear`), O (`star-citizen.shields`) and B
   (`star-citizen.quantum`), to replace the lights that guess from key
@@ -460,21 +460,21 @@ one missing picture stops the whole DisplayPad configuration. So the
 templates use `media/pictures/sc_<id>.png`, and the user copies the pictures
 there first; removing the plugin then never takes the buttons away.
 
-Coloured symbols are drawn by a small Go tool (`tools/symbols/`) into
-`assets/pictures/`. Commander tints a button's `symbol`, so coloured ones are
+Colored symbols are drawn by a small Go tool (`tools/symbols/`) into
+`assets/pictures/`. Commander tints a button's `symbol`, so colored ones are
 used as its `picture`.
 
-### Licence, publishing and contact
+### License, publishing and contact
 
 - The plugin is **public**. Its own code is under the **MIT
-  licence** (`LICENSE`), so it puts no restriction on CIG's materials. CIG's
-  `.proto` files and the Go generated from them stay under CIG's licence
+  license** (`LICENSE`), so it puts no restriction on CIG's materials. CIG's
+  `.proto` files and the Go generated from them stay under CIG's license
   (`third_party/cig/LICENSE` and `NOTICE`, also copied into the built
   folder); the README says which files are which, and that the built program
   as a whole is free, non-commercial and only for Star Citizen. The built
-  folder also holds the licences of the Go libraries in the program.
+  folder also holds the licenses of the Go libraries in the program.
 - One small test program, `tools/plughost`, uses Commander's code and is
-  under Commander's GPL, in its own folder with its own licence.
+  under Commander's GPL, in its own folder with its own license.
   It is never part of the built plugin.
 - The README and `README.txt` in the built folder say, before
   installation: what the plugin does and does not do, its limits (the API
@@ -496,7 +496,7 @@ used as its `picture`.
   copied from Commander, because Commander is GPL and a plugin importing
   Commander's code would become GPL.
 - **`Bananenbaas/commander-plugin-star-citizen`**: this plugin, with its own
-  licence, releases and issues.
+  license, releases and issues.
 
 No git submodules: the overview links to the plugin repos. Installing means
 copying `dist/star-citizen/` into the `plugins/` folder of Commander's
@@ -539,7 +539,7 @@ it needs no PC to be on, and its results land where the code is.
   code again, runs vet, the tests and the build, and opens a **pull request**
   with the tag, the game version, a summary of what changed (messages,
   fields, enum values) and the results. When a step fails, a field that the
-  catalogue uses is gone, a file was added or removed, or the licence
+  catalog uses is gone, a file was added or removed, or the license
   changed, it also opens an **issue**. When the pull request cannot be made,
   the issue says so, so a change is never missed.
 - Never merges by itself, never publishes a build. Adapting the code to a

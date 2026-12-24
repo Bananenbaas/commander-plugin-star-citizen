@@ -8,8 +8,8 @@
 |---|---|
 | `proto/sc/` | The telemetry schemas from `crates/sc-telemetry-proto/proto/`, unmodified |
 | `internal/pb/*.pb.go` | Changed: Go code generated from those schemas by `tools/sdk/genproto` |
-| `third_party/cig/LICENSE`, `third_party/cig/NOTICE` | The SDK's licence and notice, unmodified |
+| `third_party/cig/LICENSE`, `third_party/cig/NOTICE` | The SDK's license and notice, unmodified |
 
 The schemas and the code generated from them are under CIG's Star Citizen
 Developer Terms and Licence, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-They are not under this repo's MIT licence.
+They are not under this repo's MIT license.
