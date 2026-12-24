@@ -271,7 +271,10 @@ the situation. Chosen in this order:
 A seat without a known role (a passenger seat) has no situation.
 
 A situation must hold for 500 ms before its signal switches, so that
-quickly cycling a mode does not flicker (StarDeck has the same idea).
+quickly cycling a mode does not flicker (StarDeck has the same idea). The
+500 ms count without a break, and also run out when no new frame comes. The old
+signal goes off in the same moment as the new one goes on. A change to no
+situation at all is immediate.
 
 **State signals** (for lighting, and later for buttons):
 
@@ -309,7 +312,15 @@ or the game is not in play. `downed` and `dead` are forgotten when the
 connection is lost or the player goes back to the main menu; the events are
 not always sent, so health counts too. After a spawn or respawn, a
 health of 0 counts only once health was above 0 or the game sent a downed or
-dead event, since a new body may not be filled in yet.
+dead event, since a new body may not be filled in yet. After a new
+connection it counts at once: the player may really be down. Health above 0
+means recovery only when it was 0 since the player went down or died, because
+the event can come before the health drops. While the game loads, events
+count and health does not, since 0 can then mean that there is none yet.
+
+`low_oxygen` and `low_fuel` look at the number before rounding, so `20%` can
+be shown while the fuel is just below 0.2. A signal is off when the
+game sends a state that this version does not know.
 
 Older game versions are reported to send frames with only some sections.
 CIG's documentation says a section is present while it applies, and the
@@ -344,7 +355,32 @@ A value color (`#rrggbb`) is sent where it helps: shields, hull, fuel,
 oxygen and health in green, orange below 50 %, red below 25 %, taken from
 the rounded number that is shown. Buttons without a color keep their own.
 A number that is not finite, or a gauge without a maximum, gives an empty
-text.
+text: a gauge that the game did not fill in is all zero.
+
+Percentages are kept between 0 and 100. Other numbers below 0, or above these
+limits, cannot be right or say nothing on a button, and give an empty text
+too: 99:59 for the quantum ETA (a travel takes minutes), 100 °C for the body
+temperature, 999,999,999,999 aUEC, and 9 for the CrimeStat (the game's scale
+ends at 5; the signal is on for any number above 0). The altitude is in km from
+10,000 m on.
+
+Texts of the game lose control characters, invalid bytes and spaces at both
+ends, and are cut at 64 characters, before they are compared with what was
+sent. Commander does the same, so a difference that nobody can see is not
+sent. A value has changed when its text or its color has.
+
+A ship without a display name is sent with its class name, with or without the
+number of that one ship at the end. Only such a name is shortened: the number
+and the maker in front go, and the other underscores become spaces.
+
+The game sends the details of a contract once per revision, also in a frame
+of a loading screen. So the plugin keeps the objective while a frame has no
+player state, and shows it again after. It forgets it when the player tracks
+no contract, at revision 0, in the main menu and when the connection is lost.
+That a ship has sent fuel is kept per class name, until another ship comes or
+the connection is lost. When the frames only stand still (`No data`), the
+same game goes on: the objective, the fuel, `downed` and `dead` are then kept
+and come back with the next new frame; only the situation starts again.
 
 An empty text is sent as `""` and really empties the value: a button with
 `Shields {value}` then reads only `Shields`. Commander draws `-` only while a
@@ -421,7 +457,9 @@ frame is turned into the catalog's state; only what changed is sent.
 - **Values are collected** (the last one wins) and written together, at most
   every 500 ms; the first change after a quiet half second goes at once.
 - Every frame is handled; what waits is the outcome, not the frame, so a slow
-  Commander never gets a queue of old states and no event is lost.
+  Commander never gets a queue of old states and no event is lost. One
+  goroutine owns the catalog, which looks at the last frame again when a
+  situation's time is up: a frame is never changed after it was handed over.
 - When the input ends, or writing fails, the program stops within half a
   second, whatever it was doing.
 
@@ -513,7 +551,7 @@ internal/passphrase/         data\passphrase.txt and the game profile
 internal/telemetry/          gRPC client: sessions, retries, stale, actions
 internal/catalog/            frame → values and signals; action allowlist
 internal/outbox/             what waits to be written to Commander
-internal/frametest/          frames for tests
+internal/frametest/          made-up frames for tests, a new one per call
 internal/pb/                 Go generated from CIG's .proto files
 proto/                       CIG's .proto files, unchanged, and SDK_TAG
 third_party/cig/             CIG's LICENSE and NOTICE
