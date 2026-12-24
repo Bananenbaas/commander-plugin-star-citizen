@@ -35,6 +35,8 @@ The plugin finds the game's passphrase by itself.
 
 INSTALL THE PLUGIN
 
+You need Commander 0.3.0-beta.1 or newer.
+
 1. In Commander, open Settings, go to Logging and files, and click Open next
    to the configuration folder.
 2. Open the plugins folder there. Make it if it isn't there.
@@ -76,8 +78,9 @@ Passphrase
   The plugin only reads your game profile and never changes it.
 
 Log lines
-  Short lines in Commander's log about the connection and about actions that
-  didn't work. They hold no passphrase, player name or location.
+  Short lines in Commander's log: the plugin's version, the connection, the
+  names of the actions that the game offers, actions that didn't work, and
+  faults of the plugin. They hold no passphrase, player name or location.
 
 Recipients
   None. Nothing leaves your PC.
@@ -94,7 +97,7 @@ could read your passphrase and telemetry, and send game actions if you allow
 them.
 
 You only need data\passphrase.txt when the plugin can't find the passphrase by
-itself. Then:
+itself, for example because you set it in user.cfg. Then:
 
 1. In the game, click the Game Telemetry Passphrase button to copy it.
 2. Paste it into Notepad.

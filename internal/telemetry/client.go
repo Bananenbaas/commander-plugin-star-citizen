@@ -15,7 +15,9 @@ import (
 const Addr = "127.0.0.1:2942"
 
 type Waits struct {
-	Refused, AllRefused, Exhausted, Offline, Stale time.Duration
+	Refused, AllRefused, Exhausted, Offline time.Duration
+	Unanswered                              time.Duration
+	Stale, StaleWithMenuOpen, StaleLoading  time.Duration
 }
 
 var DefaultWaits = Waits{
@@ -23,7 +25,12 @@ var DefaultWaits = Waits{
 	AllRefused: 10 * time.Second,
 	Exhausted:  2 * time.Second,
 	Offline:    5 * time.Second,
-	Stale:      5 * time.Second,
+
+	Unanswered: 2 * time.Minute,
+
+	Stale:             5 * time.Second,
+	StaleWithMenuOpen: 30 * time.Second,
+	StaleLoading:      5 * time.Minute,
 }
 
 type Options struct {
@@ -51,7 +58,12 @@ func New(o Options) *Client {
 		AllRefused: cmp.Or(o.Waits.AllRefused, DefaultWaits.AllRefused),
 		Exhausted:  cmp.Or(o.Waits.Exhausted, DefaultWaits.Exhausted),
 		Offline:    cmp.Or(o.Waits.Offline, DefaultWaits.Offline),
-		Stale:      cmp.Or(o.Waits.Stale, DefaultWaits.Stale),
+
+		Unanswered: cmp.Or(o.Waits.Unanswered, DefaultWaits.Unanswered),
+
+		Stale:             cmp.Or(o.Waits.Stale, DefaultWaits.Stale),
+		StaleWithMenuOpen: cmp.Or(o.Waits.StaleWithMenuOpen, DefaultWaits.StaleWithMenuOpen),
+		StaleLoading:      cmp.Or(o.Waits.StaleLoading, DefaultWaits.StaleLoading),
 	}
 	return &Client{options: o}
 }
@@ -76,6 +88,7 @@ type loop struct {
 	report           *reporter
 	refusedThisRound refusedCandidates
 	emptyLooks       int
+	unansweredSince  time.Time
 }
 
 func (l *loop) sleep(ctx context.Context, d time.Duration) (goOn bool) {
@@ -97,6 +110,7 @@ func (l *loop) step(ctx context.Context) (wait time.Duration) {
 	candidates, err := l.look(ctx)
 	if len(candidates) == 0 {
 		l.refusedThisRound = nil
+		l.unansweredSince = time.Time{}
 		if gameHasNoPassphrase(err) {
 			l.emptyLooks++
 		} else {

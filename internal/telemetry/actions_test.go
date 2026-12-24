@@ -73,6 +73,8 @@ func TestTriggerOfActionListedLater(t *testing.T) {
 		}
 		r.wantsCalls(telemetrytest.List, "0s secret", "0s secret")
 		r.same("triggered", r.game.Triggered(), []string{"v_vtol", "v_vtol"})
+		r.at(time.Second)
+		r.wants("actions", "0s v_lights v_vtol_toggle", "0s v_vtol")
 	})
 }
 

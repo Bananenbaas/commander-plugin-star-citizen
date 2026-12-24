@@ -43,8 +43,9 @@ how to use it and how to use your own icons.
 
 ## Build and install
 
-You need Windows, [Go](https://go.dev/dl/) 1.27 or newer,
-[Git](https://git-scm.com/) and Commander. The first build downloads the Go
+You need Windows, Commander 0.3.0-beta.1 or newer,
+[Go](https://go.dev/dl/) 1.27 or newer and [Git](https://git-scm.com/). The
+first build downloads the Go
 libraries that the plugin uses.
 
 1. In Commander, open **Settings**, go to **Logging and files**, and click
@@ -75,7 +76,7 @@ The built folder's `README.txt` says how to set up buttons and lights.
 |---|---|---|---|
 | Telemetry: your ship and your character, live | The game | Kept in memory only; values and signals go to Commander on your PC | Gone when the plugin stops |
 | Passphrase | Your game profile (only read), or `data\passphrase.txt` | Sent to port 2942 on your PC | Delete `passphrase.txt`; it's plain text |
-| Log lines: the connection, and actions that didn't work | The plugin | Written to Commander's log, without passphrase, player name or location | With Commander's log |
+| Log lines: the plugin's version, the connection, the names of the actions that the game offers, actions that didn't work, and faults of the plugin | The plugin | Written to Commander's log, without passphrase, player name or location | With Commander's log |
 
 **Recipients: none.** Nothing leaves your PC.
 
@@ -91,8 +92,9 @@ game actions if you allow them.
 You only need `data\passphrase.txt` in the plugin's folder when the plugin
 can't find the passphrase by itself. Click the **Game Telemetry Passphrase**
 button in the game to copy it, paste it into Notepad, and save the file under
-that name. Never share the file. If someone else may have seen your
-passphrase, click **Regenerate** next to **New Game Telemetry Passphrase**.
+that name. You also need the file if you set the passphrase in `user.cfg`.
+Never share the file. If someone else may have seen your passphrase, click
+**Regenerate** next to **New Game Telemetry Passphrase**.
 
 ## CIG's rules
 

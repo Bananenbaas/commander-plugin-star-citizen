@@ -41,6 +41,8 @@ type liveSession struct {
 	mu      sync.Mutex
 	actions []string
 
+	changedLists chan []string
+
 	asking     chan struct{}
 	askedAgain time.Time
 	askFailure error
@@ -53,7 +55,10 @@ func newLiveSession(ctx context.Context, end context.CancelCauseFunc, conn *grpc
 		conn:    conn,
 		game:    pb.NewGameTelemetryServiceClient(conn),
 		actions: slices.Clone(actions),
-		asking:  make(chan struct{}, 1),
+
+		changedLists: make(chan []string, 1),
+
+		asking: make(chan struct{}, 1),
 	}
 }
 
@@ -121,7 +126,14 @@ func (s *liveSession) askAgain(ctx context.Context) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if slices.Equal(actions, s.actions) {
+		return
+	}
 	s.actions = actions
+	select {
+	case s.changedLists <- actions:
+	default:
+	}
 }
 
 func triggerFailure(err error, sessionEnded bool) error {

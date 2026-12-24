@@ -266,6 +266,16 @@ since that text comes from outside.
 - Closing a connection can take up to 5 s when the other side reads nothing.
   The end is reported before that, and the program does not wait for it when
   it stops.
+- `PERMISSION_DENIED` from the action list counts as connected with an empty
+  list: actions may be off in the game's options, and the telemetry must work
+  without them. A wrong passphrase gives `UNAUTHENTICATED`.
+- The passphrase may stay in the game's profile when Game Telemetry is off, and the
+  plugin only looks there while the game runs. When the game does not answer such
+  a passphrase for 2 minutes in a row, longer than it needs to start, the log says
+  to switch on Game Telemetry. With `passphrase.txt` the plugin cannot tell
+  whether the game runs, so then there is no such line.
+- When a press makes the plugin ask for the action list again and the list is
+  another one, the new list is reported as well.
 - `UNAUTHENTICATED`: see Passphrase. `RESOURCE_EXHAUSTED` from the action
   list: wait 2 s, and `status` stays as it was.
   `UNAVAILABLE` from a server that is there (no passphrase in the game yet):
@@ -282,12 +292,15 @@ since that text comes from outside.
   passphrase come from one goroutine at a time, never two at once, and in
   order. The end of a session is reported before anything else happens; when
   the plugin itself stops, nothing more is reported.
-- **Stale:** a still picture is normal in the main menu, while loading and
-  with the pause menu open. Only when the last frame was in the game with no
-  menu open, and no frame with a new `header.sequence` came for 5 s, are the
-  signals switched off and `status` set to `No data`. The 5 s start when the
-  plugin is done with the frame, so its own slowness never counts as silence,
-  and a frame without a `header` counts as new. The stream stays open;
+- **Stale:** when no frame with a new `header.sequence` comes for too long, the
+  signals are switched off and `status` becomes `No data`. How long depends on
+  the last frame: 5 s in the game, 30 s with the pause menu open and 5 minutes
+  while loading, since a still picture is normal there for a while. The main menu
+  has no limit. Without a limit for the pause menu and loading, a player who goes
+  back to the main menu could see the last flight until the game closes, if the
+  main menu sends no frames. The time starts when the plugin is done with the
+  frame, so its own slowness never counts as silence, and a frame without a
+  `header` counts as new. The stream stays open;
   the next new frame restores everything. A frame with the same sequence as
   the one before is the same frame sent again and is skipped.
 - Messages from the game are limited to 1 MiB, and the headers of an answer to
@@ -355,6 +368,9 @@ situation at all is immediate.
 | `dead` | Dead | event ACTOR_DEAD, until spawn, respawn or health rises from 0 |
 | `low_oxygen` | Oxygen low | `vitals.oxygen` below 30 % of max |
 | `low_fuel` | Fuel low | `hydrogen_fuel` below 0.2, once this ship has sent any |
+
+The game has a third master mode, Stealth. In it both `scm` and `nav` are off;
+the in-game test shows whether it needs a signal of its own.
 
 A state signal whose sub-frame is missing (no vehicle while on foot) is off,
 and its values are empty. Ship rows also go off when the actor is not seated
@@ -440,9 +456,9 @@ goes on: the objective, the fuel, `downed` and `dead` are then kept and come
 back with the next new frame; only the situation starts again.
 
 An empty text is sent as `""` and really empties the value: a button with
-`Shields {value}` then reads only `Shields`. Commander draws `-` only while a
-value was never sent, so the plugin sends every value once when it starts,
-empty ones too.
+`Shields {value}` then reads only `Shields`. Commander draws `-` for a value
+that was not sent since the plugin started, so the plugin sends every value
+once when it starts, empty ones too.
 
 **Actions** (for "Plugin action" steps). A fixed allowlist in the plugin:
 id, name, game action name. `hello` offers them all; when one runs, the
@@ -573,10 +589,11 @@ tables to a profile that is there already.
 
 - `ready/`: a piece of a configuration folder to copy as it is.
   - `profiles/star-citizen.toml`: the game profile Star Citizen, with the
-    program `StarCitizen.exe` and KB7 profile 4 (counted from 0). A status
-    light shows only while the game profile's own KB7 profile is active, so it
-    must be on the KB7. The last one is the least likely to be taken; two game
-    profiles on one KB7 profile make Commander refuse the whole configuration.
+    program `StarCitizen.exe` and nothing else. It has no KB7 profile: two game
+    profiles on one KB7 profile make Commander refuse the whole configuration, so
+    a number that is taken already would cost the player everything. A status
+    light shows only while the game profile's own KB7 profile is active, so the
+    player puts it on the KB7 in Commander.
   - `devices/displaypad/profiles/star-citizen.toml`: all twelve buttons. Top
     row: `shields`, `hull`, `fuel`, `quantum_fuel`, `speed_or_eta` and
     `altitude`, each a white symbol in the button's color with a short text.
@@ -658,6 +675,8 @@ internal/telemetry/          gRPC client: sessions, retries, stale, actions
 internal/telemetry/telemetrytest/  a fake game, for tests and tools/scsim
 internal/catalog/            frame → values and signals; action allowlist
 internal/outbox/             what waits to be written to Commander
+internal/notices/            tests that THIRD-PARTY-NOTICES.txt is complete
+internal/templatecheck/      tests of templates/ and the pictures it uses
 internal/frametest/          made-up frames for tests, a new one per call
 internal/pb/                 Go generated from CIG's .proto files
 proto/                       CIG's .proto files, unchanged, and SDK_TAG

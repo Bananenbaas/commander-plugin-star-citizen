@@ -32,7 +32,7 @@ func TestListOutcome(t *testing.T) {
 		{codes.Unavailable, connectivity.Idle, ended},
 		{codes.Unavailable, connectivity.Connecting, ended},
 		{codes.DeadlineExceeded, up, ended},
-		{codes.PermissionDenied, up, ended},
+		{codes.Internal, up, ended},
 		{codes.Unimplemented, up, ended},
 		{codes.Canceled, down, ended},
 	} {
@@ -181,21 +181,21 @@ func TestSequence(t *testing.T) {
 	}
 }
 
-func TestInPlay(t *testing.T) {
+func TestLongestSilence(t *testing.T) {
 	paused := frametest.Pilot()
 	paused.Game.MenuOpen = true
 	for name, tt := range map[string]struct {
 		frame *pb.TelemetryStreamResponse
-		want  bool
+		want  time.Duration
 	}{
-		"flying":    {frametest.Pilot(), true},
-		"on foot":   {frametest.OnFoot(), true},
-		"paused":    {paused, false},
-		"loading":   {frametest.Loading(), false},
-		"main menu": {frametest.Menu(), false},
-		"empty":     {&pb.TelemetryStreamResponse{}, false},
+		"flying":    {frametest.Pilot(), 5 * time.Second},
+		"on foot":   {frametest.OnFoot(), 5 * time.Second},
+		"paused":    {paused, 30 * time.Second},
+		"loading":   {frametest.Loading(), 5 * time.Minute},
+		"main menu": {frametest.Menu(), 0},
+		"empty":     {&pb.TelemetryStreamResponse{}, 0},
 	} {
-		if got := inPlay(tt.frame); got != tt.want {
+		if got := DefaultWaits.longestSilenceAfter(tt.frame); got != tt.want {
 			t.Errorf("%s: got %v, want %v", name, got, tt.want)
 		}
 	}
@@ -205,7 +205,7 @@ func TestLinesFitInCommandersLog(t *testing.T) {
 	long := status.Error(codes.FailedPrecondition, "")
 	for _, line := range []string{
 		lineNoGame, lineNoPassphrase, lineNoGameFolder, lineNoPassphraseYet, lineWrongPassphrase,
-		lineFileRefused, lineStale, lineFresh, lineWaiting(long), lineDisconnected(long),
+		lineFileRefused, lineNotAnswering, lineStale, lineFresh, lineWaiting(long), lineDisconnected(long),
 		lineConnected(passphrase.SourceFile), lineConnected(passphrase.SourceProfile),
 	} {
 		if len(line) == 0 || len(line) > 200 {

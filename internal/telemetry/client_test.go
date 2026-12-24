@@ -63,13 +63,16 @@ func TestSilentMenuStaysConnected(t *testing.T) {
 	})
 }
 
-func TestPausedIsNotStale(t *testing.T) {
+func TestStillPictureIsStaleLater(t *testing.T) {
 	paused := flying(2)
 	paused.Game.MenuOpen = true
-	for name, last := range map[string]*pb.TelemetryStreamResponse{
-		"menu open": paused,
-		"loading":   frametest.Seq(frametest.Loading(), 2),
-		"main menu": inMenu(2),
+	for name, tt := range map[string]struct {
+		last  *pb.TelemetryStreamResponse
+		links []string
+	}{
+		"menu open": {paused, []string{"0s Connected", "34s Stale", "1h0m0s Connected"}},
+		"loading":   {frametest.Seq(frametest.Loading(), 2), []string{"0s Connected", "5m4s Stale", "1h0m0s Connected"}},
+		"main menu": {inMenu(2), []string{"0s Connected"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			inBubble(t, func(t *testing.T, r *rig) {
@@ -77,13 +80,82 @@ func TestPausedIsNotStale(t *testing.T) {
 				r.at(0)
 				r.game.Send(flying(1))
 				r.at(4 * time.Second)
-				r.game.Send(last)
+				r.game.Send(tt.last)
 				r.at(time.Hour)
-				r.wants("frame", "0s 1", "4s 2")
-				r.wants("link", "0s Connected")
+				r.game.Send(inMenu(3))
+				r.at(2 * time.Hour)
+				r.wants("frame", "0s 1", "4s 2", "1h0m0s 3")
+				r.wants("link", tt.links...)
 			})
 		})
 	}
+}
+
+func TestGameThatRunsWithoutAnsweringGetsAHint(t *testing.T) {
+	const hint = "the game runs but does not answer: switch on Game Telemetry in the game's options"
+	for name, tt := range map[string]struct {
+		candidate passphrase.Candidate
+		lines     []string
+	}{
+		"profile, so the game runs":    {fromProfile("secret"), []string{"0s waiting for the game (Unavailable)", "2m0s " + hint}},
+		"file, so the game may be off": {fromFile("secret"), []string{"0s waiting for the game (Unavailable)"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			inBubble(t, func(t *testing.T, r *rig) {
+				r.game.Stop()
+				r.offers(tt.candidate)
+				r.run()
+				r.at(time.Hour)
+				r.wants("log", tt.lines...)
+				r.wants("link", "0s Offline")
+			})
+		})
+	}
+}
+
+func TestEveryGameStartGetsTheTimeToAnswer(t *testing.T) {
+	noGame := func(r *rig) { r.answersLooksWith(nil, passphrase.ErrNoPassphrase) }
+	session := func(r *rig) {
+		r.game.Start()
+		r.at(116 * time.Second)
+		r.game.Stop()
+	}
+	for name, between := range map[string]func(r *rig){"game off": noGame, "a session": session} {
+		t.Run(name, func(t *testing.T) {
+			inBubble(t, func(t *testing.T, r *rig) {
+				r.game.Stop()
+				r.offers(fromProfile("secret"))
+				r.run()
+				r.at(111 * time.Second)
+				between(r)
+				r.at(118 * time.Second)
+				r.offers(fromProfile("secret"))
+				r.at(200 * time.Second)
+				for _, line := range r.of("log") {
+					if strings.Contains(line, "does not answer") {
+						t.Errorf("%q, although the game started again", line)
+					}
+				}
+			})
+		})
+	}
+}
+
+func TestRefusedActionListStillGivesTelemetry(t *testing.T) {
+	inBubble(t, func(t *testing.T, r *rig) {
+		r.game.AnswerList(status.Error(codes.PermissionDenied, "text"))
+		r.run()
+		r.at(0)
+		r.game.Send(flying(1))
+		r.at(time.Second)
+		if _, err := r.client.Trigger(t.Context(), "v_lights"); status.Code(err) != codes.PermissionDenied {
+			t.Errorf("got %v", err)
+		}
+		r.at(2 * time.Second)
+		r.wants("link", "0s Connected")
+		r.wants("frame", "0s 1")
+		r.wants("actions", "0s")
+	})
 }
 
 func TestStaleAndBack(t *testing.T) {
@@ -205,7 +277,8 @@ func TestRefusedIsNeverConnected(t *testing.T) {
 		r.wantsCalls(telemetrytest.List, "0s secret", "11s secret", "22s secret", "33s secret")
 		r.wantsCalls(telemetrytest.Stream)
 		r.wants("link", "1s WrongPassphrase")
-		r.wants("log", "1s wrong passphrase: the game refused every one that was found")
+		r.wants("log", "1s wrong passphrase: the game refused every one that was found; "+
+			`copy it from the game's options into data\passphrase.txt`)
 		r.wants("forget", "1s", "12s", "23s", "34s")
 		r.wants("look", "0s", "1s", "11s", "12s", "22s", "23s", "33s", "34s")
 	})
@@ -789,7 +862,7 @@ func TestStreamWaitsForItsReceiver(t *testing.T) {
 		time.AfterFunc(time.Minute, cancel)
 		game := new(slowToEnd)
 		l := &loop{Options: Options{Waits: DefaultWaits}, report: newReporter(ctx, nil, nil)}
-		l.stream(ctx, game)
+		l.stream(ctx, game, nil)
 		if !game.ended.Load() {
 			t.Error("stream returned while its receiver still ran")
 		}
@@ -800,7 +873,7 @@ func TestMissingWaitsAreTheDefault(t *testing.T) {
 	if got := New(Options{}).options.Waits; got != DefaultWaits {
 		t.Errorf("got %+v, want %+v", got, DefaultWaits)
 	}
-	short := Waits{1, 2, 3, 4, 5}
+	short := Waits{1, 2, 3, 4, 5, 6, 7, 8}
 	if got := New(Options{Waits: short}).options.Waits; got != short {
 		t.Errorf("got %+v, want %+v", got, short)
 	}

@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/catalog"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/passphrase"
@@ -33,27 +35,32 @@ func (l *loop) session(ctx context.Context, candidate passphrase.Candidate) outc
 
 	game := pb.NewGameTelemetryServiceClient(conn)
 	actions, err := listActions(ctx, game)
+	if actionsAreOff := status.Code(err) == codes.PermissionDenied; actionsAreOff {
+		actions, err = nil, nil
+	}
 	if err != nil {
 		result := listOutcome(err, conn.GetState())
 		switch result {
 		case noPassphraseYet:
 			l.report.show(catalog.LinkNoPassphrase, lineNoPassphraseYet)
 		case ended:
-			l.report.show(catalog.LinkOffline, lineWaiting(err))
+			l.report.show(catalog.LinkOffline, l.lineNotReached(candidate, err))
 		}
 		return result
 	}
+	l.unansweredSince = time.Time{}
 
 	ctx, end := context.WithCancelCause(ctx)
 	defer end(nil)
-	l.live.Store(newLiveSession(ctx, end, conn, actions))
+	live := newLiveSession(ctx, end, conn, actions)
+	l.live.Store(live)
 	l.OnActions(actions)
 	if candidate.Source == passphrase.SourceProfile && l.refusedThisRound.holdsFile() {
 		l.report.log(lineFileRefused)
 	}
 	l.report.show(catalog.LinkConnected, lineConnected(candidate.Source))
 
-	err = l.stream(ctx, game)
+	err = l.stream(ctx, game, live.changedLists)
 	l.live.Store(nil)
 	if endedByTrigger := context.Cause(ctx); endedByTrigger != nil {
 		err = endedByTrigger
@@ -61,6 +68,21 @@ func (l *loop) session(ctx context.Context, candidate passphrase.Candidate) outc
 	end(nil)
 	l.report.show(catalog.LinkOffline, lineDisconnected(err))
 	return streamOutcome(err)
+}
+
+func (l *loop) lineNotReached(candidate passphrase.Candidate, err error) string {
+	gameRuns := candidate.Source == passphrase.SourceProfile
+	if !gameRuns || status.Code(err) != codes.Unavailable {
+		l.unansweredSince = time.Time{}
+		return lineWaiting(err)
+	}
+	if l.unansweredSince.IsZero() {
+		l.unansweredSince = time.Now()
+	}
+	if time.Since(l.unansweredSince) >= l.Waits.Unanswered {
+		return lineNotAnswering
+	}
+	return lineWaiting(err)
 }
 
 func connect(dial func(context.Context) (net.Conn, error), secret passphrase.Secret) (*grpc.ClientConn, error) {
@@ -106,7 +128,7 @@ type received struct {
 	err   error
 }
 
-func (l *loop) stream(ctx context.Context, game pb.GameTelemetryServiceClient) error {
+func (l *loop) stream(ctx context.Context, game pb.GameTelemetryServiceClient, changedLists <-chan []string) error {
 	ctx, stop := context.WithCancel(ctx)
 	from := make(chan received)
 	var receiver sync.WaitGroup
@@ -125,6 +147,8 @@ func (l *loop) stream(ctx context.Context, game pb.GameTelemetryServiceClient) e
 			return ctx.Err()
 		case <-l.report.linkLineDue.C:
 			l.report.logLinkLine()
+		case actions := <-changedLists:
+			l.OnActions(actions)
 		case <-silence.C:
 			stale = true
 			l.report.show(catalog.LinkStale, lineStale)
@@ -136,14 +160,14 @@ func (l *loop) stream(ctx context.Context, game pb.GameTelemetryServiceClient) e
 				continue
 			}
 			silence.Stop()
-			framesMustFollow := inPlay(r.frame)
+			longest := l.Waits.longestSilenceAfter(r.frame)
 			if stale {
 				stale = false
 				l.report.show(catalog.LinkConnected, lineFresh)
 			}
 			l.OnFrame(r.frame)
-			if framesMustFollow {
-				silence.Reset(l.Waits.Stale)
+			if longest > 0 {
+				silence.Reset(longest)
 			}
 		}
 	}
@@ -185,6 +209,15 @@ func (s *sequence) isNew(f *pb.TelemetryStreamResponse) bool {
 	return true
 }
 
-func inPlay(f *pb.TelemetryStreamResponse) bool {
-	return f.GetGame().GetState() == pb.GameState_GAME_STATE_IN_GAME && !f.GetGame().GetMenuOpen()
+func (w Waits) longestSilenceAfter(f *pb.TelemetryStreamResponse) time.Duration {
+	switch game := f.GetGame(); game.GetState() {
+	case pb.GameState_GAME_STATE_IN_GAME:
+		if game.GetMenuOpen() {
+			return w.StaleWithMenuOpen
+		}
+		return w.Stale
+	case pb.GameState_GAME_STATE_LOADING:
+		return w.StaleLoading
+	}
+	return 0
 }
