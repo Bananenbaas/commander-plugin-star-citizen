@@ -76,7 +76,6 @@ the plugin sends the situation signals it needs from the start.
   the player how to switch it on in the game's options.
 - Scan results, cargo or anything about other players or ships: the
   telemetry has none, and CIG's license forbids it.
-- Force feedback (the game does not fill it yet).
 - Remote access, a network port of its own, a window of its own.
 
 ## Anti-goals (a failure even if it works)
@@ -91,9 +90,9 @@ the plugin sends the situation signals it needs from the start.
   lines (no passphrase, no player name, no location in the log). No file path
   of the PC goes into the log, an error or test output either, since it can
   hold the Windows user name.
-- Never `v_self_destruct`, `v_eject`, `v_emergency_exit` or any action not
-  on the plugin's own allowlist. (Commander's key step with "hold to
-  confirm" is the right place for ejecting.)
+- Never an action that is not on the plugin's own allowlist. Never
+  `v_self_destruct`, `v_eject` or `v_emergency_exit` for a Commander that
+  can't ask the player to confirm them (see "Danger zone").
 - An action is never repeated by the plugin, never kept for later, and never
   held down for the player.
 - No reading of game memory and no writing of game files. The only game
@@ -311,6 +310,12 @@ since that text comes from outside.
 
 ### The catalog
 
+The catalog offers everything that the telemetry of `sc-5.0.4` has: 180
+values, 193 actions and 32 signals. What it leaves out are counters and
+internal ids that mean nothing to a player. The ids, their order and where
+each comes from are in `internal/catalog`, the texts in
+`internal/texts/en.json`.
+
 Ids are the plugin's; names are what users see. "From" is the telemetry
 field (`types.proto`). A value's `text` is short (it is cut at 64, and a
 key is small); numbers are rounded so that they do not change on every
@@ -397,30 +402,63 @@ CIG's documentation says a section is present while it applies, and the
 plugin follows that. If lights or ship values flicker in the first in-game
 test, a short hold is added.
 
-**Values** (for DisplayPad buttons; `{value}` in the button's text):
+**Texts.** Every text that a user sees in Commander is in
+`internal/texts/en.json`: the names, groups and examples of values, the
+names, groups, sets, choices and warnings of actions, the names of signals, and
+every word and unit that a value can show. The keys are ids. The code knows only
+those ids: it never holds such a text and never decides anything on one. There
+is one language and no system for more, but another file with the same ids is all
+that another language needs. Log lines are not in it: they are in English, like
+Commander's log. A set is a row of actions that belong together, such as
+"Landing gear" with the choices "Toggle", "Deploy" and "Retract".
 
-| Id | Name | Text |
-|---|---|---|
-| `status` | Connection | `Offline`, `Connected` (no frame yet), `Menu` (main menu), `Loading`, `In game` (also with the pause menu open), `No data` (stale), `No passphrase`, `Wrong passphrase` |
-| `situation` | Situation | the name of the situation signal that is on, else empty |
-| `ship` | Ship | `vehicle.state.name`; an internal name such as `MISC_Prospector_877602860529` becomes `Prospector` |
-| `shields` | Shields | `level` in %; `off` in gray (`#8A93A0`) in NAV mode, where the game always switches the shields off, so a red `0%` would look like a fault during every trip |
-| `hull` | Hull | `health` in % |
-| `fuel` | Fuel | `hydrogen_fuel` in %; empty until this ship has sent more than 0, since 0 also means "not sent" |
-| `quantum_fuel` | Quantum fuel | in %; empty when not sent |
-| `quantum_eta` | Quantum ETA | `eta_seconds` as `m:ss` while traveling |
-| `speed` | Speed | whole numbers: m/s below 10,000 m/s, from there on (quantum travel) km/s with thousands separators, as in `60,000 km/s`; empty above the speed of light |
-| `speed_or_eta` | Speed or quantum ETA | the text of `quantum_eta` with `QT ` before it while there is one, else the text of `speed`; one key that shows what matters at that moment |
-| `altitude` | Altitude | `radar_altitude` in m or km; empty from 1,000,000 m, the game's "does not apply" |
-| `health` | Health | `current` as a % of 100: an injury lowers the maximum too, which "% of max" would hide |
-| `oxygen` | Oxygen | % of max |
-| `hunger` | Food | % |
-| `thirst` | Drink | % |
-| `body_temp` | Body temperature | °C, whole numbers |
-| `location` | Location | last `hierarchy` entry's display name |
-| `objective` | Mission objective | `current_objective.text`, kept per revision |
-| `credits` | aUEC | balance with thousands separators; empty at 0, which means "not known" |
-| `crimestat` | CrimeStat | the number |
+The `hello` holds only the id and the name of each entry. The other fields
+wait until their names in Commander's protocol are final. A test writes the
+`hello` with all of them too, and keeps both below 56 KiB, since Commander takes
+no line above 64 KiB.
+
+**Values** (for DisplayPad buttons; `{value}` in the button's text). The example
+in the texts file shows the form of each one. The rules:
+
+- A part that the game does not send gives an empty text.
+- A setting that this ship does not let you switch is empty, not `Off`.
+- `decoupled` is the opposite of the game's "coupled".
+- A warning or fault is `None`, `Minor`, `Major` or `No power`. Whether its
+  lamp flashes makes no difference.
+- `status` is `Offline`, `Connected` (no frame yet), `Menu` (main menu),
+  `Loading`, `In game` (also with the pause menu open), `No data` (stale),
+  `No passphrase` or `Wrong passphrase`.
+- `situation` is the name of the situation signal that is on.
+- `shields` is a gray `off` (`#8A93A0`) in NAV mode, where the game always
+  switches the shields off, so a red `0%` would look like a fault during every
+  trip. The shields per side do the same. A side has a value only when the ship
+  has it: four faces are front, back, left and right, two are front and back,
+  and with one there is only the total.
+- `fuel` is empty until this ship has sent more than 0, since 0 also means "not
+  sent".
+- `health` is a percentage of 100: an injury lowers the maximum too, which "% of
+  max" would hide.
+- `speed` is in m/s below 10,000 m/s, and from there on (quantum travel) in km/s.
+  `speed_or_eta` is one key that shows what matters at that moment: the quantum
+  time left with `QT ` before it while there is one, else the speed.
+- `altitude` is empty from 1,000,000 m, the game's "does not apply". The altitude
+  above sea level is not sent at all when it does not apply, and can be below 0.
+- `light_amplification` is the turret's own night vision in a turret, and the
+  ship's elsewhere.
+- `player_event` is the latest event of this connection. It is empty before the
+  first one and after a lost connection.
+- Weapons 1 to 8 follow the order in the frame. Any more only count in
+  `weapons_ready`. Without power a weapon is `No power`, whatever else it says.
+- Values of the ship, the weapons and the force feedback need a player in a seat.
+- Times are in 24 hours. The in-game date and time is the game's own clock; the
+  server time says that it is UTC. The time left of a contract is worked out with
+  the game's clock, not the PC's.
+- `universe_time`, `shard` and the group "Performance and network" are there only
+  while the player set **Game Telemetry Debug Info** to **Yes** in the game's
+  options. CIG's `docs/telemetry-service.md` describes the option.
+- "Performance and network" and "Force feedback" change all the time. Their
+  numbers are rounded, the force feedback in steps of 5 %, so that a steady
+  situation stays steady.
 
 A value color (`#rrggbb`) is sent where it helps: shields, hull, fuel,
 oxygen and health in green, orange below 50 %, red below 25 %, taken from
@@ -430,10 +468,12 @@ text: a gauge that the game did not fill in is all zero.
 
 Percentages are kept between 0 and 100. Other numbers that are below 0 or
 above these limits after rounding cannot be right or say nothing on a button,
-and give an empty text too: 99:59 for the quantum ETA (a travel takes
+and give an empty text too, such as 99:59 for the quantum ETA (a travel takes
 minutes), 100 °C for the body temperature, 999,999,999,999 aUEC, and 9 for the
 CrimeStat (the game's scale ends at 5; the signal is on for any number above
-0). The altitude is in km from 10,000 m on.
+0). The limits are together in `internal/catalog/format.go`. Speeds, G-forces, the
+outside temperature and the altitude above sea level can be below 0. Altitudes are
+in km from 10,000 m on.
 
 Texts of the game lose control characters, characters that turn the direction
 of text, line and paragraph separators, invalid bytes and spaces at both ends,
@@ -442,10 +482,14 @@ difference that nobody can see is not sent. A value has changed when its text or
 
 A ship without a display name is sent with its class name, with or without the
 number of that one ship at the end. Only such a name is shortened: the number
-and the maker in front go, and the other underscores become spaces.
+and the maker in front go, and the other underscores become spaces. The names of
+seats and weapons can be technical too, such as `KLWE_LaserRepeater_S1_877602860581`.
+They are shortened in the same way, to `LaserRepeater S1`; when only the maker and a
+number are there, nothing is shown.
 
 The game sends the details of a contract once per revision, also in a frame
-of a loading screen, so the plugin keeps the objective with its revision.
+of a loading screen, so the plugin keeps the details with their revision. The rules below are the same
+for the objective, the title, the giver and the other values of the contract.
 While a contract is tracked, a new revision without details leaves the text
 as it is until they come. While no contract is tracked (none in the frame,
 no player state, or revision 0) the value is empty. After that the same
@@ -463,57 +507,28 @@ that was not sent since the plugin started, so the plugin sends every value
 once when it starts, empty ones too.
 
 **Actions** (for "Plugin action" steps). A fixed allowlist in the plugin:
-id, name, game action name. `hello` offers them all; when one runs, the
-plugin checks that the game lists it (`ListTriggerableActions`; asked again,
-at most every 10 s, when it is missing) and, if not, logs once "<name> is not
-available in this game version or with Game Telemetry Actions off." When the
-game did not answer that question, its error counts for those 10 s instead. List:
+id, game action name, group and set. When one runs, the plugin checks that the
+game lists it (`ListTriggerableActions`; asked again, at most every 10 s, when it
+is missing) and, if not, logs once "<name> is not available in this game version
+or with Game Telemetry Actions off." When the game did not answer that question,
+its error counts for those 10 s instead.
 
-| Id | Name | Game action |
-|---|---|---|
-| `gear` | Landing gear | `v_toggle_landing_system` |
-| `lights` | Ship lights | `v_lights` |
-| `flight_ready` | Flight ready | `v_flightready` |
-| `vtol` | VTOL | `v_vtol_toggle` |
-| `power` | Power | `v_power_toggle` |
-| `shields_power` | Shields power | `v_power_toggle_shields` |
-| `weapons_power` | Weapons power | `v_power_toggle_weapons` |
-| `engines_power` | Engines power | `v_power_toggle_thrusters` |
-| `decoupled` | Decoupled | `v_ifcs_vector_decoupling_toggle` |
-| `cruise` | Cruise control | `v_ifcs_throttle_swap_mode` |
-| `master_mode` | Master mode | `v_master_mode_cycle` |
-| `quantum_drive` | Quantum drive | `v_toggle_qdrive_engagement` |
-| `quantum_mode` | Quantum mode | `v_set_quantum_mode` |
-| `flight_mode` | Flight mode | `v_set_flight_mode` |
-| `guns_mode` | Guns mode | `v_set_guns_mode` |
-| `mining_mode` | Mining mode | `v_set_mining_mode` |
-| `salvage_mode` | Salvage mode | `v_set_salvage_mode` |
-| `scan_mode` | Scan mode | `v_set_scan_mode` |
-| `scan` | Scan | `v_scanning_trigger_scan` |
-| `ping` | Ping | `v_invoke_ping` |
-| `mining_module_1` | Mining module 1 | `v_mining_use_consumable1` |
-| `mining_module_2` | Mining module 2 | `v_mining_use_consumable2` |
-| `mining_module_3` | Mining module 3 | `v_mining_use_consumable3` |
-| `mining_module_permanent` | Permanent mining module | `v_mining_use_permanent_modifier` |
-| `mining_laser_type` | Mining laser type | `v_toggle_mining_laser_type` |
-| `jettison` | Jettison volatile cargo | `v_jettison_volatile_cargo` |
-| `salvage_fracture` | Salvage tool: fracture | `v_salvage_focus_fracture` |
-| `salvage_disintegrate` | Salvage tool: disintegrate | `v_salvage_focus_disintegrate` |
-| `salvage_heads_all` | Salvage: all heads | `v_salvage_focus_all_heads` |
-| `salvage_head_left` | Salvage: left head | `v_salvage_focus_left` |
-| `salvage_head_right` | Salvage: right head | `v_salvage_focus_right` |
-| `salvage_modifier` | Salvage: next modifier | `v_salvage_cycle_modifiers_focused` |
-| `salvage_gimbal` | Salvage: gimbal mode | `v_salvage_toggle_gimbal_mode` |
-| `night_vision` | Night vision | `v_light_amplification_toggle` |
-| `atc_landing` | ATC: landing | `v_atc_request` |
-| `atc_cargo` | ATC: cargo | `v_atc_loading_area_request` |
+All 193 actions of CIG's SDK are in it; the running game has the last word. The
+first in-game test logs the game's full list (names only, once per program run),
+and the allowlist is corrected from it. Sokren's tests report that the game
+answers FAILED for doors, door locks and port locks while the normal keys work;
+the in-game test shows whether that is still so.
 
-All 36 names are in the action list of CIG's own StarDeck; the running game
-has the last word. The first in-game test logs the game's full list (names
-only, once per program run) and the table is corrected from it. Doors, door
-locks and port locks are left out: Sokren's tests report that the game
-answers FAILED for them while the normal keys work. They are added when the
-in-game test shows otherwise.
+**Danger zone.** The last group holds `self_destruct`, `eject`,
+`emergency_exit` and `jettison`. The game's own keys for them are hard to
+remember, and what is allowed is the player's choice, not the plugin's. But one
+wrong press of the first three can cost the ship. They are offered only to a
+Commander whose `hello` names the feature `confirm`, so that it can ask the player
+to hold the button; each carries a warning that Commander can show. The plugin
+also refuses to send them to any other Commander, with a log line, because a
+button can be older than the Commander that runs it. The `protocol` package can't
+read features yet, so for now the program passes none and the three are never
+offered or sent. `jettison` needs no confirmation.
 
 Actions go to the game one at a time, in the order they were pressed, with a
 1 s limit each. A press that waited longer than 500 ms, or that comes while
@@ -541,6 +556,8 @@ frame is turned into the catalog's state; only what changed is sent.
   Commander never gets a queue of old states and no event is lost. One
   goroutine owns the catalog, which looks at the last frame again when a
   situation's time is up: a frame is never changed after it was handed over.
+- **Technical values and force feedback** are written at most once a second, apart
+  from the others. A lost connection clears them at once too.
 - One goroutine writes; it holds the newest state that was not written yet, so
   when Commander did not read for a while, it gets one message with the state as
   it is now. A change that was undone before it could be written is not written.
@@ -676,6 +693,7 @@ internal/passphrase/         data\passphrase.txt and the game profile
 internal/telemetry/          gRPC client: sessions, retries, stale, actions
 internal/telemetry/telemetrytest/  a fake game, for tests and tools/scsim
 internal/catalog/            frame → values and signals; action allowlist
+internal/texts/              every text that a user sees in Commander, in en.json
 internal/outbox/             what waits to be written to Commander
 internal/notices/            tests that THIRD-PARTY-NOTICES.txt is complete
 internal/templatecheck/      tests of templates/ and the pictures it uses
@@ -773,6 +791,9 @@ program does not use, so only that step in CI switches it on.
   passphrase, new passphrase, server gone, silent menu, frozen sequence,
   every way a session can end, action answers. With virtual time, so hours
   of retries are tested in a second.
+- The texts: the file and the code have the same ids, and a replay with every text
+  replaced by another one sends the same signals, actions, colors and changes at
+  the same moments.
 - Odd frames: every part missing in turn, numbers that are not finite, huge
   texts, unknown enum values, and random bytes (fuzzing).
 - The scripts of the SDK watch, with made-up repos. They run on Linux only, as

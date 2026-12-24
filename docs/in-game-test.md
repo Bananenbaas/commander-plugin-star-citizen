@@ -4,7 +4,7 @@ What to check in the real game before a release, and after a game patch that
 changes the telemetry service. The automatic tests use made-up data, so only
 this test shows what the game really sends.
 
-It takes about an hour. Skip what you have no ship for, and write that down.
+It takes about an hour and a half. Skip what you have no ship for, and write that down.
 
 ## Before you start
 
@@ -15,9 +15,10 @@ It takes about an hour. Skip what you have no ship for, and write that down.
    Actions** on **No** for now.
 3. In Commander, for the test only:
    - On the Star Citizen profile, change two DisplayPad buttons, such as quantum
-     fuel and mining mode. Let one show the plugin value **Connection** and the
-     other **Situation**.
-   - Let a button on Desktop show **Connection** too. Commander shows Desktop
+     fuel and mining mode. Let one show the plugin value **Game status and
+     plugin connection** and the other **Player activity**. The tables below call
+     them Connection and Activity.
+   - Let a button on Desktop show the connection too. Commander shows Desktop
      while the game is off.
    - On the Star Citizen profile, add three status lights on spare KB7 keys, for
      the plugin's signals **Downed**, **Dead** and **Fuel low**.
@@ -45,16 +46,16 @@ Fill in **Result** with `ok`, `skipped`, or what you saw instead.
 
 | # | Do this | You see | Result |
 |---|---|---|---|
-| 11 | Walk around | Situation: `On foot or EVA`; ship buttons show only their names | |
-| 12 | Set a button to **Body temperature**, **Health** and **Oxygen** in turn | Numbers that match the game | |
-| 13 | Track a contract, stop tracking it, and track it again, with a button on **Mission objective** | The objective, nothing, and the objective again | |
+| 11 | Walk around | Activity: `On foot or EVA`; ship buttons show only their names | |
+| 12 | Set a button to **Body temperature**, **Player health** and **Blood oxygen** in turn | Numbers that match the game | |
+| 13 | Track a contract, stop tracking it, and track it again, with a button on **Current objective** | The objective, nothing, and the objective again | |
 | 14 | Get downed, if you like | The lights **Downed** and later **Dead** go on, and off after you respawn | |
 
 ## In a ship
 
 | # | Do this | You see | Result |
 |---|---|---|---|
-| 15 | Sit in the pilot seat with the power on | Situation: `Pilot seat`; shields, hull, fuel and speed match the game | |
+| 15 | Sit in the pilot seat with the power on | Activity: `Pilot seat`; shields, hull, fuel and speed match the game | |
 | 16 | Stay seated for a few minutes | Lights and values are steady and never flicker | |
 | 17 | Raise and lower the landing gear | N follows the gear | |
 | 18 | Switch between SCM and NAV mode | In NAV mode: `Shields off`, and O is off. In SCM mode: a percentage, and O is on. Write down what Stealth mode shows, if your ship has it | |
@@ -68,15 +69,16 @@ Fill in **Result** with `ok`, `skipped`, or what you saw instead.
 
 | # | Do this | You see | Result |
 |---|---|---|---|
-| 24 | Switch on mining mode | Situation: `Mining` | |
-| 25 | Switch on salvage mode | Situation: `Salvage` | |
-| 26 | Switch on scan mode | Situation: `Scanning` | |
-| 27 | Sit in a mining or salvage seat of a ship with more seats, such as a MOLE or a Reclaimer | Write down which situation shows | |
+| 24 | Switch on mining mode | Activity: `Mining` | |
+| 25 | Switch on salvage mode | Activity: `Salvage` | |
+| 26 | Switch on scan mode | Activity: `Scanning` | |
+| 27 | Sit in a mining or salvage seat of a ship with more seats, such as a MOLE or a Reclaimer | Write down which activity shows | |
 
 ## Actions
 
-Press each action once with a button that has the step **Plugin action**, in a
-place where it does no harm. **Jettison volatile cargo** throws cargo away:
+There are 190 actions, so test the ones that fit your ship, and first the ones
+under "Open questions". Press each once with a button that has the step **Plugin
+action**, in a place where it does no harm. **Jettison volatile cargo** throws cargo away:
 test it with an empty hold or skip it. The log only names actions that the game
 refuses, so write down each one that does nothing.
 
@@ -85,6 +87,41 @@ refuses, so write down each one that does nothing.
 | 28 | Press the action buttons of the ready-made profile | One press is one action in the game | |
 | 29 | Press the other actions that fit your ship | The same; write down the ones that do nothing | |
 | 30 | Set **Game Telemetry Actions** to **No** and press a button | Nothing happens in the game, and the log says to switch the option on | |
+
+## Technical information
+
+The values under **Performance and network**, **In-game date and time** and
+**Shard** stay empty until you switch them on in the game: set **Game Telemetry
+Debug Info** to **Yes**. It is next to the option **Game Telemetry**.
+
+| # | Do this | You see | Result |
+|---|---|---|---|
+| 31 | Set a button to **FPS** and another to **Shard**, with the option on **No** | Both show only their names | |
+| 32 | Set the option to **Yes** | Numbers that match the game's own display. They change at most once a second | |
+| 33 | Set a button to **In-game date and time** | The date and time in the game | |
+
+## Open questions
+
+CIG's documents don't answer these. Write down what you see.
+
+| # | Do this | Write down | Result |
+|---|---|---|---|
+| 34 | Set a button to **Game mode**, in the universe and in Arena Commander | Whether it shows `Persistent Universe` and `Duel`, or another name | |
+| 35 | Set a button to **Single pip mode**, and press the actions **Pip mode: one per weapon** and **Pip mode: one per weapon type** | Which one makes it `On`, and how many pips you see then | |
+| 36 | Set a button to **Seat name**, and one to **Weapon 1 name** | The names, exactly as they show | |
+| 37 | Set buttons to the names of weapons 1 to 4, then leave the ship and come back | Which weapon has which number, and whether the order stays the same | |
+| 38 | Switch between weapon presets, with a button on **Weapon preset number** | Whether the number matches the game's own | |
+| 39 | Switch a weapon's power off and on, with a button on **Weapon 1 status** | When it shows `No power`, `Not ready` and `Ready` | |
+| 40 | Enter and leave a seat, with a button on **Last player event** | Whether each one shows | |
+| 41 | Look at the shields per side in ships with one, two and four shield faces | Which sides show a number, and whether they are the right ones | |
+| 42 | Use a stick or fly hard, with a button on **Stick shaker (force feedback)** | Whether it ever shows more than `0%` | |
+| 43 | Press **Component port locks: toggle all** | What it locks | |
+| 44 | Press **Doors: toggle all** and **Door locks: toggle all** | Whether they work, or the log says `FAILED` | |
+| 45 | Press **Quantum drive: engage or disengage** once, with a target set | Whether one short press starts the travel | |
+| 46 | Press **Mining laser beam: switch between high and low** and **Mining laser: switch between fracture and extraction** | What each one changes | |
+| 47 | Press **Request docking** twice | Whether the second press cancels the request | |
+| 48 | Press **Scanning angle: increase**, **Speed limiter: increase**, **VOIP push to talk** and **FOIP selfie cam** once each | What one short press does | |
+| 49 | Fly with a button on **Ambient radiation level** and one on **Altitude above sea level** | Whether the numbers match the game, and where they disappear | |
 
 ## Report
 
