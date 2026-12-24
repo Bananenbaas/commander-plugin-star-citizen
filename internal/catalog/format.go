@@ -26,13 +26,14 @@ const (
 // Numbers beyond these cannot be right, or say nothing on a button. They give
 // an empty text.
 const (
-	maxSpeed     = 100_000         // m/s; only quantum travel is faster
-	maxAltitude  = 999_999         // m; the game sends 1,000,000 for "does not apply"
-	kmAltitude   = 10_000          // m; from here on in km
-	maxETA       = 99*60 + 59      // s; a quantum travel takes minutes
-	maxBodyTemp  = 100             // °C; and not below 0
-	maxCredits   = 999_999_999_999 // aUEC
-	maxCrimeStat = 9               // the game's own scale ends at 5
+	speedOfLight    = 299_792_458
+	kmPerSecondFrom = 10_000
+	maxAltitude     = 999_999         // m; the game sends 1,000,000 for "does not apply"
+	kmAltitude      = 10_000          // m; from here on in km
+	maxETA          = 99*60 + 59      // s; a quantum travel takes minutes
+	maxBodyTemp     = 100             // °C; and not below 0
+	maxCredits      = 999_999_999_999 // aUEC
+	maxCrimeStat    = 9               // the game's own scale ends at 5
 )
 
 // unknown stands for a number that the game did not send or that is not
@@ -103,10 +104,14 @@ func level(part float64) (text, color string) {
 }
 
 func speedText(speed float64) string {
-	if n, ok := whole(speed, maxSpeed); ok {
+	n, ok := whole(speed, speedOfLight)
+	switch {
+	case !ok:
+		return ""
+	case n < kmPerSecondFrom:
 		return strconv.Itoa(n) + " m/s"
 	}
-	return ""
+	return withThousandsSeparators(int64(math.Round(float64(n)/1000))) + " km/s"
 }
 
 func altitudeText(meters float64) string {
@@ -134,13 +139,15 @@ func bodyTempText(celsius float64) string {
 	return ""
 }
 
-// creditsText groups the digits by three. A balance of 0 means that the game
-// does not know it yet.
 func creditsText(balance int64) string {
 	if balance <= 0 || balance > maxCredits {
 		return ""
 	}
-	text := strconv.FormatInt(balance, 10)
+	return withThousandsSeparators(balance)
+}
+
+func withThousandsSeparators(n int64) string {
+	text := strconv.FormatInt(n, 10)
 	for i := len(text) - 3; i > 0; i -= 3 {
 		text = text[:i] + "," + text[i:]
 	}

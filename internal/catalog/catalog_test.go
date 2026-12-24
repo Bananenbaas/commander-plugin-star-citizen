@@ -1140,7 +1140,7 @@ var plausible = map[string]*regexp.Regexp{
 	"fuel":         percentage,
 	"quantum_fuel": percentage,
 	"quantum_eta":  regexp.MustCompile(`^(\d\d?:[0-5]\d)?$`),
-	"speed":        regexp.MustCompile(`^(\d{1,6} m/s)?$`),
+	"speed":        regexp.MustCompile(`^(\d{1,4} m/s|\d{1,3}(,\d{3})? km/s)?$`),
 	"altitude":     regexp.MustCompile(`^(\d{1,4} m|\d{2,4}\.\d km)?$`),
 	"health":       percentage,
 	"oxygen":       percentage,

@@ -326,7 +326,7 @@ test, a short hold is added.
 | `fuel` | Fuel | `hydrogen_fuel` in %; empty until this ship has sent more than 0, since 0 also means "not sent" |
 | `quantum_fuel` | Quantum fuel | in %; empty when not sent |
 | `quantum_eta` | Quantum ETA | `eta_seconds` as `m:ss` while traveling |
-| `speed` | Speed | m/s, whole numbers |
+| `speed` | Speed | whole numbers: m/s below 10,000 m/s, from there on (quantum travel) km/s with thousands separators, as in `60,000 km/s`; empty above the speed of light |
 | `altitude` | Altitude | `radar_altitude` in m or km; empty from 1,000,000 m, the game's "does not apply" |
 | `health` | Health | `current` as a % of 100: an injury lowers the maximum too, which "% of max" would hide |
 | `oxygen` | Oxygen | % of max |
