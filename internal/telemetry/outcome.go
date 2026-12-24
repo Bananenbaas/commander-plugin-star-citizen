@@ -23,18 +23,22 @@ const (
 )
 
 func listOutcome(err error, connection connectivity.State) outcome {
+	if connectionLost(err, connection) {
+		return ended
+	}
 	switch status.Code(err) {
 	case codes.Unauthenticated:
 		return refused
 	case codes.ResourceExhausted:
 		return exhausted
 	case codes.Unavailable:
-		theGameItselfAnswered := connection == connectivity.Ready
-		if theGameItselfAnswered {
-			return noPassphraseYet
-		}
+		return noPassphraseYet
 	}
 	return ended
+}
+
+func connectionLost(err error, connection connectivity.State) bool {
+	return status.Code(err) == codes.Unavailable && connection != connectivity.Ready
 }
 
 func streamOutcome(err error) outcome {
@@ -54,9 +58,9 @@ func (w Waits) after(o outcome) time.Duration {
 	return w.Offline
 }
 
-type round []passphrase.Candidate
+type refusedCandidates []passphrase.Candidate
 
-func (r round) next(candidates []passphrase.Candidate) (passphrase.Candidate, bool) {
+func (r refusedCandidates) next(candidates []passphrase.Candidate) (passphrase.Candidate, bool) {
 	for _, c := range candidates {
 		sameValue := func(before passphrase.Candidate) bool { return before.Secret.Reveal() == c.Secret.Reveal() }
 		if !slices.ContainsFunc(r, sameValue) {
@@ -66,7 +70,7 @@ func (r round) next(candidates []passphrase.Candidate) (passphrase.Candidate, bo
 	return passphrase.Candidate{}, false
 }
 
-func (r round) after(tried passphrase.Candidate, o outcome) round {
+func (r refusedCandidates) after(tried passphrase.Candidate, o outcome) refusedCandidates {
 	switch o {
 	case refused:
 		return append(r, tried)
@@ -76,7 +80,7 @@ func (r round) after(tried passphrase.Candidate, o outcome) round {
 	return nil
 }
 
-func (r round) holdsFile() bool {
+func (r refusedCandidates) holdsFile() bool {
 	return slices.ContainsFunc(r, func(c passphrase.Candidate) bool { return c.Source == passphrase.SourceFile })
 }
 

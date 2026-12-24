@@ -220,6 +220,80 @@ func TestTriggerNeverOpensAConnection(t *testing.T) {
 	})
 }
 
+func TestTriggerAfterGoAwayEndsTheSession(t *testing.T) {
+	for _, action := range []string{"v_lights", "v_vtol"} {
+		t.Run(action, func(t *testing.T) {
+			inBubble(t, func(t *testing.T, r *rig) {
+				r.run()
+				r.at(time.Second)
+				go r.game.Drain()
+				r.at(20 * time.Second)
+				r.game.Start()
+				r.wants("link", "0s Connected")
+				if _, err := r.client.Trigger(t.Context(), action); !errors.Is(err, ErrNotConnected) {
+					t.Errorf("got %v, want %v", err, ErrNotConnected)
+				}
+				r.at(time.Minute)
+				r.wants("link", "0s Connected", "20s Offline", "25s Connected")
+				if lines := r.of("log"); len(lines) < 2 || lines[1] != "20s disconnected from the game (Unavailable)" {
+					t.Errorf("log %q", lines)
+				}
+				r.same("triggered", r.game.Triggered(), nil)
+				if _, err := r.client.Trigger(t.Context(), "v_lights"); err != nil {
+					t.Errorf("after the new connection: %v", err)
+				}
+			})
+		})
+	}
+}
+
+func TestFailedListIsNotAMissingAction(t *testing.T) {
+	inBubble(t, func(t *testing.T, r *rig) {
+		r.run()
+		r.at(time.Second)
+		r.game.Actions("v_vtol")
+		r.game.AnswerList(status.Error(codes.ResourceExhausted, "text"))
+		for _, at := range []time.Duration{time.Second, 2 * time.Second, 10 * time.Second} {
+			r.at(at)
+			if _, err := r.client.Trigger(t.Context(), "v_vtol"); status.Code(err) != codes.ResourceExhausted {
+				t.Errorf("at %v: got %v", at, err)
+			}
+			r.game.AnswerList(nil)
+		}
+		r.at(11 * time.Second)
+		if _, err := r.client.Trigger(t.Context(), "v_vtol"); err != nil {
+			t.Errorf("listed now, but got %v", err)
+		}
+		if _, err := r.client.Trigger(t.Context(), "v_gone"); !errors.Is(err, ErrNotListed) {
+			t.Errorf("got %v, want %v", err, ErrNotListed)
+		}
+		r.wantsCalls(telemetrytest.List, "0s secret", "1s secret", "11s secret")
+	})
+}
+
+func TestPressesShareOneListRequest(t *testing.T) {
+	inBubble(t, func(t *testing.T, r *rig) {
+		r.run()
+		r.at(0)
+		r.game.HangList()
+		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+		defer cancel()
+		answers := make(chan error, 2)
+		for range 2 {
+			go func() {
+				_, err := r.client.Trigger(ctx, "v_vtol")
+				answers <- err
+			}()
+		}
+		for range 2 {
+			if err := <-answers; status.Code(err) != codes.DeadlineExceeded || time.Since(r.start) != time.Second {
+				t.Errorf("got %v after %v", err, time.Since(r.start))
+			}
+		}
+		r.wantsCalls(telemetrytest.List, "0s secret", "0s secret")
+	})
+}
+
 func TestTriggerFromManyGoroutinesWhileSessionsEnd(t *testing.T) {
 	inBubble(t, func(t *testing.T, r *rig) {
 		r.run()

@@ -242,21 +242,31 @@ since that text comes from outside.
 
 - Connect to `127.0.0.1:2942` only. Each attempt uses a new connection:
   a kept one has a hidden delay of its own of up to two minutes. While the
-  game does not answer, try again every 5 s (no log line per try; one line
-  when it goes away and one when it comes back).
+  game does not answer, try again every 5 s.
 - One session: (1) `ListTriggerableActions` with a 5 s limit, which also
   proves the passphrase; (2) when it succeeds, the plugin is **connected**;
   (3) open `TelemetryStream` and read until it ends. Opening the stream
   proves nothing: the game holds back its answer until the first frame, and
   in the main menu there may be no frame. A session never opens a second
   connection: gRPC would do that by itself for an action that is pressed just
-  when the connection breaks, and send it late.
+  when the connection breaks, and send it late. When an action finds that the
+  connection takes no more calls, although the stream may still be open, the
+  session ends; the action is not sent again.
+- Closing a connection can take up to 5 s when the other side reads nothing.
+  The end is reported before that, and the program does not wait for it when
+  it stops.
 - `UNAUTHENTICATED`: see Passphrase. `RESOURCE_EXHAUSTED` from the action
   list: wait 2 s, and `status` stays as it was.
   `UNAVAILABLE` from a server that is there (no passphrase in the game yet):
   `No passphrase`, wait 5 s. Every other end, also a clean one: wait 5 s.
-  No end of a session is ever followed by an immediate new try. The same log
-  line is written at most once a minute.
+  No end of a session is ever followed by an immediate new try.
+- Log lines: one when `status` changes between these states, none per try, and
+  the same line at most once a minute. A line that was held back is written
+  when its minute is over, if it still describes the connection and is not the
+  last line already, so the last line does not stay false. When the state stays
+  the same but the reason is another one, that line is written once until the
+  state changes. That the game is off or does not answer is no new reason, so a
+  normal end is one line.
 - Frames, link changes, the action list, log lines and the looks for a
   passphrase come from one goroutine at a time, never two at once, and in
   order. The end of a session is reported before anything else happens; when
@@ -425,7 +435,8 @@ empty ones too.
 id, name, game action name. `hello` offers them all; when one runs, the
 plugin checks that the game lists it (`ListTriggerableActions`; asked again,
 at most every 10 s, when it is missing) and, if not, logs once "<name> is not
-available in this game version or with Game Telemetry Actions off." List:
+available in this game version or with Game Telemetry Actions off." When the
+game did not answer that question, its error counts for those 10 s instead. List:
 
 | Id | Name | Game action |
 |---|---|---|

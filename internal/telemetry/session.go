@@ -41,18 +41,21 @@ func (l *loop) session(ctx context.Context, candidate passphrase.Candidate) outc
 		return result
 	}
 
-	ctx, end := context.WithCancel(ctx)
-	defer end()
-	l.live.Store(newLiveSession(ctx, game, actions))
+	ctx, end := context.WithCancelCause(ctx)
+	defer end(nil)
+	l.live.Store(newLiveSession(ctx, end, conn, actions))
 	l.OnActions(actions)
-	if candidate.Source == passphrase.SourceProfile && l.refused.holdsFile() {
+	if candidate.Source == passphrase.SourceProfile && l.refusedThisRound.holdsFile() {
 		l.report.log(lineFileRefused)
 	}
 	l.report.show(catalog.LinkConnected, lineConnected(candidate.Source))
 
 	err = l.stream(ctx, game)
 	l.live.Store(nil)
-	end()
+	if endedByTrigger := context.Cause(ctx); endedByTrigger != nil {
+		err = endedByTrigger
+	}
+	end(nil)
 	l.report.show(catalog.LinkOffline, lineDisconnected(err))
 	return streamOutcome(err)
 }
@@ -102,11 +105,15 @@ func (l *loop) stream(ctx context.Context, game pb.GameTelemetryServiceClient) e
 	silence.Stop()
 	defer silence.Stop()
 	var frames sequence
+	stale := false
 	for {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
+		case <-l.report.linkLineDue.C:
+			l.report.logLinkLine()
 		case <-silence.C:
+			stale = true
 			l.report.show(catalog.LinkStale, lineStale)
 		case r := <-from:
 			if r.err != nil {
@@ -117,7 +124,10 @@ func (l *loop) stream(ctx context.Context, game pb.GameTelemetryServiceClient) e
 			}
 			silence.Stop()
 			framesMustFollow := inPlay(r.frame)
-			l.report.show(catalog.LinkConnected, lineFresh)
+			if stale {
+				stale = false
+				l.report.show(catalog.LinkConnected, lineFresh)
+			}
 			l.OnFrame(r.frame)
 			if framesMustFollow {
 				silence.Reset(l.Waits.Stale)

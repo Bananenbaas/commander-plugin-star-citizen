@@ -7,10 +7,12 @@ import (
 	"net"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -112,6 +114,7 @@ func TestStaleAndBack(t *testing.T) {
 					"0s "+connectedByFile,
 					"6s no new data from the game",
 					"1m0s data from the game again",
+					"1m6s no new data from the game",
 				)
 				r.wantsCalls(telemetrytest.Stream, "0s secret")
 			})
@@ -394,6 +397,113 @@ func TestEveryEndingWaits(t *testing.T) {
 	}
 }
 
+func TestLastLineBecomesTrueAgain(t *testing.T) {
+	inBubble(t, func(t *testing.T, r *rig) {
+		cut := func() {
+			r.game.Stop()
+			r.game.Start()
+		}
+		r.run()
+		r.at(50 * time.Second)
+		cut()
+		r.at(58 * time.Second)
+		cut()
+		r.at(100 * time.Second)
+		r.game.Stop()
+		r.at(time.Hour)
+		r.same("callbacks", r.of("link", "log"), []string{
+			"0s link Connected",
+			"0s log " + connectedByFile,
+			"50s link Offline",
+			"50s log disconnected from the game (Unavailable)",
+			"55s link Connected",
+			"58s link Offline",
+			"1m3s link Connected",
+			"1m3s log " + connectedByFile,
+			"1m40s link Offline",
+			"1m50s log disconnected from the game (Unavailable)",
+		})
+	})
+}
+
+func TestBlipWithinTheFirstMinute(t *testing.T) {
+	inBubble(t, func(t *testing.T, r *rig) {
+		r.run()
+		r.at(10 * time.Second)
+		r.game.EndStream(nil)
+		r.at(time.Hour)
+		r.wants("link", "0s Connected", "10s Offline", "15s Connected")
+		r.wants("log",
+			"0s "+connectedByFile,
+			"10s disconnected from the game (stream ended)",
+			"1m0s "+connectedByFile)
+	})
+}
+
+func TestTrueLastLineIsNotRepeated(t *testing.T) {
+	inBubble(t, func(t *testing.T, r *rig) {
+		r.run()
+		r.at(10 * time.Second)
+		r.game.EndStream(nil)
+		r.at(20 * time.Second)
+		r.game.EndStream(nil)
+		r.at(20 * time.Second)
+		r.game.Stop()
+		r.at(time.Hour)
+		r.wants("link", "0s Connected", "10s Offline", "15s Connected", "20s Offline")
+		r.wants("log", "0s "+connectedByFile, "10s disconnected from the game (stream ended)")
+	})
+}
+
+func TestNewReasonOfTheSameLinkIsLogged(t *testing.T) {
+	inBubble(t, func(t *testing.T, r *rig) {
+		r.answersLooksWith(nil, passphrase.ErrNoGame)
+		r.run()
+		r.at(11 * time.Second)
+		r.offers(fromProfile("secret"))
+		for at := 15 * time.Second; at < 10*time.Minute; at += 10 * time.Second {
+			r.game.AnswerList(status.Error(codes.Unimplemented, "text"))
+			r.at(at)
+			r.game.AnswerList(status.Error(codes.Internal, "text"))
+			r.at(at + 5*time.Second)
+		}
+		r.wants("link", "0s Offline")
+		r.wants("log",
+			"0s waiting for the game",
+			"15s waiting for the game (Unimplemented)",
+			"20s waiting for the game (Internal)")
+	})
+}
+
+func TestNormalEndIsOneLine(t *testing.T) {
+	for name, nextLook := range map[string]error{"file": nil, "profile": passphrase.ErrNoGame} {
+		t.Run(name, func(t *testing.T) {
+			inBubble(t, func(t *testing.T, r *rig) {
+				r.run()
+				r.at(2 * time.Minute)
+				if nextLook != nil {
+					r.answersLooksWith(nil, nextLook)
+				}
+				r.game.Stop()
+				r.at(time.Hour)
+				r.wants("log", "0s "+connectedByFile, "2m0s disconnected from the game (Unavailable)")
+			})
+		})
+	}
+}
+
+func TestOfflineAfterAnUncertainLookIsLogged(t *testing.T) {
+	inBubble(t, func(t *testing.T, r *rig) {
+		r.answersLooksWith(nil, passphrase.ErrNoPassphrase)
+		r.run()
+		r.at(time.Second)
+		r.answersLooksWith(nil, passphrase.ErrNoGame)
+		r.at(time.Hour)
+		r.wants("link", "0s Offline")
+		r.wants("log", "5s waiting for the game")
+	})
+}
+
 func TestExhaustedListKeepsLink(t *testing.T) {
 	inBubble(t, func(t *testing.T, r *rig) {
 		r.game.Accept("another")
@@ -651,6 +761,38 @@ func TestPanicInCallbackEndsRun(t *testing.T) {
 			t.Errorf("recovered %v", got)
 		}
 		r.game.Close()
+	})
+}
+
+type slowToEnd struct {
+	pb.GameTelemetryServiceClient
+	grpc.ServerStreamingClient[pb.TelemetryStreamResponse]
+	ctx   context.Context
+	ended atomic.Bool
+}
+
+func (s *slowToEnd) TelemetryStream(ctx context.Context, _ *pb.TelemetryStreamRequest, _ ...grpc.CallOption) (grpc.ServerStreamingClient[pb.TelemetryStreamResponse], error) {
+	s.ctx = ctx
+	return s, nil
+}
+
+func (s *slowToEnd) Recv() (*pb.TelemetryStreamResponse, error) {
+	<-s.ctx.Done()
+	time.Sleep(time.Second)
+	s.ended.Store(true)
+	return nil, s.ctx.Err()
+}
+
+func TestStreamWaitsForItsReceiver(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		time.AfterFunc(time.Minute, cancel)
+		game := new(slowToEnd)
+		l := &loop{Options: Options{Waits: DefaultWaits}, report: newReporter(ctx, nil, nil)}
+		l.stream(ctx, game)
+		if !game.ended.Load() {
+			t.Error("stream returned while its receiver still ran")
+		}
 	})
 }
 

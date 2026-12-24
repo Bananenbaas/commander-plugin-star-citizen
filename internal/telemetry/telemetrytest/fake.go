@@ -92,13 +92,23 @@ func (f *Fake) Start() {
 }
 
 func (f *Fake) Stop() {
-	f.mu.Lock()
-	server := f.server
-	f.server, f.listener = nil, nil
-	f.mu.Unlock()
-	if server != nil {
+	if server := f.takeServer(); server != nil {
 		server.Stop()
 	}
+}
+
+func (f *Fake) Drain() {
+	if server := f.takeServer(); server != nil {
+		server.GracefulStop()
+	}
+}
+
+func (f *Fake) takeServer() *grpc.Server {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	server := f.server
+	f.server, f.listener = nil, nil
+	return server
 }
 
 func (f *Fake) Close() { f.Stop() }

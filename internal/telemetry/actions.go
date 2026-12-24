@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -24,19 +25,33 @@ var (
 	ErrNotListed    = errors.New("the game does not offer this action")
 )
 
+var errConnectionLost = status.Error(codes.Unavailable, "the connection takes no more calls")
+
 var actionName = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
 
 type liveSession struct {
 	ctx  context.Context
+	end  context.CancelCauseFunc
+	conn *grpc.ClientConn
 	game pb.GameTelemetryServiceClient
 
-	mu         sync.Mutex
-	actions    []string
+	mu      sync.Mutex
+	actions []string
+
+	asking     chan struct{}
 	askedAgain time.Time
+	askFailure error
 }
 
-func newLiveSession(ctx context.Context, game pb.GameTelemetryServiceClient, actions []string) *liveSession {
-	return &liveSession{ctx: ctx, game: game, actions: slices.Clone(actions)}
+func newLiveSession(ctx context.Context, end context.CancelCauseFunc, conn *grpc.ClientConn, actions []string) *liveSession {
+	return &liveSession{
+		ctx:     ctx,
+		end:     end,
+		conn:    conn,
+		game:    pb.NewGameTelemetryServiceClient(conn),
+		actions: slices.Clone(actions),
+		asking:  make(chan struct{}, 1),
+	}
 }
 
 func (c *Client) Trigger(ctx context.Context, gameAction string) (pb.TriggerGameActionStatus, error) {
@@ -50,6 +65,9 @@ func (c *Client) Trigger(ctx context.Context, gameAction string) (pb.TriggerGame
 	defer stopWatching()
 
 	answer, err := s.trigger(ctx, gameAction)
+	if connectionLost(err, s.conn.GetState()) {
+		s.end(errConnectionLost)
+	}
 	return answer, triggerFailure(err, s.ctx.Err() != nil)
 }
 
@@ -62,37 +80,45 @@ func (s *liveSession) trigger(ctx context.Context, gameAction string) (pb.Trigge
 }
 
 func (s *liveSession) checkListed(ctx context.Context, gameAction string) error {
-	listed, askAgain := s.lookUp(gameAction)
-	if listed {
+	if s.lists(gameAction) {
 		return nil
 	}
-	if !askAgain {
-		return ErrNotListed
+	select {
+	case s.asking <- struct{}{}:
+		defer func() { <-s.asking }()
+	case <-ctx.Done():
 	}
+	if err := ctx.Err(); err != nil {
+		return status.FromContextError(err).Err()
+	}
+	if s.askedAgain.IsZero() || time.Since(s.askedAgain) >= askAgainAfter {
+		s.askAgain(ctx)
+	}
+	switch {
+	case s.lists(gameAction):
+		return nil
+	case s.askFailure != nil:
+		return s.askFailure
+	}
+	return ErrNotListed
+}
+
+func (s *liveSession) lists(gameAction string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Contains(s.actions, gameAction)
+}
+
+func (s *liveSession) askAgain(ctx context.Context) {
+	s.askedAgain = time.Now()
 	actions, err := listActions(ctx, s.game)
+	s.askFailure = err
 	if err != nil {
-		return err
+		return
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.actions = actions
-	if !slices.Contains(actions, gameAction) {
-		return ErrNotListed
-	}
-	return nil
-}
-
-func (s *liveSession) lookUp(gameAction string) (listed, askAgain bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if slices.Contains(s.actions, gameAction) {
-		return true, false
-	}
-	if !s.askedAgain.IsZero() && time.Since(s.askedAgain) < askAgainAfter {
-		return false, false
-	}
-	s.askedAgain = time.Now()
-	return false, true
 }
 
 func triggerFailure(err error, sessionEnded bool) error {

@@ -42,6 +42,42 @@ func TestListOutcome(t *testing.T) {
 	}
 }
 
+func TestConnectionLost(t *testing.T) {
+	unavailable := status.Error(codes.Unavailable, "")
+	for _, tt := range []struct {
+		err        error
+		connection connectivity.State
+		want       bool
+	}{
+		{unavailable, connectivity.Ready, false},
+		{unavailable, connectivity.Idle, true},
+		{unavailable, connectivity.Connecting, true},
+		{unavailable, connectivity.TransientFailure, true},
+		{status.Error(codes.DeadlineExceeded, ""), connectivity.TransientFailure, false},
+		{ErrNotListed, connectivity.Idle, false},
+		{nil, connectivity.Idle, false},
+	} {
+		if got := connectionLost(tt.err, tt.connection); got != tt.want {
+			t.Errorf("%v while %v: got %v, want %v", tt.err, tt.connection, got, tt.want)
+		}
+	}
+}
+
+func TestGivesReason(t *testing.T) {
+	for line, want := range map[string]bool{
+		noLine:     false,
+		lineNoGame: false,
+		lineWaiting(status.Error(codes.Unavailable, "")):   false,
+		lineWaiting(status.Error(codes.Unimplemented, "")): true,
+		lineNoPassphrase: true,
+		lineNoGameFolder: true,
+	} {
+		if got := givesReason(line); got != want {
+			t.Errorf("%q: got %v, want %v", line, got, want)
+		}
+	}
+}
+
 func TestStreamOutcome(t *testing.T) {
 	for _, tt := range []struct {
 		err  error
@@ -71,32 +107,32 @@ func TestEveryOutcomeWaits(t *testing.T) {
 	}
 }
 
-func TestRound(t *testing.T) {
+func TestRefusedCandidates(t *testing.T) {
 	file, profile := fromFile("a"), fromProfile("b")
 	both := []passphrase.Candidate{file, profile}
 	for _, tt := range []struct {
 		name   string
-		round  round
+		before refusedCandidates
 		offers []passphrase.Candidate
 		want   string
 	}{
 		{"new round", nil, both, "a"},
-		{"first refused", round{file}, both, "b"},
-		{"both refused", round{file, profile}, both, ""},
-		{"same value from another source", round{fromProfile("a")}, both, "b"},
-		{"changed file", round{file}, []passphrase.Candidate{fromFile("c"), profile}, "c"},
+		{"first refused", refusedCandidates{file}, both, "b"},
+		{"both refused", refusedCandidates{file, profile}, both, ""},
+		{"same value from another source", refusedCandidates{fromProfile("a")}, both, "b"},
+		{"changed file", refusedCandidates{file}, []passphrase.Candidate{fromFile("c"), profile}, "c"},
 	} {
-		got, ok := tt.round.next(tt.offers)
+		got, ok := tt.before.next(tt.offers)
 		if got.Secret.Reveal() != tt.want || ok != (tt.want != "") {
 			t.Errorf("%s: got %q, %v, want %q", tt.name, got.Secret.Reveal(), ok, tt.want)
 		}
 	}
 	for o, want := range map[outcome]int{refused: 2, exhausted: 1, ended: 0, noPassphraseYet: 0} {
-		if got := len(round{file}.after(profile, o)); got != want {
+		if got := len(refusedCandidates{file}.after(profile, o)); got != want {
 			t.Errorf("outcome %d: %d refused values remembered, want %d", o, got, want)
 		}
 	}
-	if !(round{profile, file}).holdsFile() || (round{profile}).holdsFile() {
+	if !(refusedCandidates{profile, file}).holdsFile() || (refusedCandidates{profile}).holdsFile() {
 		t.Error("holdsFile is wrong")
 	}
 }
@@ -189,7 +225,6 @@ func TestSameLineOncePerMinute(t *testing.T) {
 			time.Sleep(time.Second)
 		}
 		r.log("b")
-		r.log(noLine)
 		cancel()
 		r.log("c")
 		(&rig{t: t}).same("lines", lines, []string{"a", "a", "a", "b"})

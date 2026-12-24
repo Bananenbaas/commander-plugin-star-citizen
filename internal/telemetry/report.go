@@ -18,6 +18,7 @@ const sameLineAfter = time.Minute
 const (
 	noLine              = ""
 	lineNoGame          = "waiting for the game"
+	lineNoAnswer        = lineNoGame + " (Unavailable)"
 	lineNoPassphrase    = "no passphrase found: switch on Game Telemetry in the game's options"
 	lineNoGameFolder    = lineNoPassphrase + `, or put the passphrase in data\passphrase.txt`
 	lineNoPassphraseYet = "the game has no passphrase yet: switch on Game Telemetry in the game's options"
@@ -49,33 +50,78 @@ func codeName(err error) string {
 	return code.String()
 }
 
+func givesReason(line string) bool {
+	return line != noLine && line != lineNoGame && line != lineNoAnswer
+}
+
 type reporter struct {
-	running  context.Context
-	onLink   func(catalog.Link)
-	logLine  func(string)
-	link     catalog.Link
-	known    bool
-	loggedAt map[string]time.Time
+	running context.Context
+	onLink  func(catalog.Link)
+	logLine func(string)
+
+	link          catalog.Link
+	known         bool
+	linkLine      string
+	usedSinceLink map[string]bool
+
+	lastLine    string
+	loggedAt    map[string]time.Time
+	linkLineDue *time.Timer
 }
 
 func newReporter(running context.Context, onLink func(catalog.Link), logLine func(string)) *reporter {
-	return &reporter{running: running, onLink: onLink, logLine: logLine, loggedAt: make(map[string]time.Time)}
+	r := &reporter{
+		running:     running,
+		onLink:      onLink,
+		logLine:     logLine,
+		loggedAt:    make(map[string]time.Time),
+		linkLineDue: time.NewTimer(sameLineAfter),
+	}
+	r.linkLineDue.Stop()
+	return r
 }
 
 func (r *reporter) show(l catalog.Link, line string) {
-	if r.running.Err() != nil || r.known && l == r.link {
+	if r.running.Err() != nil {
 		return
 	}
-	r.link, r.known = l, true
-	r.onLink(l)
-	r.log(line)
+	if !r.known || l != r.link {
+		r.link, r.known = l, true
+		r.usedSinceLink = make(map[string]bool)
+		r.onLink(l)
+	} else if r.usedSinceLink[line] || r.linkLine != noLine && !givesReason(line) {
+		return
+	}
+	r.linkLine = line
+	r.usedSinceLink[line] = true
+	r.logLinkLine()
+}
+
+func (r *reporter) logLinkLine() {
+	r.linkLineDue.Stop()
+	if r.linkLine == noLine || r.linkLine == r.lastLine {
+		return
+	}
+	if wait := r.heldBackFor(r.linkLine); wait > 0 {
+		r.linkLineDue.Reset(wait)
+		return
+	}
+	r.log(r.linkLine)
 }
 
 func (r *reporter) log(line string) {
-	last, before := r.loggedAt[line]
-	if r.running.Err() != nil || line == noLine || before && time.Since(last) < sameLineAfter {
+	if r.running.Err() != nil || r.heldBackFor(line) > 0 {
 		return
 	}
 	r.loggedAt[line] = time.Now()
+	r.lastLine = line
 	r.logLine(line)
+}
+
+func (r *reporter) heldBackFor(line string) time.Duration {
+	last, before := r.loggedAt[line]
+	if !before {
+		return 0
+	}
+	return sameLineAfter - time.Since(last)
 }

@@ -66,33 +66,37 @@ func (c *Client) Run(ctx context.Context) {
 		live:    &c.live,
 		report:  newReporter(ctx, c.options.OnLink, c.options.Log),
 	}
-	for sleep(ctx, l.step(ctx)) {
-	}
-}
-
-func sleep(ctx context.Context, d time.Duration) (goOn bool) {
-	timer := time.NewTimer(d)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return false
-	case <-timer.C:
-		return ctx.Err() == nil
+	for l.sleep(ctx, l.step(ctx)) {
 	}
 }
 
 type loop struct {
 	Options
-	live       *atomic.Pointer[liveSession]
-	report     *reporter
-	refused    round
-	emptyLooks int
+	live             *atomic.Pointer[liveSession]
+	report           *reporter
+	refusedThisRound refusedCandidates
+	emptyLooks       int
+}
+
+func (l *loop) sleep(ctx context.Context, d time.Duration) (goOn bool) {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return false
+		case <-l.report.linkLineDue.C:
+			l.report.logLinkLine()
+		case <-timer.C:
+			return ctx.Err() == nil
+		}
+	}
 }
 
 func (l *loop) step(ctx context.Context) (wait time.Duration) {
 	candidates, err := l.look(ctx)
 	if len(candidates) == 0 {
-		l.refused = nil
+		l.refusedThisRound = nil
 		if gameHasNoPassphrase(err) {
 			l.emptyLooks++
 		} else {
@@ -103,16 +107,16 @@ func (l *loop) step(ctx context.Context) (wait time.Duration) {
 	}
 	l.emptyLooks = 0
 
-	candidate, ok := l.refused.next(candidates)
+	candidate, ok := l.refusedThisRound.next(candidates)
 	if !ok {
-		l.refused = nil
+		l.refusedThisRound = nil
 		l.report.show(catalog.LinkWrongPassphrase, lineWrongPassphrase)
 		l.Forget()
 		return l.Waits.AllRefused
 	}
 
 	result := l.session(ctx, candidate)
-	l.refused = l.refused.after(candidate, result)
+	l.refusedThisRound = l.refusedThisRound.after(candidate, result)
 	return l.Waits.after(result)
 }
 
