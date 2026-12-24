@@ -111,10 +111,12 @@
   9100 {"value":{"id":"speed","text":"163 m/s"}}
   9100 {"value":{"id":"speed_or_eta","text":"163 m/s"}}
   9100 {"value":{"id":"altitude","text":"3512 m"}}
+  9247 {"signal":{"id":"shields","on":false}}
   9247 {"signal":{"id":"scm","on":false}}
   9247 {"signal":{"id":"nav","on":true}}
   9477 {"signal":{"id":"quantum","on":true}}
   9477 {"signal":{"id":"quantum_ready","on":false}}
+  9600 {"value":{"id":"shields","text":"off","color":"#8A93A0"}}
   9600 {"value":{"id":"speed","text":"412 m/s"}}
   9600 {"value":{"id":"speed_or_eta","text":"412 m/s"}}
   9600 {"value":{"id":"altitude","text":"38.0 km"}}
@@ -138,11 +140,13 @@
  11600 {"value":{"id":"speed_or_eta","text":"QT 0:02"}}
  11777 {"signal":{"id":"quantum","on":false}}
  11777 {"signal":{"id":"quantum_ready","on":true}}
+ 12007 {"signal":{"id":"shields","on":true}}
  12007 {"signal":{"id":"scm","on":true}}
  12007 {"signal":{"id":"nav","on":false}}
  12100 {"value":{"id":"fuel","text":"49%","color":"#FF9000"}}
  12100 {"value":{"id":"quantum_eta","text":""}}
  12100 {"value":{"id":"location","text":"Port Tressler"}}
+ 12100 {"value":{"id":"shields","text":"100%","color":"#30E070"}}
  12100 {"value":{"id":"speed","text":"60 m/s"}}
  12100 {"value":{"id":"speed_or_eta","text":"60 m/s"}}
  12100 {"value":{"id":"altitude","text":"300 m"}}

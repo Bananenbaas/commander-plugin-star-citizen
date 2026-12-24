@@ -18,6 +18,8 @@ const (
 	colorLow  = "#FF9000"
 	colorBad  = "#FF2020"
 
+	colorSwitchedOff = "#8A93A0"
+
 	lowBelowPercent = 50
 	badBelowPercent = 25
 )

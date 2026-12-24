@@ -209,7 +209,7 @@ func TestUnknownEnumNumbers(t *testing.T) {
 }
 
 var plausible = map[string]*regexp.Regexp{
-	"shields":      percentage,
+	"shields":      regexp.MustCompile(`^(\d\d?%|100%|off)?$`),
 	"hull":         percentage,
 	"fuel":         percentage,
 	"quantum_fuel": percentage,

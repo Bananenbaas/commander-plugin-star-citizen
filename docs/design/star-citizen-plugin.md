@@ -386,7 +386,7 @@ test, a short hold is added.
 | `status` | Connection | `Offline`, `Connected` (no frame yet), `Menu` (main menu), `Loading`, `In game` (also with the pause menu open), `No data` (stale), `No passphrase`, `Wrong passphrase` |
 | `situation` | Situation | the name of the situation signal that is on, else empty |
 | `ship` | Ship | `vehicle.state.name`; an internal name such as `MISC_Prospector_877602860529` becomes `Prospector` |
-| `shields` | Shields | `level` in % |
+| `shields` | Shields | `level` in %; `off` in gray (`#8A93A0`) in NAV mode, where the game always switches the shields off, so a red `0%` would look like a fault during every trip |
 | `hull` | Hull | `health` in % |
 | `fuel` | Fuel | `hydrogen_fuel` in %; empty until this ship has sent more than 0, since 0 also means "not sent" |
 | `quantum_fuel` | Quantum fuel | in %; empty when not sent |
@@ -741,4 +741,6 @@ program does not use, so only that step in CI switches it on.
   prints a passphrase that it received, nor an action name that it does not know.
 - In the game, by hand: the situations (including a multi-crew mining
   or salvage ship such as the MOLE or Reclaimer, to see whether a crew or
-  turret seat reports MINING or SALVAGE), N/O/B lighting, the action list.
+  turret seat reports MINING or SALVAGE), N/O/B lighting, the action list,
+  and whether `shield_generators` is false in NAV mode, so that the KB7's
+  light for the shields goes off too.

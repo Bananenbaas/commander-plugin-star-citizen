@@ -585,6 +585,54 @@ func TestSpeedOrETA(t *testing.T) {
 	})
 }
 
+func TestShieldsValueInNAVMode(t *testing.T) {
+	const (
+		nav     = pb.VehicleMasterMode_VEHICLE_MASTER_MODE_NAVIGATION
+		scm     = pb.VehicleMasterMode_VEHICLE_MASTER_MODE_SCM
+		stealth = pb.VehicleMasterMode_VEHICLE_MASTER_MODE_STEALTH
+		gray    = "#8A93A0"
+	)
+	flying := func(mode pb.VehicleMasterMode, level float32) *pb.TelemetryStreamResponse {
+		f := frametest.Pilot()
+		f.Vehicle.State.MasterMode.Mode = mode
+		f.Vehicle.State.Shields.Level = level
+		return f
+	}
+	noShields := flying(nav, 0)
+	noShields.Vehicle.State.Shields = nil
+	noMode := flying(nav, 0)
+	noMode.Vehicle.State.MasterMode = nil
+	for _, tt := range []struct {
+		name        string
+		frame       *pb.TelemetryStreamResponse
+		text, color string
+	}{
+		{"NAV with shields down", flying(nav, 0), "off", gray},
+		{"NAV with full shields", flying(nav, 1), "off", gray},
+		{"NAV without a shields section", noShields, "", ""},
+		{"SCM with shields down", flying(scm, 0), "0%", red},
+		{"stealth with shields down", flying(stealth, 0), "0%", red},
+		{"no master mode", noMode, "0%", red},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			b := newBoard(t)
+			b.frame(tt.frame)
+			b.wantValue("shields", tt.text, tt.color)
+		})
+	}
+	t.Run("into NAV mode and back", func(t *testing.T) {
+		b := newBoard(t)
+		for _, step := range []struct {
+			mode        pb.VehicleMasterMode
+			text, color string
+		}{{scm, "100%", green}, {nav, "off", gray}, {scm, "100%", green}} {
+			b.frame(flying(step.mode, 1))
+			b.wantValue("shields", step.text, step.color)
+			b.wait(50 * time.Millisecond)
+		}
+	})
+}
+
 func TestWarningAndCaution(t *testing.T) {
 	panel := (&pb.VehicleAnnunciator{}).ProtoReflect().Descriptor().Fields()
 	for state, want := range map[pb.VehicleAnnunciator_AnnunciatorState]struct{ minor, major bool }{

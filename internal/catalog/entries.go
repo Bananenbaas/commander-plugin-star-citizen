@@ -179,6 +179,9 @@ var values = []struct {
 		if shields == nil {
 			return "", ""
 		}
+		if v.ship.GetMasterMode().GetMode() == pb.VehicleMasterMode_VEHICLE_MASTER_MODE_NAVIGATION {
+			return "off", colorSwitchedOff
+		}
 		return level(finite(float64(shields.GetLevel())))
 	}},
 	{"hull", "Hull", func(v *view) (string, string) {
