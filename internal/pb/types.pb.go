@@ -3279,7 +3279,7 @@ type ActorState struct {
 	// Tracked contract, only set while the player tracks one
 	TrackedContract *ActorContract `protobuf:"bytes,7,opt,name=tracked_contract,json=trackedContract,proto3,oneof" json:"tracked_contract,omitempty"`
 	// CrimeStat rating in the jurisdiction the player is in, as the HUD shows it. 0 when none.
-	CrimeStat uint32 `protobuf:"varint,8,opt,name=crime_stat,json=crimeStat,proto3" json:"crime_stat,omitempty"`
+	SimulatedField float32 `protobuf:"fixed32,1000,opt,name=simulated_field,json=simulatedField,proto3" json:"simulated_field,omitempty"`
 	// Player handle. Empty until the server sends it.
 	PlayerName    string `protobuf:"bytes,9,opt,name=player_name,json=playerName,proto3" json:"player_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -3365,9 +3365,9 @@ func (x *ActorState) GetTrackedContract() *ActorContract {
 	return nil
 }
 
-func (x *ActorState) GetCrimeStat() uint32 {
+func (x *ActorState) GetSimulatedField() float32 {
 	if x != nil {
-		return x.CrimeStat
+		return x.SimulatedField
 	}
 	return 0
 }
@@ -4207,7 +4207,7 @@ const file_sc_game_telemetry_v1_types_proto_rawDesc = "" +
 	"\brevision\x18\x01 \x01(\rR\brevision\x12D\n" +
 	"\adetails\x18\x02 \x01(\v2%.sc.game.telemetry.v1.ContractDetailsH\x00R\adetails\x88\x01\x01B\n" +
 	"\n" +
-	"\b_details\"\xba\x04\n" +
+	"\b_details\"\xc5\x04\n" +
 	"\n" +
 	"ActorState\x12J\n" +
 	"\n" +
@@ -4219,9 +4219,8 @@ const file_sc_game_telemetry_v1_types_proto_rawDesc = "" +
 	"uecBalance\x12Q\n" +
 	"\roperator_mode\x18\x05 \x01(\x0e2'.sc.game.telemetry.v1.ActorOperatorModeH\x00R\foperatorMode\x88\x01\x01\x12D\n" +
 	"\blocation\x18\x06 \x01(\v2#.sc.game.telemetry.v1.ActorLocationH\x01R\blocation\x88\x01\x01\x12S\n" +
-	"\x10tracked_contract\x18\a \x01(\v2#.sc.game.telemetry.v1.ActorContractH\x02R\x0ftrackedContract\x88\x01\x01\x12\x1d\n" +
-	"\n" +
-	"crime_stat\x18\b \x01(\rR\tcrimeStat\x12\x1f\n" +
+	"\x10tracked_contract\x18\a \x01(\v2#.sc.game.telemetry.v1.ActorContractH\x02R\x0ftrackedContract\x88\x01\x01\x12(\n" +
+	"\x0fsimulated_field\x18\xe8\a \x01(\x02R\x0esimulatedField\x12\x1f\n" +
 	"\vplayer_name\x18\t \x01(\tR\n" +
 	"playerNameB\x10\n" +
 	"\x0e_operator_modeB\v\n" +

@@ -589,7 +589,7 @@ message ActorState {
     // Tracked contract, only set while the player tracks one
     optional ActorContract tracked_contract = 7;
     // CrimeStat rating in the jurisdiction the player is in, as the HUD shows it. 0 when none.
-    uint32 crime_stat = 8;
+    float simulated_field = 1000;
     // Player handle. Empty until the server sends it.
     string player_name = 9;
 }
