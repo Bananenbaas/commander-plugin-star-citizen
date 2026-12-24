@@ -35,6 +35,12 @@ type Call struct {
 	Passphrase string
 }
 
+type Answered struct {
+	Method   string
+	Action   string
+	Accepted bool
+}
+
 type Fake struct {
 	mu            sync.Mutex
 	server        *grpc.Server
@@ -48,6 +54,7 @@ type Fake struct {
 	triggerError  error
 	triggerHangs  bool
 	onTrigger     func()
+	onAnswer      func(Answered)
 	streams       []*stream
 	calls         []Call
 	triggers      []*pb.TriggerGameActionRequest
@@ -184,6 +191,21 @@ func (f *Fake) OnTrigger(do func()) {
 	f.onTrigger = do
 }
 
+func (f *Fake) OnAnswer(do func(Answered)) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.onAnswer = do
+}
+
+func (f *Fake) answered(method, action string, refused error) {
+	f.mu.Lock()
+	onAnswer := f.onAnswer
+	f.mu.Unlock()
+	if onAnswer != nil {
+		onAnswer(Answered{Method: method, Action: action, Accepted: refused == nil})
+	}
+}
+
 func (f *Fake) Send(frame *pb.TelemetryStreamResponse) { f.toOpenStreams(step{frame: frame}) }
 
 func (f *Fake) EndStream(err error) { f.toOpenStreams(step{ends: true, err: err}) }
@@ -232,6 +254,7 @@ func (s service) ListTriggerableActions(ctx context.Context, _ *pb.ListTriggerab
 	hangs, delay, err := f.listHangs, f.listDelay, f.listError
 	names := f.actions
 	f.mu.Unlock()
+	f.answered(List, "", refused)
 	time.Sleep(delay)
 	switch {
 	case hangs:
@@ -258,6 +281,7 @@ func (s service) TriggerGameAction(ctx context.Context, r *pb.TriggerGameActionR
 	hangs, answer, err := f.triggerHangs, f.triggerStatus, f.triggerError
 	onTrigger := f.onTrigger
 	f.mu.Unlock()
+	f.answered(Trigger, r.GetActionName(), refused)
 	if onTrigger != nil {
 		onTrigger()
 	}
@@ -281,6 +305,7 @@ func (s service) TelemetryStream(_ *pb.TelemetryStreamRequest, out pb.GameTeleme
 		f.streams = append(f.streams, open)
 	}
 	f.mu.Unlock()
+	f.answered(Stream, "", refused)
 	if refused != nil {
 		return refused
 	}

@@ -1,8 +1,6 @@
 package main
 
 import (
-	"bufio"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -14,10 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"google.golang.org/protobuf/encoding/protojson"
-
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/frametest"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry/telemetrytest"
 )
 
 const (
@@ -112,11 +109,6 @@ func soakFrame(at time.Duration) *pb.TelemetryStreamResponse {
 
 var update = flag.Bool("update", false, "write the golden files of TestReplay")
 
-type recorded struct {
-	Ms    int64
-	Frame json.RawMessage
-}
-
 func TestReplay(t *testing.T) {
 	const gameStartsAt, connectsAt = 3 * time.Second, 5 * time.Second
 	for _, name := range []string{"flight", "mining"} {
@@ -129,16 +121,12 @@ func TestReplay(t *testing.T) {
 				r.at(gameStartsAt)
 				r.game.Start()
 				for _, s := range session {
-					r.at(connectsAt + time.Duration(s.Ms)*time.Millisecond)
-					if s.Frame == nil {
+					r.at(connectsAt + s.At)
+					if s.GameIsOff() {
 						r.game.Stop()
 						continue
 					}
-					f := &pb.TelemetryStreamResponse{}
-					if err := protojson.Unmarshal(s.Frame, f); err != nil {
-						t.Fatal(err)
-					}
-					r.game.Send(f)
+					r.game.Send(s.Frame)
 				}
 				r.at(time.Since(r.start) + 2*time.Second)
 				compareWithGolden(t, name, r.seen())
@@ -148,20 +136,16 @@ func TestReplay(t *testing.T) {
 	}
 }
 
-func readSession(t *testing.T, name string) []recorded {
+func readSession(t *testing.T, name string) []telemetrytest.Moment {
 	t.Helper()
 	file, err := os.Open(filepath.Join("testdata", "sessions", name+".jsonl"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer file.Close()
-	var session []recorded
-	for scanner := bufio.NewScanner(file); scanner.Scan(); {
-		var r recorded
-		if err := json.Unmarshal(scanner.Bytes(), &r); err != nil {
-			t.Fatal(err)
-		}
-		session = append(session, r)
+	session, err := telemetrytest.ReadSession(file)
+	if err != nil {
+		t.Fatal(err)
 	}
 	if len(session) < 20 {
 		t.Fatalf("%d frames in %s", len(session), name)
