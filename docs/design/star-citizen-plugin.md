@@ -516,6 +516,13 @@ frame is turned into the catalog's state; only what changed is sent.
   Commander never gets a queue of old states and no event is lost. One
   goroutine owns the catalog, which looks at the last frame again when a
   situation's time is up: a frame is never changed after it was handed over.
+- One goroutine writes; it holds the newest state that was not written yet, so
+  when Commander did not read for a while, it gets one message with the state as
+  it is now. A change that was undone before it could be written is not written.
+- Log lines are written as soon as possible, one after another, and state goes
+  first between two of them. At most 200 wait; then the oldest are dropped, not
+  the newest, so the last line in Commander's Settings stays true, and a line
+  says how many were dropped.
 - When the input ends, or writing fails, the program stops within half a
   second, whatever it was doing.
 
