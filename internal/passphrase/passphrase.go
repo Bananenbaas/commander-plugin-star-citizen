@@ -1,5 +1,3 @@
-// Package passphrase finds the passphrase of the game's telemetry on this PC:
-// in the plugin's own passphrase.txt and in the game's player profiles.
 package passphrase
 
 import (
@@ -40,7 +38,6 @@ type Secret struct {
 
 func NewSecret(v string) Secret { return Secret{v: &v} }
 
-// Reveal gives the passphrase itself, "" for the zero value.
 func (s Secret) Reveal() string {
 	if s.v == nil {
 		return ""
@@ -53,8 +50,6 @@ func (Secret) GoString() string             { return hidden }
 func (Secret) Format(f fmt.State, _ rune)   { io.WriteString(f, hidden) }
 func (Secret) MarshalText() ([]byte, error) { return []byte(hidden), nil }
 
-// Source says where a passphrase comes from, in words for the log. It is not
-// a path, since that can hold a user name.
 type Source string
 
 const (
@@ -62,21 +57,16 @@ const (
 	SourceProfile Source = "game profile"
 )
 
-// Candidate is a passphrase that the game may accept.
 type Candidate struct {
 	Secret Secret
 	Source Source
 }
 
-// Game says whether the game runs, and from where.
 type Game struct {
 	Running bool
-	// Exe is the full path of StarCitizen.exe, "" when unknown. Never log it:
-	// it can hold a Windows user name.
-	Exe string
+	Exe     string
 }
 
-// Options says where Find looks.
 type Options struct {
 	PluginDir        string
 	Game             Game
@@ -104,7 +94,6 @@ var DefaultChannels = []string{
 	`C:\Program Files\Roberts Space Industries\StarCitizen\EPTU`,
 }
 
-// Why Find found nothing.
 var (
 	ErrNoGame       = errors.New("no passphrase found, and the game does not run")
 	ErrNoPassphrase = errors.New("no passphrase found in the running game's profiles")
@@ -112,19 +101,16 @@ var (
 )
 
 type Finder struct {
-	readByPath map[string]reading                  // by path, from the last round
-	open       func(path string) (*os.File, error) // openShared when nil; for tests
+	readByPath map[string]reading
+	open       func(path string) (*os.File, error)
 }
 
-// profile is a player profile as it was at one moment.
 type profile struct {
 	path            string
-	changedUnixNano int64 // Unix time in nanoseconds
+	changedUnixNano int64
 	size            int64
 }
 
-// reading is what a profile held; an empty Secret is a profile without a
-// passphrase.
 type reading struct {
 	profile profile
 	secret  Secret
@@ -133,10 +119,6 @@ type reading struct {
 
 func (f *Finder) Forget() { f.readByPath = nil }
 
-// Find lists the passphrases to try, in this order and each value once: the
-// one in passphrase.txt, then, only while the game runs, those of its player
-// profiles, last changed first. What cannot be read or used is left out. An
-// empty list comes with one of the three errors above; there are no others.
 func (f *Finder) Find(o Options) ([]Candidate, error) {
 	var found []Candidate
 	add := func(p string, source Source) {
@@ -166,15 +148,11 @@ func (f *Finder) Find(o Options) ([]Candidate, error) {
 	}
 }
 
-// FileIgnored reports whether passphrase.txt is there but of no use: it
-// cannot be read, or its text cannot be a passphrase. A blank file is fine.
 func (f *Finder) FileIgnored(pluginDir string) bool {
 	p, err := f.readFile(pluginDir)
 	return err != nil || p != "" && !Valid(p)
 }
 
-// readFile gives the text of passphrase.txt without the white space around
-// it, "" when there is no such file.
 func (f *Finder) readFile(pluginDir string) (string, error) {
 	data, err := f.readStart(filepath.Join(pluginDir, "data", "passphrase.txt"), maxFileBytes)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -211,8 +189,6 @@ func (f *Finder) readProfiles(list []profile) (found []Secret, allRead bool) {
 	return found, allRead
 }
 
-// readStart reads at most the first limit bytes of a file, in one go, so that
-// it is open only for a moment.
 func (f *Finder) readStart(path string, limit int64) ([]byte, error) {
 	open := f.open
 	if open == nil {
@@ -226,8 +202,6 @@ func (f *Finder) readStart(path string, limit int64) ([]byte, error) {
 	return io.ReadAll(io.LimitReader(file, limit))
 }
 
-// Valid reports whether p can be a passphrase: 1 to 128 printable ASCII
-// characters without a space at either end.
 func Valid(p string) bool {
 	if p == "" || len(p) > maxPassphraseLength || p[0] == ' ' || p[len(p)-1] == ' ' {
 		return false
@@ -240,9 +214,6 @@ func Valid(p string) bool {
 	return true
 }
 
-// FromProfileXML gives the first valid passphrase in a player profile (an
-// attributes.xml), without the white space around it. It reads 1 MiB at most
-// and stops at the first thing that is not XML.
 func FromProfileXML(r io.Reader) (string, bool) {
 	d := xml.NewDecoder(io.LimitReader(r, maxProfileBytes))
 	for {
@@ -269,9 +240,6 @@ func FromProfileXML(r io.Reader) (string, bool) {
 	}
 }
 
-// profiles lists the player profiles in the channel folders, last changed
-// first and not more than maxProfiles. It also reports whether any of the
-// folders has a USER\Client that can be read.
 func profiles(channels []string) (list []profile, readable bool) {
 	paths, _ := children(channels, "USER")
 	paths, _ = children(paths, "Client")
@@ -288,9 +256,6 @@ func profiles(channels []string) (list []profile, readable bool) {
 	return list[:min(len(list), maxProfiles)], readable
 }
 
-// children lists what is called name in the folders, in any letter case; "*"
-// stands for every folder. It also reports whether any of the folders could be
-// read.
 func children(folders []string, name string) (paths []string, readable bool) {
 	for _, folder := range folders {
 		entries, err := os.ReadDir(folder)
@@ -305,8 +270,6 @@ func children(folders []string, name string) (paths []string, readable bool) {
 	return paths, readable
 }
 
-// decode reads text as UTF-8, or as UTF-16 when it starts with that mark:
-// Windows PowerShell's > writes UTF-16.
 func decode(data []byte) string {
 	var order binary.ByteOrder
 	switch {

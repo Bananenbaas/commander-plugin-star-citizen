@@ -128,7 +128,6 @@ func TestCredits(t *testing.T) {
 	b.wantText("credits", "")
 }
 
-// An injury lowers the maximum too, so the health shown is not a part of it.
 func TestHealth(t *testing.T) {
 	for _, tt := range []struct {
 		current, max float32
@@ -182,8 +181,6 @@ func TestShipName(t *testing.T) {
 	}
 }
 
-// Texts of the game are made ready before they are compared, so that a
-// difference nobody can see is not sent.
 func TestGameTexts(t *testing.T) {
 	long := strings.Repeat("é", 64)
 	for _, tt := range []struct{ name, text, want string }{

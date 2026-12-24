@@ -1,5 +1,3 @@
-// Package frametest makes telemetry frames for tests. Everything in them is
-// made up. Each call gives a new frame, so a test can change it freely.
 package frametest
 
 import (
@@ -8,17 +6,14 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 )
 
-// Menu is the main menu: no player, no ship.
 func Menu() *pb.TelemetryStreamResponse {
 	return frame(pb.GameState_GAME_STATE_FRONT_END)
 }
 
-// Loading is a loading screen.
 func Loading() *pb.TelemetryStreamResponse {
 	return frame(pb.GameState_GAME_STATE_LOADING)
 }
 
-// OnFoot is a healthy player who walks through a city and tracks a contract.
 func OnFoot() *pb.TelemetryStreamResponse {
 	f := frame(pb.GameState_GAME_STATE_IN_GAME)
 	f.Game.GameMode = "SC_Default"
@@ -60,8 +55,6 @@ func OnFoot() *pb.TelemetryStreamResponse {
 	return f
 }
 
-// Pilot is a player in the pilot's seat of a healthy, landed ship: power,
-// engines and shields on, gear down, weapons and lights off.
 func Pilot() *pb.TelemetryStreamResponse {
 	f := OnFoot()
 	f.Actor.State.Locomotion = pb.ActorLocomotionState_ACTOR_LOCOMOTION_STATE_SEATED
@@ -139,7 +132,6 @@ func Pilot() *pb.TelemetryStreamResponse {
 	return f
 }
 
-// Seq gives f the sequence number n, and returns f.
 func Seq(f *pb.TelemetryStreamResponse, n uint64) *pb.TelemetryStreamResponse {
 	if f.Header == nil {
 		f.Header = &pb.FrameHeader{}

@@ -1,12 +1,3 @@
-// Command genproto writes the plugin's internal/pb from CIG's schemas in
-// proto. It needs no protoc: protocompile reads the schemas, and the two
-// standard Go generators run through "go run" at a fixed version.
-//
-// From the root of the repo:
-//
-//	go -C tools/sdk run ./genproto -root ../..
-//
-// When it reports an error, the files in internal/pb are as they were.
 package main
 
 import (
@@ -35,7 +26,6 @@ const (
 	outputPath = "internal/pb"
 )
 
-// schemas are the files to generate from, each after the ones it imports.
 var schemas = []string{
 	"sc/game/telemetry/v1/types.proto",
 	"sc/game/telemetry/v1/api.proto",
@@ -46,7 +36,6 @@ var generators = []string{
 	"google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.0",
 }
 
-// outputName matches the only files a generator may write.
 var outputName = regexp.MustCompile(`^` + outputPath + `/([a-z0-9_]+\.pb\.go)$`)
 
 func main() {
@@ -76,7 +65,6 @@ func generate(ctx context.Context, root string) error {
 	return replaceFiles(filepath.Join(root, filepath.FromSlash(outputPath)), files)
 }
 
-// newRequest compiles the schemas into the request that protoc would send.
 func newRequest(ctx context.Context, protoDir string) (*pluginpb.CodeGeneratorRequest, error) {
 	compiler := protocompile.Compiler{
 		Resolver:       &protocompile.SourceResolver{ImportPaths: []string{protoDir}},
@@ -97,8 +85,6 @@ func newRequest(ctx context.Context, protoDir string) (*pluginpb.CodeGeneratorRe
 	return request, nil
 }
 
-// runGenerator runs one generator. A failure to build it or an exit code
-// other than 0 is an error.
 func runGenerator(ctx context.Context, generator string, request *pluginpb.CodeGeneratorRequest) (*pluginpb.CodeGeneratorResponse, error) {
 	input, err := proto.Marshal(request)
 	if err != nil {
@@ -118,9 +104,6 @@ func runGenerator(ctx context.Context, generator string, request *pluginpb.CodeG
 	return response, nil
 }
 
-// addFiles adds the files of a response to files, by their name inside
-// internal/pb. It refuses a response with an error, without files, with a file
-// anywhere else, or with a file that is there already.
 func addFiles(files map[string]string, response *pluginpb.CodeGeneratorResponse) error {
 	if response.Error != nil {
 		return fmt.Errorf("the generator reports: %s", response.GetError())
@@ -142,11 +125,6 @@ func addFiles(files map[string]string, response *pluginpb.CodeGeneratorResponse)
 	return nil
 }
 
-// replaceFiles makes files the only *.pb.go files in dir: it writes them and
-// removes the ones that are no longer generated. Other files are not touched.
-// When it returns an error, the files in dir are as they were, unless the
-// error says that undoing failed too. A killed process can leave a mix of old
-// and new files; git restores it.
 func replaceFiles(dir string, files map[string]string) (err error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -164,8 +142,6 @@ func replaceFiles(dir string, files map[string]string) (err error) {
 	slices.Sort(names)
 	names = slices.Compact(names)
 
-	// The new files are written here first, and the old ones moved here. It is
-	// inside dir so that a rename never crosses to another disk.
 	temporary, err := os.MkdirTemp(dir, ".genproto-")
 	if err != nil {
 		return err

@@ -6,11 +6,6 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// openShared opens a file for reading and lets other programs write, rename
-// and delete it meanwhile, and replace it with ReplaceFile. os.Open allows
-// only the first, so that the game could fail to save its profile. Moving
-// another file over an open one fails either way: keep it open briefly. The
-// file has no name, so that no error holds the path.
 func openShared(path string) (*os.File, error) {
 	name, err := windows.UTF16PtrFromString(path)
 	if err != nil {

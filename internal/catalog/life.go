@@ -2,14 +2,9 @@ package catalog
 
 import "github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 
-// life follows whether the player is downed or dead. The game tells that in
-// events, but not always, so the health counts too.
 type life struct {
-	downed bool
-	dead   bool
-	// healthWasZero: the health was 0 since the player went down or died. Only then
-	// does health above 0 mean recovery: the event can come before the health
-	// drops.
+	downed         bool
+	dead           bool
 	healthWasZero  bool
 	awaitingHealth bool
 }

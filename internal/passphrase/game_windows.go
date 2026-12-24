@@ -9,15 +9,11 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// process is a process with the name of the game. What Windows does not give is
-// the zero value.
 type process struct {
 	started time.Time
 	path    string
 }
 
-// RunningGame looks for the game in the process list. When it runs more than
-// once, the one started last counts.
 func RunningGame() Game {
 	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
@@ -39,9 +35,6 @@ func RunningGame() Game {
 
 func isGame(name string) bool { return strings.EqualFold(name, "StarCitizen.exe") }
 
-// newestGame picks the game that started last; one with an unknown start
-// counts as the oldest. Details with another program in them are not the
-// game's: Windows can give the id of a process that ended to a new one.
 func newestGame(list []process) Game {
 	var game Game
 	var newest time.Time
@@ -58,9 +51,6 @@ func newestGame(list []process) Game {
 	return game
 }
 
-// processDetails gives a process's start and the full path of its program,
-// or zero values for what cannot be read. It asks for the least access there
-// is and never for more: the game runs beside an anti-cheat.
 func processDetails(pid uint32) (started time.Time, path string) {
 	handle, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
 	if err != nil {

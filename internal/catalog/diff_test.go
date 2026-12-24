@@ -7,8 +7,6 @@ import (
 	"github.com/Bananenbaas/commander-plugins/protocol"
 )
 
-// A color follows from the text beside it for now, so no frame can change the
-// color alone. The comparison must not count on that.
 func TestColorChangeAloneIsSent(t *testing.T) {
 	before := &snapshot{
 		signals: []protocol.Signal{{ID: "gear"}},

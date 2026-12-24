@@ -57,8 +57,6 @@ func TestNewestGame(t *testing.T) {
 	}
 }
 
-// The test's own process stands in for the game. Paths are not printed: they
-// can hold a user name.
 func TestProcessDetails(t *testing.T) {
 	started, path := processDetails(uint32(os.Getpid()))
 	if ago := time.Since(started); ago < 0 || ago > time.Hour {

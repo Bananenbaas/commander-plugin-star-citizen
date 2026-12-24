@@ -98,7 +98,6 @@ func TestFirstChangeHasEverything(t *testing.T) {
 	}
 	for name, call := range first {
 		t.Run(name, func(t *testing.T) {
-			// The board checks that everything is there.
 			if ch := call(newBoard(t)); !ch.Urgent {
 				t.Error("the first change is not urgent")
 			}
@@ -133,7 +132,6 @@ func TestOnlyDifferencesAreSent(t *testing.T) {
 	}
 }
 
-// Everything the texts show of an ordinary frame.
 func TestPilotFrame(t *testing.T) {
 	const green = "#30E070"
 	b := newBoard(t)
@@ -202,7 +200,6 @@ func TestStatus(t *testing.T) {
 	}
 }
 
-// A player and a ship can still be in the frame while the game loads.
 func TestOutOfPlayIsEmpty(t *testing.T) {
 	for _, state := range []pb.GameState{
 		pb.GameState_GAME_STATE_LOADING, pb.GameState_GAME_STATE_FRONT_END, pb.GameState_GAME_STATE_UNSPECIFIED,
@@ -249,8 +246,6 @@ func TestTickEndsTheHold(t *testing.T) {
 	}
 }
 
-// A mode that is cycled through quickly never shows, and the time it was seen
-// does not add up.
 func TestSituationMustBeSeenContinuously(t *testing.T) {
 	b := newBoard(t)
 	b.settle(frametest.Pilot())
@@ -425,7 +420,6 @@ func TestVehicleWhileOnFootIsOff(t *testing.T) {
 	}
 }
 
-// Each signal follows its own field and nothing else does.
 func TestStateSignals(t *testing.T) {
 	for _, tt := range []struct {
 		name string
@@ -658,8 +652,6 @@ func TestLinkForgetsTheSituation(t *testing.T) {
 	}
 }
 
-// After a still picture the same life and contract go on; after a lost
-// connection nothing is sure any more.
 func TestWhatALinkForgets(t *testing.T) {
 	for _, tt := range []struct {
 		name string

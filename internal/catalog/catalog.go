@@ -1,9 +1,3 @@
-// Package catalog turns the game's telemetry frames into the values and
-// signals that Commander shows, and says which of them changed.
-//
-// The game is another program: every part of a frame can be missing, numbers
-// can be anything, and a newer game can send states that are not known here.
-// What cannot be right makes a signal off and a value empty.
 package catalog
 
 import (
@@ -14,11 +8,8 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 )
 
-// situationHold is how long a situation must be seen without a break before
-// its signal goes on, so that cycling through modes does not flicker.
 const situationHold = 500 * time.Millisecond
 
-// Link is the state of the connection to the game.
 type Link int
 
 const (
@@ -26,10 +17,9 @@ const (
 	LinkConnected
 	LinkNoPassphrase
 	LinkWrongPassphrase
-	LinkStale // connected, but the game sends nothing new
+	LinkStale
 )
 
-// status gives the text of the value "status".
 func (l Link) status() string {
 	switch l {
 	case LinkConnected:
@@ -44,29 +34,23 @@ func (l Link) status() string {
 	return "Offline"
 }
 
-// Change is what differs from everything returned before.
 type Change struct {
 	Values  []protocol.Value
 	Signals []protocol.Signal
-	// Urgent asks to write the values at once too: the status changed, as it
-	// does with every change of the link.
-	Urgent bool
+	Urgent  bool
 }
 
 func (c Change) Empty() bool { return len(c.Values) == 0 && len(c.Signals) == 0 }
 
-// Catalog remembers what Commander was told, and what later frames do not
-// repeat. It is not safe for concurrent use: one goroutine owns it.
 type Catalog struct {
 	view      view
 	kept      kept
 	situation switcher
-	sent      *snapshot // nil until the first Change
+	sent      *snapshot
 }
 
 func New() *Catalog { return &Catalog{view: view{status: LinkOffline.status()}} }
 
-// Hello lists everything the plugin offers.
 func (c *Catalog) Hello() protocol.Hello {
 	var h protocol.Hello
 	for _, s := range situations {
@@ -84,8 +68,6 @@ func (c *Catalog) Hello() protocol.Hello {
 	return h
 }
 
-// Frame takes in one frame. The Catalog looks at f again in later calls, so f
-// must not be changed afterwards.
 func (c *Catalog) Frame(f *pb.TelemetryStreamResponse, now time.Time) Change {
 	c.view = look(f)
 	c.kept.update(f, c.view.ship)
@@ -94,8 +76,6 @@ func (c *Catalog) Frame(f *pb.TelemetryStreamResponse, now time.Time) Change {
 	return c.change()
 }
 
-// Link takes in a change of the connection. Without one nothing is known, so
-// everything but the status is off or empty.
 func (c *Catalog) Link(l Link, now time.Time) Change {
 	if l != LinkConnected {
 		c.view = view{}
@@ -109,7 +89,6 @@ func (c *Catalog) Link(l Link, now time.Time) Change {
 	return c.Tick(now)
 }
 
-// Tick ends the hold of a situation when no frame comes to do so.
 func (c *Catalog) Tick(now time.Time) Change {
 	c.situation.tick(now)
 	return c.change()
@@ -123,7 +102,6 @@ func (c *Catalog) change() Change {
 	return ch
 }
 
-// switcher holds back a new situation until it was seen long enough.
 type switcher struct {
 	on        *situation
 	next      *situation
@@ -149,12 +127,11 @@ func (s *switcher) tick(now time.Time) {
 	}
 }
 
-// kept is what the game tells once, while the plugin needs it for longer.
 type kept struct {
 	life          life
 	objective     objective
-	fuelShipClass string // the class name of the last ship
-	fuelKnown     bool   // that ship has sent fuel
+	fuelShipClass string
+	fuelKnown     bool
 }
 
 func (k *kept) update(f *pb.TelemetryStreamResponse, ship *pb.VehicleState) {
@@ -172,13 +149,11 @@ func (k *kept) updateFuel(ship *pb.VehicleState) {
 	}
 }
 
-// snapshot is the state of every entry, in the order of the lists.
 type snapshot struct {
 	signals []protocol.Signal
 	values  []protocol.Value
 }
 
-// read applies the rules of all entries.
 func read(v *view) *snapshot {
 	s := &snapshot{
 		signals: make([]protocol.Signal, 0, len(situations)+len(signals)),
@@ -197,7 +172,6 @@ func read(v *view) *snapshot {
 	return s
 }
 
-// diff gives what is new in after. Without a before that is everything.
 func diff(before, after *snapshot) Change {
 	var ch Change
 	for i, s := range after.signals {

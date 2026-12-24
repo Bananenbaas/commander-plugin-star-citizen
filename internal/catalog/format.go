@@ -13,11 +13,10 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 )
 
-// The colors of a level, by the percentage that is shown.
 const (
 	colorGood = "#30E070"
-	colorLow  = "#FF9000" // below lowBelowPercent
-	colorBad  = "#FF2020" // below badBelowPercent
+	colorLow  = "#FF9000"
+	colorBad  = "#FF2020"
 
 	lowBelowPercent = 50
 	badBelowPercent = 25
@@ -54,8 +53,6 @@ func optional(n *float32) float64 {
 	return finite(float64(*n))
 }
 
-// current gives the current value of a gauge, unknown without a maximum: a
-// gauge that was not filled in is all zero.
 func current(g *pb.Gauge) float64 {
 	if limit := finite(float64(g.GetMax())); limit > 0 {
 		return finite(float64(g.GetCurrent()))
@@ -63,10 +60,8 @@ func current(g *pb.Gauge) float64 {
 	return unknownNaN
 }
 
-// part gives a gauge as a part of its maximum.
 func part(g *pb.Gauge) float64 { return current(g) / float64(g.GetMax()) }
 
-// whole rounds n. It is not ok when n is unknown or outside 0 to limit.
 func whole(n, limit float64) (rounded int, ok bool) {
 	n = math.Round(n)
 	if n >= 0 && n <= limit {
@@ -75,7 +70,6 @@ func whole(n, limit float64) (rounded int, ok bool) {
 	return 0, false
 }
 
-// percent rounds a part of 1 to a percentage from 0 to 100.
 func percent(part float64) (rounded int, ok bool) {
 	return whole(min(max(part*100, 0), 100), 100)
 }
@@ -87,7 +81,6 @@ func percentText(part float64) string {
 	return ""
 }
 
-// level gives a percentage with its color.
 func level(part float64) (text, color string) {
 	p, ok := percent(part)
 	switch {
@@ -161,9 +154,6 @@ func crimeStatText(crimeStat uint32) string {
 	return strconv.FormatUint(uint64(crimeStat), 10)
 }
 
-// shipName shortens an internal name, which the game sends for a ship without
-// a display name: MISC_Prospector_877602860529 becomes Prospector. That is the
-// class name, with or without the number of this one ship.
 func shipName(name, class string) string {
 	number, internal := strings.CutPrefix(name, class)
 	if class == "" || !internal || number != "" && !isNumberSuffix(number) {
@@ -178,15 +168,11 @@ func shipName(name, class string) string {
 	return strings.ReplaceAll(name, "_", " ")
 }
 
-// isNumberSuffix tells whether s is a "_" with only digits after it.
 func isNumberSuffix(s string) bool {
 	digits, ok := strings.CutPrefix(s, "_")
 	return ok && digits != "" && strings.Trim(digits, "0123456789") == ""
 }
 
-// clean makes a text of the game ready to send: without control characters,
-// invalid bytes and spaces around it, and not longer than Commander shows.
-// Commander does the same, so texts that look the same there are the same here.
 func clean(s string) string {
 	var b strings.Builder
 	b.Grow(min(len(s), protocol.MaxText*utf8.UTFMax))

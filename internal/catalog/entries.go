@@ -2,20 +2,16 @@ package catalog
 
 import "github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 
-// view is what the rules of the entries look at. A part that is missing, or
-// that does not count now, is nil. The generated getters give zero values for
-// it, so a signal is off by itself; a number needs a check for nil.
 type view struct {
 	status    string
 	inPlay    bool
-	situation *situation // nil is none
+	situation *situation
 	vitals    *pb.ActorVitals
 	actor     *pb.ActorState
-	ship      *pb.VehicleState // only while the player sits in it
+	ship      *pb.VehicleState
 	kept      kept
 }
 
-// look picks the parts of a frame that count now.
 func look(f *pb.TelemetryStreamResponse) view {
 	v := view{status: statusOf(f)}
 	if f.GetGame().GetState() != pb.GameState_GAME_STATE_IN_GAME || f.GetActor() == nil {
@@ -46,14 +42,11 @@ func isSeated(a *pb.ActorState) bool {
 	return a.GetLocomotion() == pb.ActorLocomotionState_ACTOR_LOCOMOTION_STATE_SEATED
 }
 
-// situation is a signal that says what the player is doing. At most one is on.
 type situation struct {
 	id, name string
 	is       func(*pb.ActorState) bool
 }
 
-// situations are in the order in which they are chosen: a pilot who mines is
-// mining.
 var situations = []situation{
 	{"mining", "Mining", inMode(pb.ActorOperatorMode_ACTOR_OPERATOR_MODE_MINING)},
 	{"salvage", "Salvage", inMode(pb.ActorOperatorMode_ACTOR_OPERATOR_MODE_SALVAGE)},
@@ -76,7 +69,6 @@ func inRole(role pb.ActorCrewRole) func(*pb.ActorState) bool {
 	return func(a *pb.ActorState) bool { return isSeated(a) && a.GetCrewRole() == role }
 }
 
-// situationOf gives nil for none, as in a seat without a known role.
 func situationOf(a *pb.ActorState) *situation {
 	for i := range situations {
 		if situations[i].is(a) {
@@ -86,7 +78,6 @@ func situationOf(a *pb.ActorState) *situation {
 	return nil
 }
 
-// signals are the states that are on or off, whatever the situation is.
 var signals = []struct {
 	id, name string
 	on       func(*view) bool
@@ -129,7 +120,6 @@ var signals = []struct {
 		return isMinor(s) || isMajor(s)
 	}},
 	{"warning", "Major warning", func(v *view) bool { return anyLamp(v.ship.GetAnnunciators(), isMajor) }},
-	// Also on in a healthy ship that is parked.
 	{"caution", "Caution", func(v *view) bool { return anyLamp(v.ship.GetAnnunciators(), isMinor) }},
 	{"armistice", "Armistice zone", func(v *view) bool { return v.actor.GetLocation().GetArmisticeZone() }},
 	{"crimestat", "CrimeStat", func(v *view) bool { return v.actor.GetCrimeStat() > 0 }},
@@ -144,7 +134,6 @@ const (
 	lowFuelPart   = 0.2
 )
 
-// isOut tells whether a part of the ship is out or on its way out.
 func isOut(s pb.VehicleComponentDeploymentState) bool {
 	return s == pb.VehicleComponentDeploymentState_VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYING ||
 		s == pb.VehicleComponentDeploymentState_VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED
@@ -162,7 +151,6 @@ func isMajor(s lamp) bool {
 		s == pb.VehicleAnnunciator_ANNUNCIATOR_STATE_MAJOR_ON
 }
 
-// anyLamp tells whether is holds for a lamp of the ship's warning panel.
 func anyLamp(a *pb.VehicleAnnunciator, is func(lamp) bool) bool {
 	return is(a.GetPwr()) || is(a.GetWpn()) || is(a.GetThr()) || is(a.GetShld()) || is(a.GetCool()) ||
 		is(a.GetQdrv()) || is(a.GetRadr()) || is(a.GetProx()) || is(a.GetHit()) || is(a.GetMisl())
@@ -172,7 +160,6 @@ const uninjuredHealth = 100
 
 const statusID = "status"
 
-// values are the texts for buttons. An empty color leaves the button's own.
 var values = []struct {
 	id, name string
 	show     func(*view) (text, color string)
@@ -229,7 +216,6 @@ var values = []struct {
 		}
 		return altitudeText(float64(instruments.GetRadarAltitude())), ""
 	}},
-	// Not a part of the maximum: an injury lowers that too, and would not show.
 	{"health", "Health", func(v *view) (string, string) { return level(current(v.vitals.GetHealth()) / uninjuredHealth) }},
 	{"oxygen", "Oxygen", func(v *view) (string, string) { return level(part(v.vitals.GetOxygen())) }},
 	{"hunger", "Food", func(v *view) (string, string) { return percentText(part(v.vitals.GetHunger())), "" }},
@@ -260,8 +246,6 @@ var values = []struct {
 	}},
 }
 
-// fuel gives the ship's hydrogen as a part of a full tank. The game also
-// sends 0 for "not known", so it is unknown until this ship has sent more.
 func (v *view) fuel() float64 {
 	if !v.kept.fuelKnown {
 		return unknownNaN

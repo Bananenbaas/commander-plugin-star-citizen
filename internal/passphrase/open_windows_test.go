@@ -11,7 +11,6 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// The game must be able to save its profile while the plugin reads it.
 func TestOpenSharedLetsOthersChangeTheFile(t *testing.T) {
 	changes := map[string]func(path string) error{
 		"remove": os.Remove,

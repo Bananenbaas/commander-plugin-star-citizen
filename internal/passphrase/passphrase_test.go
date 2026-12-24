@@ -19,16 +19,12 @@ import (
 	"unicode/utf16"
 )
 
-// All passphrases in these tests are made up.
 const (
 	fromFile    = "canal-iris-diamond"
 	fromProfile = "pilot-comet-harbor"
 )
 
-// gameWithUnknownPath is a game that runs from an unknown folder, so that FallbackChannels count.
 var gameWithUnknownPath = Game{Running: true}
-
-// The helpers fail with fixed texts: a path can hold a user name.
 
 func write(t *testing.T, path, content string) string {
 	t.Helper()
@@ -50,12 +46,10 @@ func writeFile(t *testing.T, pluginDir, content string) {
 	write(t, filepath.Join(pluginDir, "data", "passphrase.txt"), content)
 }
 
-// profilePath uses the lower-case folder names of a real install.
 func profilePath(channel, client, profile string) string {
 	return filepath.Join(channel, "user", "client", client, "Profiles", profile, "attributes.xml")
 }
 
-// writeProfile writes a profile that last changed an hour ago.
 func writeProfile(t *testing.T, channel, client, profile, content string) string {
 	t.Helper()
 	path := write(t, profilePath(channel, client, profile), content)
@@ -69,7 +63,6 @@ func profileXML(value string) string {
 
 var testStart = time.Now()
 
-// setChanged gives a file the same time for the same ago.
 func setChanged(t *testing.T, path string, ago time.Duration) {
 	t.Helper()
 	setTime(t, path, testStart.Add(-ago))
@@ -82,7 +75,6 @@ func setTime(t *testing.T, path string, when time.Time) {
 	}
 }
 
-// expect checks the candidates, written as "value (source)", in order.
 func expect(t *testing.T, f *Finder, o Options, want ...string) {
 	t.Helper()
 	found, err := f.Find(o)
@@ -221,7 +213,6 @@ func TestOddProfiles(t *testing.T) {
 	expect(t, new(Finder), o, fromProfile+" (game profile)")
 }
 
-// A loose file is not listed as a folder, so that it is not opened as one.
 func TestEveryFolder(t *testing.T) {
 	folder := t.TempDir()
 	write(t, filepath.Join(folder, "loose.txt"), "a file")
@@ -305,7 +296,6 @@ func TestNothingFound(t *testing.T) {
 	}
 }
 
-// countingFinder also gives the number of times it opened a profile.
 func countingFinder() (*Finder, *int) {
 	opened := new(int)
 	return &Finder{open: func(path string) (*os.File, error) {
@@ -413,8 +403,6 @@ func TestChangedProfileIsReadAgain(t *testing.T) {
 		})
 	}
 }
-
-// The tests on young files run on a clock that stands still.
 
 func TestYoungProfileIsReadAgain(t *testing.T) {
 	for _, tt := range []struct {
@@ -747,7 +735,6 @@ func TestSecretIsHidden(t *testing.T) {
 	}
 }
 
-// It looks at the real process list, so it says nothing about what it found.
 func TestRunningGame(t *testing.T) {
 	if game := RunningGame(); game.Exe != "" && !game.Running {
 		t.Error("a path without a running game")
