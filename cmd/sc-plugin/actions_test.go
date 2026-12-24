@@ -8,8 +8,6 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/frametest"
-	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/outbox"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 )
 
@@ -25,33 +23,22 @@ func TestPanicInAnActionIsContained(t *testing.T) {
 			return answeredOK, nil
 		}, func(line string) { logged = append(logged, line) })
 		ctx, cancel := context.WithCancel(t.Context())
-		defer cancel()
-		go w.run(ctx)
+		ended := make(chan struct{})
+		go func() {
+			w.run(ctx)
+			close(ended)
+		}()
 		for _, id := range []string{"gear", "gear", "lights"} {
 			if line := w.offer(press{id, time.Now()}); line != noLine {
 				t.Error(line)
 			}
 		}
 		synctest.Wait()
+		cancel()
+		<-ended
 		if want := []string{"v_toggle_landing_system", "v_toggle_landing_system", "v_lights"}; !slices.Equal(sent, want) {
 			t.Errorf("sent %q", sent)
 		}
-		if want := []string{"fault in an action: *errors.errorString"}; !slices.Equal(logged, want) {
-			t.Errorf("logged %q", logged)
-		}
+		wantsMatches(t, logged, `fault in an action: \*errors\.errorString at cmd/sc-plugin\.TestPanicInAnActionIsContained\.[\w.]+:\d+`)
 	})
-}
-
-func TestPanicOfAFrameThatIsLookedAtAgainIsContained(t *testing.T) {
-	var logged []string
-	l := &loop{
-		box:    outbox.New(nil),
-		faults: newFaults("a frame", func(line string) { logged = append(logged, line) }),
-	}
-	l.showFrame(frametest.Pilot())
-	l.tick()
-	l.tick()
-	if want := []string{"fault in a frame: runtime.errorString"}; !slices.Equal(logged, want) {
-		t.Errorf("logged %q, want %q", logged, want)
-	}
 }

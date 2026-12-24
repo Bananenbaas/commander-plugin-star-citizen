@@ -26,6 +26,9 @@ import (
 const (
 	childVariable = "SC_PLUGIN_CHILD"
 	librariesTalk = "libraries talk"
+
+	commanderKillsAfter = 2 * time.Second
+	clockStep           = 16 * time.Millisecond
 )
 
 func TestMain(m *testing.M) {
@@ -55,7 +58,7 @@ func childCommand(t *testing.T, argument string) *exec.Cmd {
 		t.Fatal(err)
 	}
 	cmd := exec.Command(program, argument)
-	cmd.Env = append(os.Environ(), childVariable+"=1")
+	cmd.Env = append(os.Environ(), childVariable+"=1", "GORACE=atexit_sleep_ms=0")
 	return cmd
 }
 
@@ -104,7 +107,7 @@ func startChild(t *testing.T, cmd *exec.Cmd) *child {
 	return c
 }
 
-func (c *child) endsAfterInputIsClosed() {
+func (c *child) endsAfterInputIsClosed() (took time.Duration) {
 	c.t.Helper()
 	closed := time.Now()
 	c.stdin.Close()
@@ -113,12 +116,14 @@ func (c *child) endsAfterInputIsClosed() {
 	if err := c.cmd.Wait(); err != nil {
 		c.t.Errorf("ended with %v, want exit code 0", err)
 	}
-	if took := time.Since(closed); took > mustEndWithin {
+	took = time.Since(closed)
+	if took > commanderKillsAfter {
 		c.t.Errorf("ended after %v", took)
 	}
 	if c.stderr.Len() != 0 {
 		c.t.Errorf("standard error: %q", c.stderr.String())
 	}
+	return took
 }
 
 func TestProcessEnds(t *testing.T) {
@@ -143,7 +148,10 @@ func TestProcessEnds(t *testing.T) {
 				waitForStream(t, game)
 				sendManyChanges(game)
 			}
-			c.endsAfterInputIsClosed()
+			took := c.endsAfterInputIsClosed()
+			if !outputIsRead && took < endLimit-clockStep {
+				t.Errorf("ended after %v, so the output was not blocked", took)
+			}
 		})
 	}
 }

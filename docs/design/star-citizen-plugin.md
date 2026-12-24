@@ -525,18 +525,23 @@ frame is turned into the catalog's state; only what changed is sent.
   when Commander did not read for a while, it gets one message with the state as
   it is now. A change that was undone before it could be written is not written.
 - Log lines are written as soon as possible, one after another, and state goes
-  first between two of them. At most 200 wait; then the oldest are dropped, not
+  first between two of them. At most 98 wait; then the oldest are dropped, not
   the newest, so the last line in Commander's Settings stays true, and a line
-  says how many were dropped.
+  says how many were dropped. With that line and the one being written when
+  Commander stopped reading, that makes the 100 that Commander takes in 10 s.
 - When the input ends, or writing fails, the program stops within half a
   second, whatever it was doing. It writes what still waits, but waits for that
   and for everything else at most 250 ms together: Commander may not read, the
   game may not read, and a look for the passphrase may hang on a drive.
-- A fault (a Go panic) in handling one frame or one action is caught, and logged
-  once per program run with its place and the type of the fault, never its text,
-  which can hold something private. The last frame is looked at again every
-  100 ms for the situation, so that is caught in the same way. A fault anywhere
-  else ends the program, and Commander starts it again.
+- A fault (a Go panic) in handling one frame or one action is caught. A frame
+  counts only when it was handled whole: after a fault the state stays as the
+  frame before left it, and that is what the look every 100 ms for the situation
+  works with. That look is guarded in the same way. The log gets the type of the
+  fault and the plugin's own function and line where it happened, never its text,
+  which can hold something private, nor a file path. Each fault is logged once
+  per program run, and at most 20 different ones (10 for frames, 10 for
+  actions). A fault anywhere else ends the program, and Commander starts it
+  again.
 
 Commander's `pressed`/`released` are ignored (no value has a press action);
 `action` runs the game action.

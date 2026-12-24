@@ -38,6 +38,8 @@ func TestSoak(t *testing.T) {
 		last := make(map[string]string)
 		logsAfterList, lines := 0, 0
 		r.onLine = func(l line) {
+			r.mu.Lock()
+			defer r.mu.Unlock()
 			lines++
 			if l.kind == "log" {
 				if logsAfterList++; strings.HasPrefix(l.state, "game actions") {
@@ -73,6 +75,8 @@ func TestSoak(t *testing.T) {
 			r.send(soakFrame(at))
 		}
 		r.at(end + time.Second)
+		r.mu.Lock()
+		defer r.mu.Unlock()
 		if after := runtime.NumGoroutine(); after > goroutines+2 {
 			t.Errorf("%d goroutines, %d at the start", after, goroutines)
 		}

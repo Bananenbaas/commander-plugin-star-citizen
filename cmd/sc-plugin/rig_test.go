@@ -21,10 +21,7 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry/telemetrytest"
 )
 
-const (
-	commanderHello = `{"hello":{"commander":"0.3.0","protocol":1}}`
-	mustEndWithin  = time.Second
-)
+const commanderHello = `{"hello":{"commander":"0.3.0","protocol":1}}`
 
 type line struct {
 	at    time.Duration
@@ -183,7 +180,7 @@ func (r *rig) wantsEnd(since time.Time) error {
 	r.t.Helper()
 	select {
 	case err := <-r.ended:
-		if took := time.Since(since); took > mustEndWithin {
+		if took := time.Since(since); took > endLimit {
 			r.t.Errorf("ended after %v", took)
 		}
 		return err

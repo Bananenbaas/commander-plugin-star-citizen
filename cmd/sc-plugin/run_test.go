@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -704,7 +705,10 @@ func TestPanicIsContained(t *testing.T) {
 		r.at(2 * time.Second)
 		r.send(frametest.Pilot())
 		r.wants("signal", "gear", "0s false", "2s true")
-		r.wantsLogsAfterConnecting("1s fault in a frame: *errors.errorString")
+		logs := r.logs()
+		if len(logs) != 3 || !regexp.MustCompile(`^1s fault in a frame: \*errors\.errorString at cmd/sc-plugin\.TestPanicIsContained\.[\w.]+:\d+$`).MatchString(logs[2]) {
+			t.Errorf("log %q", logs)
+		}
 	})
 }
 
@@ -772,6 +776,7 @@ func TestEnds(t *testing.T) {
 		stop       func(r *rig)
 		noHello    bool
 		wantsError bool
+		isBlocked  bool
 	}{
 		"before hello": {noHello: true},
 		"offline":      {prepare: func(r *rig) { r.game.Stop() }},
@@ -787,7 +792,7 @@ func TestEnds(t *testing.T) {
 		"streaming":       {during: func(r *rig) { r.send(frametest.Pilot()) }},
 		"trigger hanging": {during: func(r *rig) { r.game.HangTrigger(); r.press("gear", "lights") }},
 		"output never read": {
-			reads: func(*rig) {},
+			reads: func(*rig) {}, isBlocked: true,
 			during: func(r *rig) {
 				r.game.Send(frametest.Pilot())
 				r.press("gear", "nothing")
@@ -832,6 +837,9 @@ func TestEnds(t *testing.T) {
 				}
 				tt.stop(r)
 				err := r.wantsEnd(started)
+				if took := time.Since(started); tt.isBlocked && took < endLimit {
+					t.Errorf("ended after %v, so the output was not blocked", took)
+				}
 				if tt.wantsError && !errors.Is(err, broken) || !tt.wantsError && err != nil {
 					t.Errorf("got %v", err)
 				}

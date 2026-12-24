@@ -69,6 +69,13 @@ func (c *Catalog) Hello() protocol.Hello {
 }
 
 func (c *Catalog) Frame(f *pb.TelemetryStreamResponse, now time.Time) Change {
+	next := *c
+	change := next.show(f, now)
+	*c = next
+	return change
+}
+
+func (c *Catalog) show(f *pb.TelemetryStreamResponse, now time.Time) Change {
 	c.view = look(f)
 	c.kept.update(f, c.view.ship)
 	c.view.kept = c.kept
