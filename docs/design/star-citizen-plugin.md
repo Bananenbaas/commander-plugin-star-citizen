@@ -751,6 +751,8 @@ program does not use, so only that step in CI switches it on.
   of retries are tested in a second.
 - Odd frames: every part missing in turn, numbers that are not finite, huge
   texts, unknown enum values, and random bytes (fuzzing).
+- The scripts of the SDK watch, with made-up repos. They run on Linux only, as
+  the watch does; `SC_SCRIPTS=1` tests them on Windows too, in about a minute.
 - A protocol test that runs the program with a scripted Commander side, a
   long run in virtual time (a soak test; `SC_SOAK=8` makes it eight hours), and
   replays of made-up sessions in `cmd/sc-plugin/testdata/sessions/`: one frame

@@ -89,6 +89,9 @@ func findBash(t *testing.T) string {
 	if runtime.GOOS != "windows" {
 		return lookPath(t, "bash")
 	}
+	if os.Getenv("SC_SCRIPTS") == "" {
+		t.Skip("the watch runs on Linux; SC_SCRIPTS=1 tests its scripts here too")
+	}
 	output, err := exec.Command(lookPath(t, "git"), "--exec-path").Output()
 	if err != nil {
 		t.Fatal(err)
@@ -482,7 +485,12 @@ func TestOnlySchemasAreCopied(t *testing.T) {
 	for _, name := range []string{"run.go", "sc/run_test.go", ".gitattributes", "sc/@name.proto", "sc/$(touch broken).proto", "sc/a b.proto", ".hidden/x.proto", "SDK_TAG"} {
 		write(t, filepath.Join(schemas, name), typesText)
 	}
-	link := os.Symlink("types.proto", filepath.Join(schemas, "sc/game/telemetry/v1/link.proto")) == nil
+	link := runtime.GOOS != "windows"
+	if link {
+		if err := os.Symlink("types.proto", filepath.Join(schemas, "sc/game/telemetry/v1/link.proto")); err != nil {
+			t.Fatal(err)
+		}
+	}
 	u := b.check(t, allPassed)
 	u.run(t, "sdk-publish.sh", "prepare", u.names...)
 	held := u.git(t, u.work, "ls-tree", "-r", "--name-only", "HEAD", "proto")
