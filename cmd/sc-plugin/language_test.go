@@ -3,13 +3,17 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry/telemetrytest"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
+
+var inBraces = regexp.MustCompile(`\{\w+\}`)
 
 func otherLanguage() *texts.Texts {
 	english, count := texts.English(), 0
@@ -18,7 +22,9 @@ func otherLanguage() *texts.Texts {
 			return ""
 		}
 		count++
-		return fmt.Sprintf("~%d~", count)
+		keptPlaceholders := inBraces.FindAllString(text, -1)
+		slices.Reverse(keptPlaceholders)
+		return fmt.Sprintf("~%d~", count) + strings.Join(keptPlaceholders, "|")
 	}
 	replaced := func(all map[string]string) map[string]string {
 		others := make(map[string]string)

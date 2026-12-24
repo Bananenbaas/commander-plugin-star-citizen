@@ -238,10 +238,12 @@ func TestTechnicalNamesBecomeReadable(t *testing.T) {
 		"Turret_Seat_2":                            "Turret Seat 2",
 		"Copilot":                                  "Copilot",
 		"MISC_877602860569":                        "",
-		"877602860569":                             "",
-		"_":                                        "",
-		"":                                         "",
-		" \n":                                      "",
+		"MISC_Starfarer_Gemini_SCItem_Seat_Remote_Turret_Upper_Left_877602860569": "Starfarer Gemini SCItem Seat Remote Turret Upper Left",
+		"MISC_" + strings.Repeat("Seat_", 20) + "877602860569":                    strings.TrimSpace(strings.Repeat("Seat ", 13))[:64],
+		"877602860569": "",
+		"_":            "",
+		"":             "",
+		" \n":          "",
 	} {
 		f := frametest.Full()
 		f.Actor.State.SeatName = name

@@ -3,17 +3,12 @@ package texts
 type Word string
 
 const (
-	On       Word = "on"
-	Off      Word = "off"
-	Yes      Word = "yes"
-	No       Word = "no"
-	Open     Word = "open"
-	Closed   Word = "closed"
-	Locked   Word = "locked"
-	Unlocked Word = "unlocked"
-	Ready    Word = "ready"
-	NotReady Word = "not_ready"
-	NoPower  Word = "no_power"
+	On             Word = "on"
+	Off            Word = "off"
+	Yes            Word = "yes"
+	No             Word = "no"
+	WeaponNotReady Word = "weapon_not_ready"
+	NoPower        Word = "no_power"
 )
 
 const (
@@ -91,7 +86,6 @@ const (
 )
 
 const (
-	QuantumTravel          Word = "quantum_travel"
 	MetersPerSecond        Word = "meters_per_second"
 	KilometersPerSecond    Word = "kilometers_per_second"
 	Meters                 Word = "meters"
@@ -108,7 +102,6 @@ const (
 	Gigabytes              Word = "gigabytes"
 	KilobitsPerSecond      Word = "kilobits_per_second"
 	MegabitsPerSecond      Word = "megabits_per_second"
-	UTC                    Word = "utc"
 	DecimalPoint           Word = "decimal_point"
 	ThousandsSeparator     Word = "thousands_separator"
 )
@@ -126,4 +119,20 @@ const (
 	October   Word = "october"
 	November  Word = "november"
 	December  Word = "december"
+)
+
+const (
+	DoorsOpen         Word = "doors_open"
+	DoorsClosed       Word = "doors_closed"
+	DoorLocksLocked   Word = "door_locks_locked"
+	DoorLocksUnlocked Word = "door_locks_unlocked"
+	GimbalsLocked     Word = "gimbals_locked"
+	GimbalsUnlocked   Word = "gimbals_unlocked"
+	PauseMenuOpen     Word = "pause_menu_open"
+	PauseMenuClosed   Word = "pause_menu_closed"
+	QuantumDriveOff   Word = "quantum_drive_off"
+	QuantumDriveReady Word = "quantum_drive_ready"
+	MasterModeReady   Word = "master_mode_ready"
+	OperatorModeOff   Word = "operator_mode_off"
+	WeaponReady       Word = "weapon_ready"
 )

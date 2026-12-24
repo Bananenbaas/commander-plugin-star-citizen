@@ -1,9 +1,10 @@
 package catalog
 
 import (
-	"fmt"
+	"strconv"
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 type contract struct {
@@ -53,11 +54,11 @@ func trackedContract(v *view) *contractTexts {
 	return &v.kept.contract.shown
 }
 
-func objectivesCompleted(c *contractTexts) string {
+func objectivesCompleted(t *texts.Texts, c *contractTexts) string {
 	if c.total == 0 || c.total > maxObjectives || c.completed > c.total {
 		return ""
 	}
-	return fmt.Sprintf("%d/%d", c.completed, c.total)
+	return t.Fill(texts.PartOfTotal, strconv.Itoa(int(c.completed)), strconv.Itoa(int(c.total)))
 }
 
 func contractTimeLeft(v *view) (text, color string) {
@@ -65,5 +66,5 @@ func contractTimeLeft(v *view) (text, color string) {
 	if c == nil || c.endsAtUnixMs <= 0 || now <= 0 {
 		return "", ""
 	}
-	return timeLeftText(c.endsAtUnixMs - now), ""
+	return timeLeftText(v.texts, c.endsAtUnixMs-now), ""
 }

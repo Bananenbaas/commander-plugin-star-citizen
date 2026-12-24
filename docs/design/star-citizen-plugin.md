@@ -405,12 +405,18 @@ test, a short hold is added.
 **Texts.** Every text that a user sees in Commander is in
 `internal/texts/en.json`: the names, groups and examples of values, the
 names, groups, sets, choices and warnings of actions, the names of signals, and
-every word and unit that a value can show. The keys are ids. The code knows only
-those ids: it never holds such a text and never decides anything on one. There
-is one language and no system for more, but another file with the same ids is all
-that another language needs. Log lines are not in it: they are in English, like
-Commander's log. A set is a row of actions that belong together, such as
-"Landing gear" with the choices "Toggle", "Deploy" and "Retract".
+every word and unit that a value can show. How a value is put together is there
+too, as patterns such as `{number} {unit}` and `{day} {month} {year}, {time}`,
+with the decimal point and the thousands separator. A pattern holds each of its
+placeholders once, in any order. The keys are ids. The code knows only those
+ids: it never holds such a text and never decides anything on one. "Open" for
+doors and "Open" for the pause menu have an id each, since another language may
+need two words. There is one language and no system for more, but another file
+with the same ids is all that another language needs: it can change every word,
+sign, separator and order. The digits, the 24-hour clock and which unit is used
+(such as meters and °C) stay as they are. Log lines are not in the file: they are
+in English, like Commander's log. A set is a row of actions that belong together,
+such as "Landing gear" with the choices "Toggle", "Deploy" and "Retract".
 
 The `hello` holds only the id and the name of each entry. The other fields
 wait until their names in Commander's protocol are final. A test writes the
@@ -509,9 +515,11 @@ once when it starts, empty ones too.
 **Actions** (for "Plugin action" steps). A fixed allowlist in the plugin:
 id, game action name, group and set. When one runs, the plugin checks that the
 game lists it (`ListTriggerableActions`; asked again, at most every 10 s, when it
-is missing) and, if not, logs once "<name> is not available in this game version
-or with Game Telemetry Actions off." When the game did not answer that question,
-its error counts for those 10 s instead.
+is missing). If not, it logs once:
+`action "<name>": not available in this game version or with Game Telemetry Actions off`.
+When the game did not answer that question, its error counts for those 10 s
+instead. Every line about what happened to a press has this form, with the
+action's name in quotes.
 
 All 193 actions of CIG's SDK are in it; the running game has the last word. The
 first in-game test logs the game's full list (names only, once per program run),

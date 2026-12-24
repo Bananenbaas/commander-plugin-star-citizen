@@ -13,13 +13,13 @@ var deploymentWords = map[pb.VehicleComponentDeploymentState]texts.Word{
 }
 
 var doorWords = map[pb.VehicleDoorState_DoorOpenState]texts.Word{
-	pb.VehicleDoorState_DOOR_OPEN_STATE_OPENED: texts.Open,
-	pb.VehicleDoorState_DOOR_OPEN_STATE_CLOSED: texts.Closed,
+	pb.VehicleDoorState_DOOR_OPEN_STATE_OPENED: texts.DoorsOpen,
+	pb.VehicleDoorState_DOOR_OPEN_STATE_CLOSED: texts.DoorsClosed,
 }
 
 var doorLockWords = map[pb.VehicleDoorState_DoorLockState]texts.Word{
-	pb.VehicleDoorState_DOOR_LOCK_STATE_UNLOCKED: texts.Unlocked,
-	pb.VehicleDoorState_DOOR_LOCK_STATE_LOCKED:   texts.Locked,
+	pb.VehicleDoorState_DOOR_LOCK_STATE_UNLOCKED: texts.DoorLocksUnlocked,
+	pb.VehicleDoorState_DOOR_LOCK_STATE_LOCKED:   texts.DoorLocksLocked,
 }
 
 var vehicleTypeWords = map[pb.VehicleType]texts.Word{
@@ -36,8 +36,8 @@ var masterModeWords = map[pb.VehicleMasterMode]texts.Word{
 }
 
 var quantumTravelWords = map[pb.QuantumTravelState]texts.Word{
-	pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_OFF:       texts.Off,
-	pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_IDLE:      texts.Ready,
+	pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_OFF:       texts.QuantumDriveOff,
+	pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_IDLE:      texts.QuantumDriveReady,
 	pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_ALIGNING:  texts.Aligning,
 	pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_TRAVELING: texts.Traveling,
 	pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_COOLDOWN:  texts.Cooldown,
@@ -53,7 +53,7 @@ var lampWords = map[lamp]texts.Word{
 }
 
 var operatorModeWords = map[pb.ActorOperatorMode]texts.Word{
-	pb.ActorOperatorMode_ACTOR_OPERATOR_MODE_INACTIVE:           texts.Off,
+	pb.ActorOperatorMode_ACTOR_OPERATOR_MODE_INACTIVE:           texts.OperatorModeOff,
 	pb.ActorOperatorMode_ACTOR_OPERATOR_MODE_FLIGHT:             texts.Flight,
 	pb.ActorOperatorMode_ACTOR_OPERATOR_MODE_COMBAT:             texts.Guns,
 	pb.ActorOperatorMode_ACTOR_OPERATOR_MODE_TURRET:             texts.Turret,

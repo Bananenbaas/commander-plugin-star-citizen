@@ -35,15 +35,15 @@ func numberIfSent[Part any, N realNumber](from func(*view) *Part, get func(*Part
 }
 
 func percentage(read reading) show {
-	return func(v *view) (string, string) { return percentText(read(v)), "" }
+	return func(v *view) (string, string) { return percentText(v.texts, read(v)), "" }
 }
 
 func coloredLevel(read reading) show {
-	return func(v *view) (string, string) { return level(read(v)) }
+	return func(v *view) (string, string) { return level(v.texts, read(v)) }
 }
 
 func coarsePercentage(read reading) show {
-	return func(v *view) (string, string) { return coarsePercentText(read(v)), "" }
+	return func(v *view) (string, string) { return coarsePercentText(v.texts, read(v)), "" }
 }
 
 func measured(read reading, write func(*texts.Texts, float64) string) show {
@@ -51,12 +51,16 @@ func measured(read reading, write func(*texts.Texts, float64) string) show {
 }
 
 func gameText[Part any](from func(*view) *Part, get func(*Part) string) show {
+	return composedText(from, func(_ *texts.Texts, p *Part) string { return get(p) })
+}
+
+func composedText[Part any](from func(*view) *Part, compose func(*texts.Texts, *Part) string) show {
 	return func(v *view) (string, string) {
 		p := from(v)
 		if p == nil {
 			return "", ""
 		}
-		return clean(get(p)), ""
+		return clean(compose(v.texts, p)), ""
 	}
 }
 

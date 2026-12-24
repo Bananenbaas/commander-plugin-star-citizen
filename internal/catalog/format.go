@@ -64,6 +64,7 @@ const (
 	mebibytesPerGigabyte        = 1024
 	digitsOfALongNumber         = 6
 	longestMakerCode            = 4
+	mostPlacesShown             = 16
 )
 
 var unknownNaN = math.NaN()
@@ -103,14 +104,14 @@ func percent(part float64) (rounded int, ok bool) {
 	return whole(min(max(part*100, 0), 100), 100)
 }
 
-func percentText(part float64) string {
+func percentText(t *texts.Texts, part float64) string {
 	if p, ok := percent(part); ok {
-		return strconv.Itoa(p) + "%"
+		return t.Fill(texts.Percent, strconv.Itoa(p))
 	}
 	return ""
 }
 
-func level(part float64) (text, color string) {
+func level(t *texts.Texts, part float64) (text, color string) {
 	p, ok := percent(part)
 	switch {
 	case !ok:
@@ -122,59 +123,74 @@ func level(part float64) (text, color string) {
 	default:
 		color = colorGood
 	}
-	return percentText(part), color
+	return percentText(t, part), color
 }
 
-func coarsePercentText(part float64) string {
-	return percentText(math.Round(part*100/coarsePercentStep) * coarsePercentStep / 100)
+func coarsePercentText(t *texts.Texts, part float64) string {
+	return percentText(t, math.Round(part*100/coarsePercentStep)*coarsePercentStep/100)
 }
 
-func signedWhole(write func(*texts.Texts, float64) string) func(*texts.Texts, float64) string {
-	return func(t *texts.Texts, n float64) string {
-		if math.Round(n) >= 0 {
-			return write(t, n)
-		}
-		text := write(t, -n)
-		if text == "" {
-			return ""
-		}
-		return "-" + text
+func withUnit(t *texts.Texts, number string, unit texts.Word) string {
+	return t.Fill(texts.Quantity, number, t.Words[unit])
+}
+
+func signedNumber(t *texts.Texts, isNegative bool, digits string) string {
+	if isNegative {
+		return t.Fill(texts.Negative, digits)
 	}
+	return digits
 }
 
 func speedText(t *texts.Texts, metersPerSecond float64) string {
+	return signedSpeedText(t, false, metersPerSecond)
+}
+
+func verticalSpeedText(t *texts.Texts, metersPerSecond float64) string {
+	isDown := math.Round(metersPerSecond) < 0
+	if isDown {
+		metersPerSecond = -metersPerSecond
+	}
+	return signedSpeedText(t, isDown, metersPerSecond)
+}
+
+func signedSpeedText(t *texts.Texts, isNegative bool, metersPerSecond float64) string {
 	n, ok := whole(metersPerSecond, speedOfLightMetersPerSecond)
 	switch {
 	case !ok:
 		return ""
 	case n < minMetersPerSecondShownInKm:
-		return strconv.Itoa(n) + " " + t.Words[texts.MetersPerSecond]
+		return withUnit(t, signedNumber(t, isNegative, strconv.Itoa(n)), texts.MetersPerSecond)
 	}
-	return withThousandsSeparators(t, int64(math.Round(float64(n)/1000))) + " " + t.Words[texts.KilometersPerSecond]
+	kilometers := withThousandsSeparators(t, int64(math.Round(float64(n)/1000)))
+	return withUnit(t, signedNumber(t, isNegative, kilometers), texts.KilometersPerSecond)
 }
 
 func radarAltitudeText(t *texts.Texts, meters float64) string {
-	return altitudeText(t, meters, maxRadarAltitudeMeters)
+	return altitudeText(t, false, meters, maxRadarAltitudeMeters)
 }
 
 func seaLevelAltitudeText(t *texts.Texts, meters float64) string {
-	return altitudeText(t, meters, maxSeaLevelAltitudeMeters)
+	isBelow := math.Round(meters) < 0
+	if isBelow {
+		meters = -meters
+	}
+	return altitudeText(t, isBelow, meters, maxSeaLevelAltitudeMeters)
 }
 
-func altitudeText(t *texts.Texts, meters, limit float64) string {
+func altitudeText(t *texts.Texts, isNegative bool, meters, limit float64) string {
 	n, ok := whole(meters, limit)
 	switch {
 	case !ok:
 		return ""
 	case n < minMetersShownInKm:
-		return strconv.Itoa(n) + " " + t.Words[texts.Meters]
+		return withUnit(t, signedNumber(t, isNegative, strconv.Itoa(n)), texts.Meters)
 	}
-	return decimal(t, float64(n)/1000, 1) + " " + t.Words[texts.Kilometers]
+	return withUnit(t, signedNumber(t, isNegative, decimal(t, float64(n)/1000, 1)), texts.Kilometers)
 }
 
-func etaText(seconds float64) string {
+func etaText(t *texts.Texts, seconds float64) string {
 	if n, ok := whole(seconds, maxETASeconds); ok {
-		return fmt.Sprintf("%d:%02d", n/60, n%60)
+		return t.Fill(texts.MinutesAndSeconds, strconv.Itoa(n/60), twoDigits(n%60))
 	}
 	return ""
 }
@@ -184,20 +200,23 @@ func isShownAsETA(seconds float64) bool {
 	return ok
 }
 
-func timeLeftText(milliseconds int64) string {
-	seconds := milliseconds / 1000
-	switch {
-	case milliseconds < 0 || seconds > maxTimeLeftSeconds:
+func timeLeftText(t *texts.Texts, milliseconds int64) string {
+	if milliseconds < 0 || milliseconds/1000 > maxTimeLeftSeconds {
 		return ""
-	case seconds >= 3600:
-		return fmt.Sprintf("%d:%02d:%02d", seconds/3600, seconds/60%60, seconds%60)
 	}
-	return fmt.Sprintf("%d:%02d", seconds/60, seconds%60)
+	left := int(milliseconds / 1000)
+	hours, minutes, seconds := left/3600, left/60%60, left%60
+	if hours > 0 {
+		return t.Fill(texts.HoursMinutesAndSeconds, strconv.Itoa(hours), twoDigits(minutes), twoDigits(seconds))
+	}
+	return t.Fill(texts.MinutesAndSeconds, strconv.Itoa(minutes), twoDigits(seconds))
 }
 
-func headingText(_ *texts.Texts, degrees float64) string {
+func twoDigits(n int) string { return fmt.Sprintf("%02d", n) }
+
+func headingText(t *texts.Texts, degrees float64) string {
 	if n, ok := whole(degrees, maxHeadingDegrees); ok {
-		return strconv.Itoa(n%maxHeadingDegrees) + "°"
+		return t.Fill(texts.Degrees, strconv.Itoa(n%maxHeadingDegrees))
 	}
 	return ""
 }
@@ -213,11 +232,11 @@ func (q quantity) text(t *texts.Texts, n float64) string {
 	if !(n >= q.low && n <= q.high) {
 		return ""
 	}
-	text := decimal(t, n, q.decimals)
-	if q.unit != "" {
-		text += " " + t.Words[q.unit]
+	number := signedNumber(t, n < 0, decimal(t, math.Abs(n), q.decimals))
+	if q.unit == "" {
+		return number
 	}
-	return text
+	return withUnit(t, number, q.unit)
 }
 
 var (
@@ -243,11 +262,11 @@ func memoryText(t *texts.Texts, mebibytes float64) string {
 }
 
 func packetLossText(t *texts.Texts, percent float64) string {
-	text := quantity{decimals: 1, high: 100}.text(t, percent)
-	if text == "" {
+	number := quantity{decimals: 1, high: 100}.text(t, percent)
+	if number == "" {
 		return ""
 	}
-	return text + "%"
+	return t.Fill(texts.Percent, number)
 }
 
 type scale struct {
@@ -272,7 +291,7 @@ func scaled(t *texts.Texts, n, limit float64, smallestFirst ...scale) string {
 	}
 	for i, s := range smallestFirst {
 		if shown := roundedTo(n/s.size, s.decimals); shown < 1000 || i == len(smallestFirst)-1 {
-			return decimal(t, shown, s.decimals) + " " + t.Words[s.unit]
+			return withUnit(t, decimal(t, shown, s.decimals), s.unit)
 		}
 	}
 	return ""
@@ -298,17 +317,20 @@ func dateAndTimeText(t *texts.Texts, unixMs int64) string {
 		return ""
 	}
 	at := time.UnixMilli(unixMs).UTC()
-	return fmt.Sprintf("%d %s %d, %s", at.Day(), t.Words[months[at.Month()-1]], at.Year(), at.Format(hoursAndMinutes))
+	month := t.Words[months[at.Month()-1]]
+	return t.Fill(texts.DateAndTime, strconv.Itoa(at.Day()), month, strconv.Itoa(at.Year()), timeOfDay(t, at))
 }
 
 func serverTimeText(t *texts.Texts, unixMs int64) string {
 	if unixMs <= 0 || unixMs > lastUnixMsWithFourDigitYear {
 		return ""
 	}
-	return time.UnixMilli(unixMs).UTC().Format(hoursAndMinutes) + " " + t.Words[texts.UTC]
+	return t.Fill(texts.UTCTime, timeOfDay(t, time.UnixMilli(unixMs).UTC()))
 }
 
-const hoursAndMinutes = "15:04"
+func timeOfDay(t *texts.Texts, at time.Time) string {
+	return t.Fill(texts.TimeOfDay, twoDigits(at.Hour()), twoDigits(at.Minute()))
+}
 
 func creditsText(t *texts.Texts, balance int64) string {
 	if balance <= 0 || balance > maxCreditsAUEC {
@@ -347,7 +369,7 @@ func shipName(name, class string) string {
 }
 
 func readableName(name string) string {
-	name = clean(name)
+	name = withoutUnseen(name)
 	isTechnical := !strings.Contains(name, " ") && strings.Contains(name, "_") || strings.Trim(name, "0123456789") == ""
 	if !isTechnical {
 		return name
@@ -381,10 +403,14 @@ func isUnseen(r rune) bool {
 	return unicode.IsControl(r) || unicode.In(r, unicode.Bidi_Control, unicode.Zl, unicode.Zp)
 }
 
-func clean(s string) string {
+func clean(s string) string { return cleanUpTo(protocol.MaxText, s) }
+
+func withoutUnseen(s string) string { return cleanUpTo(len(s), s) }
+
+func cleanUpTo(limit int, s string) string {
 	var b strings.Builder
-	b.Grow(min(len(s), protocol.MaxText*utf8.UTFMax))
-	for count := 0; s != "" && count < protocol.MaxText; {
+	b.Grow(min(len(s), limit*utf8.UTFMax))
+	for count := 0; s != "" && count < limit; {
 		r, size := utf8.DecodeRuneInString(s)
 		s = s[size:]
 		invalid := r == utf8.RuneError && size == 1

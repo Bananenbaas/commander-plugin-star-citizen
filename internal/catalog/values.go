@@ -31,8 +31,8 @@ var values = inOrder(
 		{id: "speed", show: measured(speed, speedText)},
 		{id: "speed_or_eta", show: speedOrQuantumTimeLeft},
 		{id: "altitude", show: measured(number(instruments, (*pb.VehicleFlightInstruments).GetRadarAltitude), radarAltitudeText)},
-		{id: "altitude_sea_level", show: measured(numberIfSent(instruments, func(i *pb.VehicleFlightInstruments) *float32 { return i.Altitude }), signedWhole(seaLevelAltitudeText))},
-		{id: "vertical_speed", show: measured(number(instruments, (*pb.VehicleFlightInstruments).GetVerticalSpeedIndicator), signedWhole(speedText))},
+		{id: "altitude_sea_level", show: measured(numberIfSent(instruments, func(i *pb.VehicleFlightInstruments) *float32 { return i.Altitude }), seaLevelAltitudeText)},
+		{id: "vertical_speed", show: measured(number(instruments, (*pb.VehicleFlightInstruments).GetVerticalSpeedIndicator), verticalSpeedText)},
 		{id: "heading", show: measured(number(instruments, (*pb.VehicleFlightInstruments).GetHeading), headingText)},
 		{id: "g_force", show: measured(number(gMeter, (*pb.Gauge).GetCurrent), gForceText)},
 		{id: "g_force_peak", show: measured(number(gMeter, (*pb.Gauge).GetMax), gForceText)},
@@ -54,14 +54,14 @@ var values = inOrder(
 	valueGroup{id: "quantum_travel", values: []value{
 		{id: "quantum_travel", show: state(quantumTravel, (*pb.VehicleQuantumTravel).GetState, quantumTravelWords)},
 		{id: "quantum_destination", show: gameText(quantumTravel, func(q *pb.VehicleQuantumTravel) string { return q.GetDestination().GetDisplayName() })},
-		{id: "quantum_eta", show: func(v *view) (string, string) { return etaText(quantumSecondsLeft(v)), "" }},
+		{id: "quantum_eta", show: func(v *view) (string, string) { return etaText(v.texts, quantumSecondsLeft(v)), "" }},
 		{id: "quantum_distance", show: measured(numberIfSent(quantumTravel, func(q *pb.VehicleQuantumTravel) *float64 { return q.RemainingDistanceM }), distanceText)},
 		{id: "quantum_spool", show: percentage(number(quantumTravel, (*pb.VehicleQuantumTravel).GetSpoolRatio))},
 		{id: "quantum_calibration", show: percentage(number(quantumTravel, (*pb.VehicleQuantumTravel).GetCalibrationRatio))},
 	}},
 	valueGroup{id: "modes_and_activity", values: []value{
 		{id: "master_mode", show: state(masterMode, (*pb.VehicleMasterModeState).GetMode, masterModeWords)},
-		{id: "master_mode_spool", show: oneOfTwo(masterMode, (*pb.VehicleMasterModeState).GetSpooled, texts.Ready, texts.Spooling)},
+		{id: "master_mode_spool", show: oneOfTwo(masterMode, (*pb.VehicleMasterModeState).GetSpooled, texts.MasterModeReady, texts.Spooling)},
 		{id: "operator_mode", show: state(occupiedSeat, (*pb.ActorState).GetOperatorMode, operatorModeWords)},
 		{id: "decoupled", show: oneOfTwo(switchableSetting((*pb.VehicleFlightSettings).GetIfcsCoupled), (*pb.Availability).GetActive, texts.Off, texts.On)},
 		{id: "situation", show: func(v *view) (string, string) {
@@ -78,10 +78,10 @@ var values = inOrder(
 	valueGroup{id: "weapons_and_countermeasures", values: []value{
 		{id: "weapon_preset", show: gameText(weapons, (*pb.WeaponsFrame).GetPresetName)},
 		{id: "weapon_preset_number", show: gameText(weapons, presetNumber)},
-		{id: "weapons_ready", show: gameText(weapons, weaponsReady)},
+		{id: "weapons_ready", show: composedText(weapons, weaponsReady)},
 		{id: "decoys", show: gameText(weapons, chargesOf(pb.Countermeasures_COUNTERMEASURE_TYPE_DECOY))},
 		{id: "noise", show: gameText(weapons, chargesOf(pb.Countermeasures_COUNTERMEASURE_TYPE_NOISE))},
-		{id: "gimbals", show: oneOfTwo(weaponSettings, (*pb.WeaponsSettings).GetGimbalsLocked, texts.Locked, texts.Unlocked)},
+		{id: "gimbals", show: oneOfTwo(weaponSettings, (*pb.WeaponsSettings).GetGimbalsLocked, texts.GimbalsLocked, texts.GimbalsUnlocked)},
 		{id: "staggered_fire", show: onOrOff(weaponSettings, (*pb.WeaponsSettings).GetStaggeredFire)},
 	}},
 	valueGroup{id: "weapons_1_to_8", values: weaponValues()},
@@ -124,7 +124,7 @@ var values = inOrder(
 	}},
 	valueGroup{id: "location_and_environment", values: []value{
 		{id: "location", show: gameText(location, innermostPlace)},
-		{id: "location_path", show: gameText(location, everyPlace)},
+		{id: "location_path", show: composedText(location, everyPlace)},
 		{id: "star_system", show: gameText(location, outermostPlace)},
 		{id: "armistice", show: yesOrNo(location, (*pb.ActorLocation).GetArmisticeZone)},
 		{id: "crimestat", show: gameText(actor, func(a *pb.ActorState) string { return crimeStatText(a.GetCrimeStat()) })},
@@ -139,7 +139,7 @@ var values = inOrder(
 	valueGroup{id: "contracts_and_money", values: []value{
 		{id: "credits", show: func(v *view) (string, string) { return creditsText(v.texts, v.actor.GetUecBalance()), "" }},
 		{id: "objective", show: gameText(trackedContract, func(c *contractTexts) string { return c.objective })},
-		{id: "objectives_completed", show: gameText(trackedContract, objectivesCompleted)},
+		{id: "objectives_completed", show: composedText(trackedContract, objectivesCompleted)},
 		{id: "contract_time_left", show: contractTimeLeft},
 		{id: "contract", show: gameText(trackedContract, func(c *contractTexts) string { return c.title })},
 		{id: "contract_giver", show: gameText(trackedContract, func(c *contractTexts) string { return c.giver })},
@@ -183,7 +183,7 @@ var values = inOrder(
 		{id: statusID, show: func(v *view) (string, string) { return v.texts.Words[v.status], "" }},
 		{id: "player_name", show: gameText(actor, (*pb.ActorState).GetPlayerName)},
 		{id: "game_mode", show: gameMode},
-		{id: "pause_menu", show: oneOfTwo(pausableGame, (*pb.GameFrame).GetMenuOpen, texts.Open, texts.Closed)},
+		{id: "pause_menu", show: oneOfTwo(pausableGame, (*pb.GameFrame).GetMenuOpen, texts.PauseMenuOpen, texts.PauseMenuClosed)},
 		{id: "universe_time", show: func(v *view) (string, string) {
 			return dateAndTimeText(v.texts, debug(v).GetUniverseTimeUnixMs()), ""
 		}},
@@ -260,9 +260,9 @@ func weaponStatus(from func(*view) *pb.WeaponState) show {
 		case !w.GetIsPowered():
 			return v.texts.Words[texts.NoPower], ""
 		case !w.GetReadyToFire():
-			return v.texts.Words[texts.NotReady], ""
+			return v.texts.Words[texts.WeaponNotReady], ""
 		}
-		return v.texts.Words[texts.Ready], ""
+		return v.texts.Words[texts.WeaponReady], ""
 	}
 }
 
@@ -274,7 +274,7 @@ func presetNumber(w *pb.WeaponsFrame) string {
 	return strconv.FormatUint(number, 10)
 }
 
-func weaponsReady(w *pb.WeaponsFrame) string {
+func weaponsReady(t *texts.Texts, w *pb.WeaponsFrame) string {
 	all, ready := w.GetWeapons(), 0
 	if len(all) == 0 {
 		return ""
@@ -284,7 +284,7 @@ func weaponsReady(w *pb.WeaponsFrame) string {
 			ready++
 		}
 	}
-	return strconv.Itoa(ready) + "/" + strconv.Itoa(len(all))
+	return t.Fill(texts.PartOfTotal, strconv.Itoa(ready), strconv.Itoa(len(all)))
 }
 
 func chargesOf(kind pb.Countermeasures_CountermeasureType) func(*pb.WeaponsFrame) string {
@@ -316,7 +316,7 @@ func shieldLevel(get func(*pb.VehicleShields) (part float32, present bool)) show
 		case masterMode(v).GetMode() == pb.VehicleMasterMode_VEHICLE_MASTER_MODE_NAVIGATION:
 			return v.texts.Words[texts.ShieldsOff], colorSwitchedOff
 		}
-		return level(finite(float64(part)))
+		return level(v.texts, finite(float64(part)))
 	}
 }
 
@@ -360,14 +360,19 @@ func outermostPlace(l *pb.ActorLocation) string {
 	return outermostFirst[0].GetDisplayName()
 }
 
-func everyPlace(l *pb.ActorLocation) string {
-	var names []string
-	for _, place := range l.GetHierarchy() {
-		if name := clean(place.GetDisplayName()); name != "" {
-			names = append(names, name)
+func everyPlace(t *texts.Texts, l *pb.ActorLocation) string {
+	places := l.GetHierarchy()
+	path := ""
+	for _, place := range places[:min(len(places), mostPlacesShown)] {
+		name := clean(place.GetDisplayName())
+		switch {
+		case path == "":
+			path = name
+		case name != "":
+			path = t.Fill(texts.PlaceInPlace, path, name)
 		}
 	}
-	return strings.Join(names, ", ")
+	return path
 }
 
 func gameMode(v *view) (text, color string) {
@@ -389,7 +394,7 @@ var speed = number(instruments, (*pb.VehicleFlightInstruments).GetSpeed)
 
 func speedOrQuantumTimeLeft(v *view) (text, color string) {
 	if left := quantumSecondsLeft(v); isShownAsETA(left) {
-		return v.texts.Words[texts.QuantumTravel] + " " + etaText(left), ""
+		return v.texts.Fill(texts.QuantumTimeLeft, etaText(v.texts, left)), ""
 	}
 	return speedText(v.texts, speed(v)), ""
 }

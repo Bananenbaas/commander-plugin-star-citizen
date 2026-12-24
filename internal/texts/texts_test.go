@@ -8,6 +8,7 @@ import (
 	"go/token"
 	"io"
 	"maps"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,24 +16,60 @@ import (
 )
 
 func TestEveryWordOfTheCodeIsInTheFile(t *testing.T) {
-	file, err := parser.ParseFile(token.NewFileSet(), "words.go", nil, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var inCode []Word
-	ast.Inspect(file, func(node ast.Node) bool {
-		if literal, ok := node.(*ast.BasicLit); ok {
-			id, err := strconv.Unquote(literal.Value)
-			if err != nil {
-				t.Fatal(err)
-			}
-			inCode = append(inCode, Word(id))
-		}
-		return true
-	})
+	inCode := append(constantsIn(t, "words.go"), constantsIn(t, "patterns.go")...)
 	slices.Sort(inCode)
 	if inFile := slices.Sorted(maps.Keys(English().Words)); !slices.Equal(inCode, inFile) {
 		t.Errorf("words in the code:\n%q\nin the file:\n%q", inCode, inFile)
+	}
+}
+
+func constantsIn(t *testing.T, path string) []Word {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var constants []Word
+	ast.Inspect(file, func(node ast.Node) bool {
+		constant, ok := node.(*ast.ValueSpec)
+		if !ok {
+			return true
+		}
+		for _, value := range constant.Values {
+			if literal, ok := value.(*ast.BasicLit); ok {
+				id, err := strconv.Unquote(literal.Value)
+				if err != nil {
+					t.Fatal(err)
+				}
+				constants = append(constants, Word(id))
+			}
+		}
+		return true
+	})
+	return constants
+}
+
+func TestEveryPatternHoldsExactlyItsPlaceholders(t *testing.T) {
+	inBraces := regexp.MustCompile(`\{[^}]*\}?|\}`)
+	for id, text := range English().Words {
+		got, want := inBraces.FindAllString(text, -1), slices.Clone(placeholders[id])
+		slices.Sort(got)
+		slices.Sort(want)
+		if !slices.Equal(got, want) {
+			t.Errorf("%s is %q, want each of %q once", id, text, want)
+		}
+	}
+	for _, id := range constantsIn(t, "patterns.go") {
+		if len(placeholders[id]) == 0 {
+			t.Errorf("the pattern %s has no placeholders", id)
+		}
+	}
+}
+
+func TestFilledInTextIsNotFilledInAgain(t *testing.T) {
+	language := &Texts{Words: map[Word]string{DateAndTime: "{month} {day}, {year} {time}"}}
+	if got := language.Fill(DateAndTime, "24", "{year}", "2956", "14:05"); got != "{year} 24, 2956 14:05" {
+		t.Errorf("got %q", got)
 	}
 }
 
