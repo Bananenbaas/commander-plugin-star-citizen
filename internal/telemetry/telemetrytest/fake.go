@@ -43,9 +43,11 @@ type Fake struct {
 	actions       []string
 	listError     error
 	listHangs     bool
+	listDelay     time.Duration
 	triggerStatus pb.TriggerGameActionStatus
 	triggerError  error
 	triggerHangs  bool
+	onTrigger     func()
 	streams       []*stream
 	calls         []Call
 	triggers      []*pb.TriggerGameActionRequest
@@ -158,6 +160,12 @@ func (f *Fake) HangList() {
 	f.listHangs = true
 }
 
+func (f *Fake) DelayList(by time.Duration) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.listDelay = by
+}
+
 func (f *Fake) AnswerTrigger(s pb.TriggerGameActionStatus, err error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -168,6 +176,12 @@ func (f *Fake) HangTrigger() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.triggerHangs = true
+}
+
+func (f *Fake) OnTrigger(do func()) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.onTrigger = do
 }
 
 func (f *Fake) Send(frame *pb.TelemetryStreamResponse) { f.toOpenStreams(step{frame: frame}) }
@@ -215,9 +229,10 @@ func (s service) ListTriggerableActions(ctx context.Context, _ *pb.ListTriggerab
 	f := s.fake
 	f.mu.Lock()
 	refused := f.recordCall(ctx, List)
-	hangs, err := f.listHangs, f.listError
+	hangs, delay, err := f.listHangs, f.listDelay, f.listError
 	names := f.actions
 	f.mu.Unlock()
+	time.Sleep(delay)
 	switch {
 	case hangs:
 		return nil, hang(ctx)
@@ -241,7 +256,11 @@ func (s service) TriggerGameAction(ctx context.Context, r *pb.TriggerGameActionR
 		f.triggers = append(f.triggers, r)
 	}
 	hangs, answer, err := f.triggerHangs, f.triggerStatus, f.triggerError
+	onTrigger := f.onTrigger
 	f.mu.Unlock()
+	if onTrigger != nil {
+		onTrigger()
+	}
 	switch {
 	case refused != nil:
 		return nil, refused

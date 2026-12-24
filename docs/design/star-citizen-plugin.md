@@ -500,7 +500,12 @@ Actions go to the game one at a time, in the order they were pressed, with a
 eight others wait, is dropped with a log line: a late toggle is worse than
 none. The answer's status (`RATE_LIMITED`, `FILTERED`, …) is logged once per
 status and action, not per press. When the game refuses because Game
-Telemetry Actions is off, the log says to switch it on.
+Telemetry Actions is off, the log says to switch it on. Each of these lines
+comes once per connection: a new connection may have another cause, and
+`No data` does not count as one. Presses while the game is off count with the
+connection before them. "No answer, the game is not connected" does not say
+that the action was not sent: it may have gone out just before the connection
+ended.
 
 ### Messages to Commander
 
@@ -524,7 +529,14 @@ frame is turned into the catalog's state; only what changed is sent.
   the newest, so the last line in Commander's Settings stays true, and a line
   says how many were dropped.
 - When the input ends, or writing fails, the program stops within half a
-  second, whatever it was doing.
+  second, whatever it was doing. It writes what still waits, but waits for that
+  and for everything else at most 250 ms together: Commander may not read, the
+  game may not read, and a look for the passphrase may hang on a drive.
+- A fault (a Go panic) in handling one frame or one action is caught, and logged
+  once per program run with its place and the type of the fault, never its text,
+  which can hold something private. The last frame is looked at again every
+  100 ms for the situation, so that is caught in the same way. A fault anywhere
+  else ends the program, and Commander starts it again.
 
 Commander's `pressed`/`released` are ignored (no value has a press action);
 `action` runs the game action.
@@ -532,7 +544,14 @@ Commander's `pressed`/`released` are ignored (no value has a press action);
 `log` lines (in English, like Commander's log): the plugin's version,
 connected, disconnected, where the passphrase came from (never the
 passphrase), refused, action not available, and the game's action list once
-per program run. At most a few per minute in normal play.
+per program run. At most a few per minute in normal play. The list takes at most
+40 lines, since another program on the port could send any number of names; a
+last part says how many the game offers and which of the plugin's own are
+not among them. An empty list does not count as the one for this run: the player
+may still have to switch on Game Telemetry Actions. The line that says
+`connected` comes after the list, because Commander's Settings show the last
+line. The libraries' own log output is switched off, since standard error ends
+up in Commander's log and the game's text could be in it.
 
 Targets: signal line written within 2 ms of the frame's arrival and action
 sent within 2 ms of its line (99 of 100); values within 500 ms; a situation
@@ -686,7 +705,12 @@ program does not use, so only that step in CI switches it on.
 - Odd frames: every part missing in turn, numbers that are not finite, huge
   texts, unknown enum values, and random bytes (fuzzing).
 - A protocol test that runs the program with a scripted Commander side, a
-  long run in virtual time (a soak test), and replays of made-up sessions.
+  long run in virtual time (a soak test; `SC_SOAK=8` makes it eight hours), and
+  replays of made-up sessions in `cmd/sc-plugin/testdata/sessions/`: one frame
+  per line with its time in ms (a line without a frame stops the game), and the
+  output that must follow. The times end in 7 ms, so that no frame falls together
+  with a timer. After a wanted change, `go test ./cmd/sc-plugin -run TestReplay
+  -update` writes the output files again; read what changed.
 - A run against Commander's real plugin manager and layout loader, built from
   a temporary copy of Commander's source. Commander itself is not touched.
 - `tools/scsim`, a fake game on the real port, so that buttons and lights can

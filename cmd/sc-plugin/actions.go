@@ -1,0 +1,165 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/Bananenbaas/commander-plugins/protocol"
+
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/catalog"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry"
+)
+
+const (
+	maxWaitingPresses = 8
+	maxPressAge       = 500 * time.Millisecond
+	actionLimit       = 1 * time.Second
+)
+
+const (
+	noLine         = ""
+	lineActionsOff = "switch on Game Telemetry Actions in the game's options"
+)
+
+type press struct {
+	actionID string
+	at       time.Time
+}
+
+type waitingPress struct {
+	action catalog.Action
+	at     time.Time
+}
+
+type worker struct {
+	trigger func(ctx context.Context, gameAction string) (pb.TriggerGameActionStatus, error)
+	faults  *faults
+	queue   chan waitingPress
+	lines   chan string
+}
+
+func newWorker(trigger func(context.Context, string) (pb.TriggerGameActionStatus, error), log func(string)) *worker {
+	return &worker{
+		trigger: trigger,
+		faults:  newFaults("an action", log),
+		queue:   make(chan waitingPress, maxWaitingPresses),
+		lines:   make(chan string),
+	}
+}
+
+func (w *worker) offer(p press) (line string) {
+	action, known := catalog.ActionByID(p.actionID)
+	if !known {
+		return fmt.Sprintf("unknown action %q", p.actionID)
+	}
+	select {
+	case w.queue <- waitingPress{action, p.at}:
+		return noLine
+	default:
+		return lineDropped(action)
+	}
+}
+
+func (w *worker) run(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case p := <-w.queue:
+			line := w.handle(ctx, p)
+			if line == noLine {
+				continue
+			}
+			select {
+			case w.lines <- line:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}
+}
+
+func (w *worker) handle(ctx context.Context, p waitingPress) (line string) {
+	if time.Since(p.at) > maxPressAge {
+		return lineDropped(p.action)
+	}
+	ctx, cancel := context.WithTimeout(ctx, actionLimit)
+	defer cancel()
+	w.faults.contain(func() {
+		answer, err := w.trigger(ctx, p.action.Game)
+		line = lineAnswer(p.action, answer, err)
+	})
+	return line
+}
+
+func lineDropped(a catalog.Action) string { return a.Name + ": dropped, the press came too late" }
+
+func lineAnswer(a catalog.Action, answer pb.TriggerGameActionStatus, err error) string {
+	switch {
+	case errors.Is(err, telemetry.ErrNotConnected):
+		return a.Name + ": no answer, the game is not connected"
+	case errors.Is(err, telemetry.ErrNotListed):
+		return a.Name + " is not available in this game version or with Game Telemetry Actions off"
+	case status.Code(err) == codes.PermissionDenied:
+		return lineActionsOff
+	case err != nil:
+		return a.Name + ": " + status.Code(err).String()
+	case answer == pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_OK:
+		return noLine
+	}
+	return a.Name + ": " + strings.TrimPrefix(answer.String(), "TRIGGER_GAME_ACTION_STATUS_")
+}
+
+const maxActionListLines = 40
+
+func actionListLines(offered []string) []string {
+	longestPrefix := fmt.Sprintf("game actions %d/%d: ", maxActionListLines, maxActionListLines)
+	list := packed(offered, protocol.MaxLogText-len(longestPrefix), maxActionListLines)
+	var lines []string
+	for i, names := range list {
+		lines = append(lines, fmt.Sprintf("game actions %d/%d: %s", i+1, len(list), names))
+	}
+
+	isOffered := make(map[string]bool, len(offered))
+	for _, name := range offered {
+		isOffered[name] = true
+	}
+	var missing []string
+	for _, a := range catalog.Actions {
+		if !isOffered[a.Game] {
+			missing = append(missing, a.Game)
+		}
+	}
+	if len(missing) == 0 {
+		missing = []string{"none"}
+	}
+	prefix := fmt.Sprintf("game actions: %d offered; not among them: ", len(offered))
+	for _, names := range packed(missing, protocol.MaxLogText-len(prefix), len(missing)) {
+		lines = append(lines, prefix+names)
+	}
+	return lines
+}
+
+func packed(names []string, maxLength, maxLines int) []string {
+	const separator = ", "
+	var lines []string
+	for _, name := range names {
+		last := len(lines) - 1
+		switch {
+		case last >= 0 && len(lines[last])+len(separator)+len(name) <= maxLength:
+			lines[last] += separator + name
+		case len(lines) == maxLines:
+			return lines
+		default:
+			lines = append(lines, name)
+		}
+	}
+	return lines
+}
