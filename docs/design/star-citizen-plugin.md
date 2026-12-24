@@ -222,10 +222,12 @@ all this.
 A candidate that the game refuses is skipped for this round, and the next
 one is tried at least 1 s later; so an old `passphrase.txt` never blocks the
 right one in the profile. When all are refused: `Wrong passphrase`, wait
-10 s, look at everything again.
+10 s, look at everything again. A new round also starts when the game accepted
+one or did not answer: the next time it may be another game, or none.
 
 Nothing found while the game does not run is simply `Offline`. Nothing
-found while the game does run is `No passphrase`, with one log line that
+found at two looks in a row while the game does run is `No passphrase` (at the
+first one the game may just be saving its profile), with one log line that
 says to switch on Game Telemetry in the game's options, or, when the game's
 folder is unknown or it or a profile in it cannot be read, to put the
 passphrase in `data\passphrase.txt`. When `passphrase.txt` is there but cannot
@@ -246,15 +248,25 @@ since that text comes from outside.
   proves the passphrase; (2) when it succeeds, the plugin is **connected**;
   (3) open `TelemetryStream` and read until it ends. Opening the stream
   proves nothing: the game holds back its answer until the first frame, and
-  in the main menu there may be no frame.
-- `UNAUTHENTICATED`: see Passphrase. `RESOURCE_EXHAUSTED`: wait 2 s.
+  in the main menu there may be no frame. A session never opens a second
+  connection: gRPC would do that by itself for an action that is pressed just
+  when the connection breaks, and send it late.
+- `UNAUTHENTICATED`: see Passphrase. `RESOURCE_EXHAUSTED` from the action
+  list: wait 2 s, and `status` stays as it was.
   `UNAVAILABLE` from a server that is there (no passphrase in the game yet):
   `No passphrase`, wait 5 s. Every other end, also a clean one: wait 5 s.
-  No end of a session is ever followed by an immediate new try.
+  No end of a session is ever followed by an immediate new try. The same log
+  line is written at most once a minute.
+- Frames, link changes, the action list, log lines and the looks for a
+  passphrase come from one goroutine at a time, never two at once, and in
+  order. The end of a session is reported before anything else happens; when
+  the plugin itself stops, nothing more is reported.
 - **Stale:** a still picture is normal in the main menu, while loading and
   with the pause menu open. Only when the last frame was in the game with no
   menu open, and no frame with a new `header.sequence` came for 5 s, are the
-  signals switched off and `status` set to `No data`. The stream stays open;
+  signals switched off and `status` set to `No data`. The 5 s start when the
+  plugin is done with the frame, so its own slowness never counts as silence,
+  and a frame without a `header` counts as new. The stream stays open;
   the next new frame restores everything. A frame with the same sequence as
   the one before is the same frame sent again and is skipped.
 - Messages from the game are limited to 1 MiB. A frame that the plugin cannot
@@ -571,6 +583,7 @@ go.mod                       module github.com/Bananenbaas/commander-plugin-star
 cmd/sc-plugin/               main: wires the parts together
 internal/passphrase/         data\passphrase.txt and the game profile
 internal/telemetry/          gRPC client: sessions, retries, stale, actions
+internal/telemetry/telemetrytest/  a fake game, for tests and tools/scsim
 internal/catalog/            frame → values and signals; action allowlist
 internal/outbox/             what waits to be written to Commander
 internal/frametest/          made-up frames for tests, a new one per call
