@@ -668,9 +668,10 @@ internal/e2e/                the plugin against the real Commander
 tools/                       symbols, scsim (a fake game)
 tools/plughost/              a module of its own, GPL: Commander's plugin
                              manager for internal/e2e, never shipped
-tools/sdk/                   a module of its own: genproto, later sdkwatch
+tools/sdk/                   a module of its own: genproto, sdkwatch
 build.ps1                    builds dist/star-citizen/
 .github/workflows/           ci.yml (vet, test, race, build), sdk-watch.yml
+.github/scripts/             the two halves of the SDK watch
 ```
 
 ### SDK watch
@@ -705,10 +706,29 @@ is.
   open or closed, the daily run leaves it alone, so work on it is never
   overwritten. A pull request from a fork does not count. To start again:
   delete the branch and run the watch by hand.
+- `tools/sdk/sdkwatch` compares the compiled schemas, not their text. It ends
+  with 0 when no person is needed, 3 when one is, and 1 when it could not
+  compare. A field that is gone calls a person only if it is in `used.txt`,
+  the list of fields the plugin uses. A test keeps that list equal to what the
+  program's code reads and sends. Everything else that is gone is in the
+  summary, and a step fails if the code needed it.
+- A `sc-*` tag that is newer but has another form, such as a preview, gives one
+  issue. The issue names the commit, never the tag, since a tag's name can
+  hold any text. Closing the issue is enough: it is not opened again.
+- An issue is not opened while the watch has an open one with the same title.
+  Issues and pull requests by others don't count, or anyone could silence the
+  watch.
+- Run by hand with `simulate`, the watch takes the present release, replaces a
+  used field with a made-up one, and does the rest for real on the branch
+  `sdk/simulated`, with "[Test]" in the titles. To repeat the test, delete that
+  branch.
 - Two jobs: one with read rights only downloads, generates and tests; one
   with the workflow's `GITHUB_TOKEN` (contents, pull requests and issues
   write) runs none of that code. Text from outside never reaches a shell
-  line.
+  line. The second job takes only the files it knows by name, and refuses a
+  summary with characters that could be a link, a mention or the end of a code
+  block. The first job uses no cache for Go, so what it runs cannot reach
+  later runs through it.
 - GitHub stops scheduled workflows in a public repo after 60 days without
   activity. The README says how to switch it on again, and
   following CIG's releases on GitHub is a backup. The checks on a pull request

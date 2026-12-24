@@ -105,6 +105,24 @@ Any game patch can change the game's telemetry service. Parts of the plugin,
 or all of it, may then stop working until it's updated. An action works only if
 your game version offers it and **Game Telemetry Actions** is on.
 
+## New versions of CIG's SDK
+
+For maintainers: once a day, the workflow **SDK watch** looks for a new release
+of CIG's SDK. It opens a pull request with the new telemetry files, and an
+issue when a person is needed. It never merges anything.
+
+GitHub stops the daily run after 60 days without activity in this repo. To
+start it again, open **Actions > SDK watch** and click **Enable workflow**, or
+run:
+
+```powershell
+gh workflow enable sdk-watch.yml
+```
+
+As a backup, follow the releases yourself: on
+[CIG's repo](https://github.com/cig-oss/starcitizen-sdk), choose
+**Watch > Custom > Releases**.
+
 ## Help, privacy and security
 
 For help and privacy questions, open an issue under [Issues](../../issues).
