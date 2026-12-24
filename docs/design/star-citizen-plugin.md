@@ -1,0 +1,570 @@
+# SC Link for Star Citizen (unofficial): design
+
+Status: approved on 2026-12-24, being built. Checked against Commander
+0.3.0-beta.2 and CIG's SDK `sc-5.0.4`.
+
+## Intent
+
+Commander gets the live state of Star Citizen and can send game actions,
+without Star Citizen being built into Commander. The plugin is a separate
+program that Commander starts (Commander's `docs/PLUGINS.md`, protocol 1).
+
+The plugin offers a **fixed catalogue**, the same for every device: actions,
+values, and states (signals). It knows nothing about devices or layouts.
+Users place what they want on any device Commander supports. The plugin also
+ships **default templates** for known devices, which users start from and
+change.
+
+It works with what Commander has today: "Plugin action" steps on KB7 and
+DisplayPad buttons, values on DisplayPad buttons, and status lights that
+follow a signal (the KB7's N, O and B show the real gear, shields and quantum
+state instead of guessing from key presses).
+
+A later step in Commander is a set of buttons per situation (on foot, pilot,
+mining, …), switched by plugin signals. It is not part of this design, but
+the plugin sends the situation signals it needs from the start.
+
+## Sources
+
+- The game's telemetry service: gRPC on `127.0.0.1:2942`,
+  `sc.game.telemetry.v1.GameTelemetryService`, RPCs `TelemetryStream`
+  (about 20 frames a second), `ListTriggerableActions`,
+  `TriggerGameAction`. Every call sends `authorization: Bearer <passphrase>`.
+- CIG's SDK, `github.com/cig-oss/starcitizen-sdk`, tag for game 5.0
+  (checked: `sc-5.0.4`, SDK_VERSION says game Alpha 5.0.0): the `.proto`
+  files (`crates/sc-telemetry-proto/proto/sc/game/telemetry/v1/api.proto`,
+  `types.proto`) and `docs/telemetry-service.md`. CIG's web page "Telemetry
+  API" says the same; the API may change in any patch.
+- Prior art, read for ideas only:
+  - CIG's StarDeck (`github.com/cig-oss/sc-stardeck-plugin`, Stream Deck,
+    Rust): reads the passphrase from the game's profile; switches pages by
+    situation with a delay; a page the player opened stays until the
+    situation changes.
+  - Sokren's sc-telemetry-deck (MPL-2.0, TypeScript).
+
+## Goals
+
+1. A Go program, `sc-plugin.exe`, that speaks Commander's plugin protocol 1
+   and connects to the game's telemetry service.
+2. Finds the passphrase by itself (see Passphrase); keeps working when the
+   game starts later, stops, restarts, or the player makes a new passphrase.
+3. Offers the catalogue below: values, signals and actions, with names
+   users see in Commander's editor.
+4. Sends a value or signal only when it changes: signals at once, values
+   collected and at most every 500 ms (see "Messages to Commander").
+5. Ships templates: a DisplayPad layout and KB7 status lights for the
+   Star Citizen game profile.
+6. A build that produces a ready folder `plugins/star-citizen/` to copy
+   into Commander's configuration folder.
+7. **SDK watch**: when CIG publishes a new SDK
+   release with changed `.proto` files, something starts by itself, so that
+   an update is rebuilt, tested and adapted quickly. See "SDK watch".
+
+## Non-goals (for now)
+
+- Situations switching button sets in Commander (project 2).
+- Showing plugin values on the KB7 (Commander refuses them by design).
+- Plugin actions from the G703: its buttons live in the mouse's own memory
+  and send keys; Commander cannot run a plugin step from them. The G703
+  template only suggests key binds.
+- Looking up the player's keybinds to press keys for actions that the
+  telemetry does not offer. Commander's
+  normal key steps cover those.
+- Holding an action (`hold_ms`): Commander's `action` message has no press
+  and release. Possible later with an id such as `ping_hold`.
+- Editing the game's `user.cfg` to switch telemetry on. The README tells
+  the player how to switch it on in the game's options.
+- Scan results, cargo or anything about other players or ships: the
+  telemetry has none, and CIG's licence forbids it.
+- Force feedback (the game does not fill it yet).
+- Remote access, a network port of its own, a window of its own.
+
+## Anti-goals (a failure even if it works)
+
+- **No game action without a deliberate press.** A change in telemetry
+  never triggers a game action, directly or indirectly. Actions are sent
+  only in answer to Commander's `action` message (a button the player
+  pressed). This is CIG's licence, section 4.
+- No CIG art, icons or logos in the repo or the build. Our own symbols, in
+  colour where we like.
+- No data leaves the PC. No telemetry is written to disk except short log
+  lines (no passphrase, no player name, no location in the log).
+- Never `v_self_destruct`, `v_eject`, `v_emergency_exit` or any action not
+  on the plugin's own allowlist. (Commander's key step with "hold to
+  confirm" is the right place for ejecting.)
+- An action is never repeated by the plugin, never kept for later, and never
+  held down for the player.
+- No reading of game memory and no writing of game files. The only game
+  file read is the player profile for the passphrase.
+
+## Constraints
+
+- **CIG's Star Citizen Developer Terms and Licence** (the SDK's `LICENSE`)
+  cover the `.proto` files and what is generated from them: free,
+  non-commercial, Star Citizen only, own name and branding, marked as
+  unofficial and independent, CIG's licence and notices included with every
+  copy, no conflicting restrictions on CIG's materials. Before installation,
+  explain what the tool does, its limits and how it uses data, with a
+  support and privacy contact (the README does this). The plugin's own
+  code stays its author's. The program as a whole contains CIG's material, so it
+  may only be given away free, for Star Citizen, without ads or donor
+  perks. Files that come from CIG's (`proto/`, `internal/pb/`) never go into
+  `commander-plugins` or Commander. The CIG web page calls the Viewer "open source"; the SDK's
+  LICENSE file says source-available. The LICENSE file is taken as binding.
+- **Commander's plugin protocol 1** (`docs/PLUGINS.md`): one JSON object
+  per line; ids 1 to 64 of `a-z A-Z 0-9 - _`; names cut at 64; value text
+  cut at 64; a line at most 64 KiB; pictures must lie inside the plugin's
+  folder; at most 100 `log` messages per 10 s, each cut at 200 characters
+  (standard error has the same limits); standard input closed means end
+  within 2 s, else Commander kills it; a crash is restarted after 5 s, at most 3 times in 5
+  minutes. The plugin's id is its folder name: `star-citizen`, so signals
+  are `star-citizen.<signal>` in lighting. Any change to a file outside
+  `data\` makes Commander ask for consent again, so also every update.
+- **Commander redraws for every change it receives.** Up to 0.3.0-beta.2 its
+  DisplayPad loop draws all twelve keys again for each changed value, also
+  one that no button shows, before it reads the next key press. Measured:
+  with a change every 50 ms, presses are missed for seconds; every 500 ms,
+  the delay is a few milliseconds. The plugin therefore paces its values.
+- **Toolchain:** Go 1.27.4 (installed under the user's `sdk` folder, not
+  on PATH), the same as Commander. No Rust, no Python, no `protoc`
+  installed.
+- **Windows** only for now, like Commander's devices.
+- The game's actions are rate limited (the same action again within 200 ms
+  is refused) and filtered (cutscene, menu). Only actions the running game
+  lists in `ListTriggerableActions` work, and only while the player switched
+  on **Game Telemetry Actions**.
+
+## Approaches
+
+- **A. Go, own client from CIG's `.proto` files** (chosen):
+  the same language and tools as Commander, one language to maintain; the
+  client is small (one stream, two calls); tests use a fake gRPC server in
+  Go on the same protos; a new game patch means copying the new protos and
+  generating again.
+- B. Rust with CIG's crates (official client, mock server, field
+  catalogue): least connection code, but a second language and a toolchain
+  that is not installed. Not chosen.
+- Rejected: building on Sokren's TypeScript (needs a Node runtime, code we
+  do not control); Python (users would need Python installed).
+
+For the Commander side, situations later follow approach A of that
+discussion: situations are plugin signals, and Commander, not the plugin,
+decides which buttons show. The plugin never names a page or a layout.
+
+## Design
+
+### On disk
+
+```
+<Commander configuration folder>/plugins/star-citizen/
+  plugin.toml          name = "SC Link for Star Citizen (unofficial)",
+                       program = "sc-plugin.exe"
+  sc-plugin.exe
+  data/passphrase.txt  optional, written by the player (see Passphrase)
+  pictures/            our own coloured symbols, for templates
+                       (from assets/pictures/ in the repo)
+  templates/           see Templates
+  LICENSE.txt  LICENSE-CIG.txt  NOTICE-CIG.txt  THIRD-PARTY-NOTICES.txt
+  README.txt           what it does, data use, how to switch telemetry on
+```
+
+**Name:** users see **SC Link for Star Citizen (unofficial)**. CIG's licence
+asks for an own name with compatibility in plain text, and Commander's
+consent question shows this name. The plugin's
+id, the repo and the module path keep their descriptive names.
+
+The templates follow the folder layout that Commander uses when they are
+built (`devices/`, `media/`, `profiles/`).
+
+### Passphrase
+
+The plugin makes a list of candidates and tries them in this order:
+
+1. `data\passphrase.txt` in the plugin's folder, if present and not empty
+   (trimmed; 1 to 128 printable ASCII characters). It is only needed when
+   the plugin cannot find the passphrase by itself. It lives in `data\`
+   because Commander fingerprints every other file of the plugin; the plugin
+   itself writes nothing outside `data\` either.
+2. The game's player profile, as StarDeck does: the attribute
+   `GameTelemetryPassphrase` in `USER\Client\*\Profiles\*\attributes.xml`
+   (folder names in any letter case, at most 1 MiB read) under the channel
+   folder (`LIVE`, `PTU`, `EPTU`). The channel folder is found from the
+   running `StarCitizen.exe` (its folder's parent; the most recently started
+   one), else the default install folders
+   `C:\Program Files\Roberts Space Industries\StarCitizen\<channel>`. The
+   most recently changed file comes first. The game's process is opened with
+   `PROCESS_QUERY_LIMITED_INFORMATION` only, never with more: there is an
+   anti-cheat beside it.
+
+A candidate that the game refuses is skipped for this round, and the next
+one is tried at least 1 s later; so an old `passphrase.txt` never blocks the
+right one in the profile. When all are refused: `Wrong passphrase`, wait
+10 s, read everything again.
+
+Nothing found while the game does not run is simply `Offline`. Nothing
+found while the game does run is `No passphrase`, with one log line that
+says to switch on Game Telemetry in the game's options, or, when the game's
+folder could not be read, to put the passphrase in `data\passphrase.txt`.
+
+The passphrase is never logged, never sent anywhere but `127.0.0.1:2942`.
+Errors from the game are logged by their code only, never by their text,
+since that text comes from outside.
+
+### Connection
+
+- Connect to `127.0.0.1:2942` only. Each attempt uses a new connection:
+  a kept one has a hidden delay of its own of up to two minutes. While the
+  game does not answer, try again every 5 s (no log line per try; one line
+  when it goes away and one when it comes back).
+- One session: (1) `ListTriggerableActions` with a 5 s limit, which also
+  proves the passphrase; (2) when it succeeds, the plugin is **connected**;
+  (3) open `TelemetryStream` and read until it ends. Opening the stream
+  proves nothing: the game holds back its answer until the first frame, and
+  in the main menu there may be no frame.
+- `UNAUTHENTICATED`: see Passphrase. `RESOURCE_EXHAUSTED`: wait 2 s.
+  `UNAVAILABLE` from a server that is there (no passphrase in the game yet):
+  `No passphrase`, wait 5 s. Every other end, also a clean one: wait 5 s.
+  No end of a session is ever followed by an immediate new try.
+- **Stale:** a still picture is normal in the main menu, while loading and
+  with the pause menu open. Only when the last frame was in the game with no
+  menu open, and no frame with a new `header.sequence` came for 5 s, are the
+  signals switched off and `status` set to `No data`. The stream stays open;
+  the next new frame restores everything. A frame with the same sequence as
+  the one before is the same frame sent again and is skipped.
+- Messages from the game are limited to 1 MiB. A frame that the plugin cannot
+  handle is skipped and logged once; it never ends the program.
+
+### The catalogue
+
+Ids are the plugin's; names are what users see. "From" is the telemetry
+field (`types.proto`). A value's `text` is short (it is cut at 64, and a
+key is small); numbers are rounded so that they do not change on every
+frame. Entries in the same style may be added later; removing or renaming
+an id later breaks users' layouts, so ids are chosen with care.
+
+**Situation signals.** At most one is on, and only while the player is in
+the game (`game.state` is in game and there is an `actor`); none while in
+the main menu, loading, without a connection, or stale. The pause menu keeps
+the situation. Chosen in this order:
+
+| Id | Name | When |
+|---|---|---|
+| `mining` | Mining | seated, `operator_mode` MINING |
+| `salvage` | Salvage | seated, `operator_mode` SALVAGE |
+| `scanning` | Scanning | seated, `operator_mode` SCANNING |
+| `gunner` | Gunner seat | seated, `crew_role` GUNNER |
+| `pilot` | Pilot seat | seated, `crew_role` PILOT |
+| `crew` | Crew seat | seated, `crew_role` CREW |
+| `on_foot` | On foot or EVA | `locomotion` ON_FOOT or EVA |
+
+A seat without a known role (a passenger seat) has no situation.
+
+A situation must hold for 500 ms before its signal switches, so that
+quickly cycling a mode does not flicker (StarDeck has the same idea).
+
+**State signals** (for lighting, and later for buttons):
+
+| Id | Name | On when |
+|---|---|---|
+| `in_game` | In the game | in game with an `actor` |
+| `gear` | Landing gear down | `vehicle…flight.state.gear` DEPLOYED or DEPLOYING |
+| `shields` | Shields on | `vehicle…power.shield_generators` |
+| `quantum` | Quantum drive busy | `quantum_travel.state` ALIGNING or TRAVELING |
+| `quantum_ready` | Quantum drive ready | `quantum_travel.state` IDLE |
+| `lights` | Ship lights on | `vehicle.state.lights_enabled` |
+| `power` | Ship power on | `power.powerplants` |
+| `engines` | Engines on | `power.engines` |
+| `weapons_power` | Weapons powered | `power.weapons` |
+| `landed` | Landed | `flight.state.is_landed` |
+| `vtol` | VTOL on | `flight.state.vtol` DEPLOYED or DEPLOYING |
+| `decoupled` | Decoupled | `settings.ifcs_coupled.active` false while enabled |
+| `cruise` | Cruise control | `settings.ifcs_cruise_mode.active` |
+| `scm` | SCM mode | `master_mode.mode` SCM |
+| `nav` | NAV mode | `master_mode.mode` NAVIGATION |
+| `doors_locked` | Doors locked | `doors.lock_state` LOCKED |
+| `missile_warning` | Missile warning | annunciator `misl` minor or major |
+| `warning` | Major warning | any annunciator major |
+| `caution` | Caution | any annunciator minor (normal on a healthy parked ship) |
+| `armistice` | Armistice zone | `location.armistice_zone` |
+| `crimestat` | CrimeStat | `crime_stat` above 0 |
+| `downed` | Downed | event ACTOR_DOWNED or health at 0 while not dead, until dead, spawn, respawn or health rises from 0 |
+| `dead` | Dead | event ACTOR_DEAD, until spawn, respawn or health rises from 0 |
+| `low_oxygen` | Oxygen low | `vitals.oxygen` below 30 % of max |
+| `low_fuel` | Fuel low | `hydrogen_fuel` below 0.2, once this ship has sent any |
+
+A state signal whose sub-frame is missing (no vehicle while on foot) is off,
+and its values are empty. Ship rows also go off when the actor is not seated
+or the game is not in play. `downed` and `dead` are forgotten when the
+connection is lost or the player goes back to the main menu; the events are
+not always sent, so health counts too.
+
+Older game versions are reported to send frames with only some sections.
+CIG's documentation says a section is present while it applies, and the
+plugin follows that. If lights or ship values flicker in the first in-game
+test, a short hold is added.
+
+**Values** (for DisplayPad buttons; `{value}` in the button's text):
+
+| Id | Name | Text |
+|---|---|---|
+| `status` | Connection | `Offline`, `Connected` (no frame yet), `Menu` (main menu), `Loading`, `In game` (also with the pause menu open), `No data` (stale), `No passphrase`, `Wrong passphrase` |
+| `situation` | Situation | the name of the situation signal that is on, else empty |
+| `ship` | Ship | `vehicle.state.name`; an internal name such as `MISC_Prospector_877602860529` becomes `Prospector` |
+| `shields` | Shields | `level` in % |
+| `hull` | Hull | `health` in % |
+| `fuel` | Fuel | `hydrogen_fuel` in %; empty until this ship has sent more than 0, since 0 also means "not sent" |
+| `quantum_fuel` | Quantum fuel | in %; empty when not sent |
+| `quantum_eta` | Quantum ETA | `eta_seconds` as `m:ss` while travelling |
+| `speed` | Speed | m/s, whole numbers |
+| `altitude` | Altitude | `radar_altitude` in m or km; empty from 1,000,000 m, the game's "does not apply" |
+| `health` | Health | `current` as a % of 100: an injury lowers the maximum too, which "% of max" would hide |
+| `oxygen` | Oxygen | % of max |
+| `hunger` | Food | % |
+| `thirst` | Drink | % |
+| `body_temp` | Body temperature | °C, whole numbers |
+| `location` | Location | last `hierarchy` entry's display name |
+| `objective` | Mission objective | `current_objective.text`, kept per revision |
+| `credits` | aUEC | balance with thousands separators; empty at 0, which means "not known" |
+| `crimestat` | CrimeStat | the number |
+
+A value colour (`#rrggbb`) is sent where it helps: shields, hull, fuel,
+oxygen and health in green, orange below 50 %, red below 25 %, taken from
+the rounded number that is shown. Buttons without a colour keep their own.
+A number that is not finite, or a gauge without a maximum, gives an empty
+text.
+
+An empty text is sent as `""` and really empties the value: a button with
+`Shields {value}` then reads only `Shields`. Commander draws `-` only while a
+value was never sent, so the plugin sends every value once when it starts,
+empty ones too.
+
+**Actions** (for "Plugin action" steps). A fixed allowlist in the plugin:
+id, name, game action name. `hello` offers them all; when one runs, the
+plugin checks that the game lists it (`ListTriggerableActions`; asked again,
+at most every 10 s, when it is missing) and, if not, logs once "<name> is not
+available in this game version or with Game Telemetry Actions off." List:
+
+| Id | Name | Game action |
+|---|---|---|
+| `gear` | Landing gear | `v_toggle_landing_system` |
+| `lights` | Ship lights | `v_lights` |
+| `flight_ready` | Flight ready | `v_flightready` |
+| `vtol` | VTOL | `v_vtol_toggle` |
+| `power` | Power | `v_power_toggle` |
+| `shields_power` | Shields power | `v_power_toggle_shields` |
+| `weapons_power` | Weapons power | `v_power_toggle_weapons` |
+| `engines_power` | Engines power | `v_power_toggle_thrusters` |
+| `decoupled` | Decoupled | `v_ifcs_vector_decoupling_toggle` |
+| `cruise` | Cruise control | `v_ifcs_throttle_swap_mode` |
+| `master_mode` | Master mode | `v_master_mode_cycle` |
+| `quantum_drive` | Quantum drive | `v_toggle_qdrive_engagement` |
+| `quantum_mode` | Quantum mode | `v_set_quantum_mode` |
+| `flight_mode` | Flight mode | `v_set_flight_mode` |
+| `guns_mode` | Guns mode | `v_set_guns_mode` |
+| `mining_mode` | Mining mode | `v_set_mining_mode` |
+| `salvage_mode` | Salvage mode | `v_set_salvage_mode` |
+| `scan_mode` | Scan mode | `v_set_scan_mode` |
+| `scan` | Scan | `v_scanning_trigger_scan` |
+| `ping` | Ping | `v_invoke_ping` |
+| `mining_module_1` | Mining module 1 | `v_mining_use_consumable1` |
+| `mining_module_2` | Mining module 2 | `v_mining_use_consumable2` |
+| `mining_module_3` | Mining module 3 | `v_mining_use_consumable3` |
+| `mining_module_permanent` | Permanent mining module | `v_mining_use_permanent_modifier` |
+| `mining_laser_type` | Mining laser type | `v_toggle_mining_laser_type` |
+| `jettison` | Jettison volatile cargo | `v_jettison_volatile_cargo` |
+| `salvage_fracture` | Salvage tool: fracture | `v_salvage_focus_fracture` |
+| `salvage_disintegrate` | Salvage tool: disintegrate | `v_salvage_focus_disintegrate` |
+| `salvage_heads_all` | Salvage: all heads | `v_salvage_focus_all_heads` |
+| `salvage_head_left` | Salvage: left head | `v_salvage_focus_left` |
+| `salvage_head_right` | Salvage: right head | `v_salvage_focus_right` |
+| `salvage_modifier` | Salvage: next modifier | `v_salvage_cycle_modifiers_focused` |
+| `salvage_gimbal` | Salvage: gimbal mode | `v_salvage_toggle_gimbal_mode` |
+| `night_vision` | Night vision | `v_light_amplification_toggle` |
+| `atc_landing` | ATC: landing | `v_atc_request` |
+| `atc_cargo` | ATC: cargo | `v_atc_loading_area_request` |
+
+All 36 names are in the action list of CIG's own StarDeck; the running game
+has the last word. The first in-game test logs the game's full list (names
+only, once per program run) and the table is corrected from it. Doors, door
+locks and port locks are left out: Sokren's tests report that the game
+answers FAILED for them while the normal keys work. They are added when the
+in-game test shows otherwise.
+
+Actions go to the game one at a time, in the order they were pressed, with a
+1 s limit each. A press that waited longer than 500 ms, or that comes while
+eight others wait, is dropped with a log line: a late toggle is worse than
+none. The answer's status (`RATE_LIMITED`, `FILTERED`, …) is logged once per
+status and action, not per press. When the game refuses because Game
+Telemetry Actions is off, the log says to switch it on.
+
+### Messages to Commander
+
+On start: read Commander's `hello`, answer with the plugin's `hello` (all
+values, actions, signals). Then `status` is `Offline` until connected. Each
+frame is turned into the catalogue's state; only what changed is sent.
+
+- **Signals, `status` and the clearing after a lost connection go at once.**
+  They drive the lights and are rare.
+- **Values are collected** (the last one wins) and written together, at most
+  every 500 ms; the first change after a quiet half second goes at once.
+- Every frame is handled; what waits is the outcome, not the frame, so a slow
+  Commander never gets a queue of old states and no event is lost.
+- When the input ends, or writing fails, the program stops within half a
+  second, whatever it was doing.
+
+Commander's `pressed`/`released` are ignored (no value has a press action);
+`action` runs the game action.
+
+`log` lines (in English, like Commander's log): the plugin's version,
+connected, disconnected, where the passphrase came from (never the
+passphrase), refused, action not available, and the game's action list once
+per program run. At most a few per minute in normal play.
+
+Targets: signal line written within 2 ms of the frame's arrival and action
+sent within 2 ms of its line (99 of 100); values within 500 ms; a situation
+500 to 600 ms after the change.
+
+### Templates
+
+In `templates/`, with a short README of how to use them today (copy by
+hand), until Commander offers "Load template" (project 2):
+
+- `displaypad-star-citizen.toml`: `[[button]]` tables to add to a file in
+  Commander's `devices/displaypad/profiles/`: buttons that show values
+  (shields, hull, fuel, quantum fuel, status, situation), each with its name
+  in the text (`Shields {value}`), and buttons with plugin action steps
+  (gear, lights, flight ready, quantum mode, mining mode, salvage mode) with
+  our own coloured pictures.
+- `kb7-star-citizen-lighting.toml`: KB7 `[[light.layer]]` status lights for
+  N (`star-citizen.gear`), O (`star-citizen.shields`) and B
+  (`star-citizen.quantum`), to replace the lights that guess from key
+  presses, plus one for `star-citizen.warning`. A button whose `state`
+  names a replaced light must change in the same edit, or Commander refuses
+  the whole configuration; the README shows how.
+- `g703-star-citizen.md`: suggested key binds for the mouse's extra buttons
+  (key steps, not plugin actions; see Non-goals).
+
+A button's `picture` is looked up in Commander's configuration folder, and
+one missing picture stops the whole DisplayPad configuration. So the
+templates use `media/pictures/sc_<id>.png`, and the user copies the pictures
+there first; removing the plugin then never takes the buttons away.
+
+Coloured symbols are drawn by a small Go tool (`tools/symbols/`) into
+`assets/pictures/`. Commander tints a button's `symbol`, so coloured ones are
+used as its `picture`.
+
+### Licence, publishing and contact
+
+- The plugin is **public**. Its own code is under the **MIT
+  licence** (`LICENSE`), so it puts no restriction on CIG's materials. CIG's
+  `.proto` files and the Go generated from them stay under CIG's licence
+  (`third_party/cig/LICENSE` and `NOTICE`, also copied into the built
+  folder); the README says which files are which, and that the built program
+  as a whole is free, non-commercial and only for Star Citizen. The built
+  folder also holds the licences of the Go libraries in the program.
+- One small test program, `tools/plughost`, uses Commander's code and is
+  under Commander's GPL, in its own folder with its own licence.
+  It is never part of the built plugin.
+- The README and `README.txt` in the built folder say, before
+  installation: what the plugin does and does not do, its limits (the API
+  can change with any patch), what data it reads and that none leaves the
+  PC, that it is unofficial and neither endorsed nor supported by CIG, and
+  where to go for support and privacy questions.
+- **Contact:** GitHub Issues of `commander-plugin-star-citizen` for support
+  and privacy questions. Security problems go
+  through GitHub's private vulnerability reporting (`SECURITY.md`).
+- Releases (a zip of `dist/star-citizen/` on GitHub Releases) are left for
+  later; the first versions are built and copied by hand.
+
+### Repos
+
+- **`Bananenbaas/commander-plugins`**, MIT: the overview of plugins
+  (`README.md`, and `plugins.json` for programs) and the shared code. Its Go
+  package `protocol` speaks Commander's plugin protocol 1 and is used by
+  every plugin written in Go. It is written from `docs/PLUGINS.md`, not
+  copied from Commander, because Commander is GPL and a plugin importing
+  Commander's code would become GPL.
+- **`Bananenbaas/commander-plugin-star-citizen`**: this plugin, with its own
+  licence, releases and issues.
+
+No git submodules: the overview links to the plugin repos. Installing means
+copying `dist/star-citizen/` into the `plugins/` folder of Commander's
+configuration folder.
+
+Layout of `commander-plugin-star-citizen`:
+
+```
+go.mod                       module github.com/Bananenbaas/commander-plugin-star-citizen
+cmd/sc-plugin/               main: wires the parts together
+internal/passphrase/         data\passphrase.txt and the game profile
+internal/telemetry/          gRPC client: sessions, retries, stale, actions
+internal/catalog/            frame → values and signals; action allowlist
+internal/outbox/             what waits to be written to Commander
+internal/frametest/          frames for tests
+internal/pb/                 Go generated from CIG's .proto files
+proto/                       CIG's .proto files, unchanged, and SDK_TAG
+third_party/cig/             CIG's LICENSE and NOTICE
+LICENSE  SECURITY.md         MIT, the plugin's own code
+templates/  assets/pictures/
+tools/                       genproto, sdkwatch, symbols, scsim (a fake game), plughost
+build.ps1                    builds dist/star-citizen/
+.github/workflows/           ci.yml (vet, test, race, build), sdk-watch.yml
+```
+
+### SDK watch
+
+A GitHub Actions workflow in this repo, rather than a local scheduled task:
+it needs no PC to be on, and its results land where the code is.
+
+- Runs once a day (cron) and by hand (`workflow_dispatch`), one run at a
+  time.
+- Reads the newest tag of `cig-oss/starcitizen-sdk` that looks like
+  `sc-5.0.4`, and compares the whole proto folder, `LICENSE` and `NOTICE`
+  with the copies here. A new file counts: CIG announces a breaking change
+  as a new package version beside the old one. The tag the repo is on is kept
+  in `proto/SDK_TAG`.
+- Nothing changed: a small pull request that only updates `proto/SDK_TAG`.
+- Changed: on a branch `sdk/<tag>` it copies the new files, generates the Go
+  code again, runs vet, the tests and the build, and opens a **pull request**
+  with the tag, the game version, a summary of what changed (messages,
+  fields, enum values) and the results. When a step fails, a field that the
+  catalogue uses is gone, a file was added or removed, or the licence
+  changed, it also opens an **issue**. When the pull request cannot be made,
+  the issue says so, so a change is never missed.
+- Never merges by itself, never publishes a build. Adapting the code to a
+  change is done by hand on that pull request.
+- When the branch for a tag exists in this repo, or a pull request from it,
+  open or closed, the daily run leaves it alone, so work on it is never
+  overwritten. A pull request from a fork does not count. To start again:
+  delete the branch and run the watch by hand.
+- Two jobs: one with read rights only downloads, generates and tests; one
+  with the workflow's `GITHUB_TOKEN` (contents, pull requests and issues
+  write) runs none of that code. Text from outside never reaches a shell
+  line.
+- GitHub stops scheduled workflows in a public repo after 60 days without
+  activity. The README says how to switch it on again, and
+  following CIG's releases on GitHub is a backup. The checks on a pull request
+  made by the watch start after a click on "Approve workflows to run".
+
+### Testing
+
+- Unit tests for `catalog`: frames in, values and signals out, including
+  the situation order and the 500 ms hold, missing sub-frames, and the
+  stale rule.
+- `passphrase`: profile XML samples (found, missing, blank, invalid), file
+  first, several profiles.
+- A fake telemetry server in Go (same protos) for `telemetry`: wrong
+  passphrase, new passphrase, server gone, silent menu, frozen sequence,
+  every way a session can end, action answers. With virtual time, so hours
+  of retries are tested in a second.
+- Odd frames: every part missing in turn, numbers that are not finite, huge
+  texts, unknown enum values, and random bytes (fuzzing).
+- A protocol test that runs the program with a scripted Commander side, a
+  long run in virtual time (a soak test), and replays of made-up sessions.
+- A run against Commander's real plugin manager and layout loader, built from
+  a temporary copy of Commander's source. Commander itself is not touched.
+- `tools/scsim`, a fake game on the real port, so that buttons and lights can
+  be seen working without the game.
+- In the game, by hand: the situations (including a multi-crew mining
+  or salvage ship such as the MOLE or Reclaimer, to see whether a crew or
+  turret seat reports MINING or SALVAGE), N/O/B lighting, the action list.
