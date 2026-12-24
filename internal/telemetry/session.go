@@ -16,7 +16,10 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 )
 
-const maxMessageBytes = 1 << 20
+const (
+	maxMessageBytes = 1 << 20
+	maxHeaderBytes  = 16 << 10
+)
 
 var errDialedBefore = errors.New("a session has one connection")
 
@@ -66,6 +69,7 @@ func connect(dial func(context.Context) (net.Conn, error), secret passphrase.Sec
 		grpc.WithPerRPCCredentials(bearer{secret}),
 		grpc.WithContextDialer(dialOnce(dial)),
 		grpc.WithDisableRetry(),
+		grpc.WithMaxHeaderListSize(maxHeaderBytes),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(maxMessageBytes)),
 	)
 }
@@ -80,9 +84,18 @@ func dialOnce(dial func(context.Context) (net.Conn, error)) func(context.Context
 	}
 }
 
+type sentKey struct{}
+
+func sendOnce(ctx context.Context) context.Context {
+	return context.WithValue(ctx, sentKey{}, new(atomic.Bool))
+}
+
 type bearer struct{ secret passphrase.Secret }
 
-func (b bearer) GetRequestMetadata(context.Context, ...string) (map[string]string, error) {
+func (b bearer) GetRequestMetadata(ctx context.Context, _ ...string) (map[string]string, error) {
+	if sent, once := ctx.Value(sentKey{}).(*atomic.Bool); once && sent.Swap(true) {
+		return nil, errSentBefore
+	}
 	return map[string]string{"authorization": "Bearer " + b.secret.Reveal()}, nil
 }
 

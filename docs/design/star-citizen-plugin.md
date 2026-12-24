@@ -252,6 +252,16 @@ since that text comes from outside.
   when the connection breaks, and send it late. When an action finds that the
   connection takes no more calls, although the stream may still be open, the
   session ends; the action is not sent again.
+- gRPC sends a call again by itself when the game refuses its stream
+  (`REFUSED_STREAM`). The plugin stops that for actions, so one press is never
+  sent twice.
+- The plugin does not check which program owns port 2942 before it sends the
+  passphrase: a program that can listen there can usually read the passphrase
+  from the game's profile or `passphrase.txt` as well. The check would not tell
+  the game from another program named `StarCitizen.exe`, would stop the
+  simulator, and would lock every player out on the day the game listens from a
+  helper process, to protect a passphrase that only opens the game's own port on
+  the same PC.
 - Closing a connection can take up to 5 s when the other side reads nothing.
   The end is reported before that, and the program does not wait for it when
   it stops.
@@ -279,8 +289,9 @@ since that text comes from outside.
   and a frame without a `header` counts as new. The stream stays open;
   the next new frame restores everything. A frame with the same sequence as
   the one before is the same frame sent again and is skipped.
-- Messages from the game are limited to 1 MiB. A frame that the plugin cannot
-  handle is skipped and logged once; it never ends the program.
+- Messages from the game are limited to 1 MiB, and the headers of an answer to
+  16 KiB. A frame that the plugin cannot handle is skipped and logged once; it
+  never ends the program.
 
 ### The catalog
 

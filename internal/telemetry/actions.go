@@ -25,7 +25,10 @@ var (
 	ErrNotListed    = errors.New("the game does not offer this action")
 )
 
-var errConnectionLost = status.Error(codes.Unavailable, "the connection takes no more calls")
+var (
+	errConnectionLost = status.Error(codes.Unavailable, "the connection takes no more calls")
+	errSentBefore     = status.Error(codes.Unavailable, "an action is sent once")
+)
 
 var actionName = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
 
@@ -75,7 +78,7 @@ func (s *liveSession) trigger(ctx context.Context, gameAction string) (pb.Trigge
 	if err := s.checkListed(ctx, gameAction); err != nil {
 		return pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_UNSPECIFIED, err
 	}
-	answer, err := s.game.TriggerGameAction(ctx, &pb.TriggerGameActionRequest{ActionName: gameAction})
+	answer, err := s.game.TriggerGameAction(sendOnce(ctx), &pb.TriggerGameActionRequest{ActionName: gameAction})
 	return answer.GetStatus(), err
 }
 
