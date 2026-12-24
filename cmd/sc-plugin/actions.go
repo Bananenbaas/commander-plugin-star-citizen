@@ -120,26 +120,32 @@ func lineUnknown(actionID string) string {
 	return fmt.Sprintf("%s %q", lineUnknownAction, actionID)
 }
 
-func lineNeedsConfirm(name string) string {
-	return name + ": not sent, because this version of Commander can't ask you to confirm it"
+func lineAction(name, whatHappened string) string {
+	return `action "` + name + `": ` + whatHappened
 }
 
-func lineDropped(name string) string { return name + ": dropped, the press came too late" }
+func lineNeedsConfirm(name string) string {
+	return lineAction(name, "not sent, it needs a Commander and a plugin version that can ask you to confirm it")
+}
+
+func lineDropped(name string) string {
+	return lineAction(name, "dropped, the press came too late")
+}
 
 func lineAnswer(name string, answer pb.TriggerGameActionStatus, err error) string {
 	switch {
 	case errors.Is(err, telemetry.ErrNotConnected):
-		return name + ": no answer, the game is not connected"
+		return lineAction(name, "no answer, the game is not connected")
 	case errors.Is(err, telemetry.ErrNotListed):
-		return name + " is not available in this game version or with Game Telemetry Actions off"
+		return lineAction(name, "not available in this game version or with Game Telemetry Actions off")
 	case status.Code(err) == codes.PermissionDenied:
 		return lineActionsOff
 	case err != nil:
-		return name + ": " + status.Code(err).String()
+		return lineAction(name, "error "+status.Code(err).String())
 	case answer == pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_OK:
 		return noLine
 	}
-	return name + ": " + strings.TrimPrefix(answer.String(), "TRIGGER_GAME_ACTION_STATUS_")
+	return lineAction(name, "the game answered "+strings.TrimPrefix(answer.String(), "TRIGGER_GAME_ACTION_STATUS_"))
 }
 
 const maxActionListLines = 40

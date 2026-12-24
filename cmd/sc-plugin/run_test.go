@@ -207,8 +207,8 @@ func TestQueueIsBounded(t *testing.T) {
 
 		dropped := make(map[string]int)
 		for _, l := range r.logs() {
-			if name, ok := strings.CutSuffix(l, ": dropped, the press came too late"); ok {
-				_, name, _ = strings.Cut(name, " ")
+			if name, ok := strings.CutSuffix(l, `": dropped, the press came too late`); ok {
+				_, name, _ = strings.Cut(name, `"`)
 				dropped[name]++
 			}
 		}
@@ -231,7 +231,7 @@ func TestEightPressesCanWait(t *testing.T) {
 		}
 		r.press(waiting...)
 		r.at(1800 * time.Millisecond)
-		r.wantsLogsAfterConnecting("1.8s " + nameOf(catalog.Actions[9]) + ": dropped, the press came too late")
+		r.wantsLogsAfterConnecting(`1.8s action "` + nameOf(catalog.Actions[9]) + `": dropped, the press came too late`)
 		r.game.AnswerTrigger(pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_OK, nil)
 		r.at(time.Minute)
 		var want []string
@@ -254,7 +254,7 @@ func TestOldPressIsDropped(t *testing.T) {
 		r.game.AnswerTrigger(pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_OK, nil)
 		r.at(time.Minute)
 		r.wantsTriggered("v_toggle_landing_system", "v_power_toggle")
-		r.wantsLogsAfterConnecting("2s Landing gear: toggle: DeadlineExceeded", "2s Ship lights: toggle: dropped, the press came too late")
+		r.wantsLogsAfterConnecting(`2s action "Landing gear: toggle": error DeadlineExceeded`, `2s action "Ship lights: toggle": dropped, the press came too late`)
 	})
 }
 
@@ -263,16 +263,16 @@ func TestNoRetry(t *testing.T) {
 		answer func(r *rig)
 		line   string
 	}{
-		"timeout": {func(r *rig) { r.game.HangTrigger() }, "2s Landing gear: toggle: DeadlineExceeded"},
+		"timeout": {func(r *rig) { r.game.HangTrigger() }, `2s action "Landing gear: toggle": error DeadlineExceeded`},
 		"RATE_LIMITED": {func(r *rig) {
 			r.game.AnswerTrigger(pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_RATE_LIMITED, nil)
-		}, "1s Landing gear: toggle: RATE_LIMITED"},
+		}, `1s action "Landing gear: toggle": the game answered RATE_LIMITED`},
 		"FILTERED": {func(r *rig) {
 			r.game.AnswerTrigger(pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_FILTERED, nil)
-		}, "1s Landing gear: toggle: FILTERED"},
-		"unknown status": {func(r *rig) { r.game.AnswerTrigger(4711, nil) }, "1s Landing gear: toggle: 4711"},
+		}, `1s action "Landing gear: toggle": the game answered FILTERED`},
+		"unknown status": {func(r *rig) { r.game.AnswerTrigger(4711, nil) }, `1s action "Landing gear: toggle": the game answered 4711`},
 		"unavailable": {func(r *rig) { r.game.AnswerTrigger(0, status.Error(codes.Unavailable, "text")) },
-			"1s Landing gear: toggle: no answer, the game is not connected"},
+			`1s action "Landing gear: toggle": no answer, the game is not connected`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			connected(t, func(t *testing.T, r *rig) {
@@ -310,8 +310,8 @@ func TestActionThatIsNotOffered(t *testing.T) {
 		r.at(time.Second)
 		r.wantsTriggered()
 		r.wantsLogsAfterConnecting(
-			"1s Landing gear: toggle is not available in this game version or with Game Telemetry Actions off",
-			"1s VTOL: toggle is not available in this game version or with Game Telemetry Actions off")
+			`1s action "Landing gear: toggle": not available in this game version or with Game Telemetry Actions off`,
+			`1s action "VTOL: toggle": not available in this game version or with Game Telemetry Actions off`)
 	})
 }
 
@@ -334,7 +334,7 @@ func TestReasonIsLoggedAgainAfterANewConnection(t *testing.T) {
 				failed = append(failed, l)
 			}
 		}
-		r.same("failed", failed, []string{"1s Landing gear: toggle: FAILED", "20s Landing gear: toggle: FAILED"})
+		r.same("failed", failed, []string{`1s action "Landing gear: toggle": the game answered FAILED`, `20s action "Landing gear: toggle": the game answered FAILED`})
 		withoutConnected := slices.DeleteFunc(r.of("value", "status"), func(s string) bool { return strings.HasSuffix(s, " Connected") })
 		r.same("status", withoutConnected, []string{"0s Offline", "1s In game", "6s No data", "10s In game", "11s Offline"})
 	})
@@ -352,7 +352,7 @@ func TestActionWhileOffline(t *testing.T) {
 		r.same("log", r.logs(), []string{
 			"0s SC Link dev",
 			"0s waiting for the game (Unavailable)",
-			"1s Landing gear: toggle: no answer, the game is not connected",
+			`1s action "Landing gear: toggle": no answer, the game is not connected`,
 		})
 		r.game.Start()
 		for i := range 60 {
@@ -532,7 +532,7 @@ func TestActionHasOneSecond(t *testing.T) {
 		r.press("gear")
 		r.at(time.Minute)
 		r.wantsTriggered()
-		r.wantsLogsAfterConnecting("2s Landing gear: toggle: DeadlineExceeded")
+		r.wantsLogsAfterConnecting(`2s action "Landing gear: toggle": error DeadlineExceeded`)
 	})
 }
 

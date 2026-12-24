@@ -80,7 +80,8 @@ There are 190 actions, so test the ones that fit your ship, and first the ones
 under "Open questions". Press each once with a button that has the step **Plugin
 action**, in a place where it does no harm. **Jettison volatile cargo** throws cargo away:
 test it with an empty hold or skip it. The log only names actions that the game
-refuses, so write down each one that does nothing.
+refuses, so write down each one that does nothing. **Self-destruct**, **Eject**
+and **Emergency exit** are missing on purpose for now.
 
 | # | Do this | You see | Result |
 |---|---|---|---|

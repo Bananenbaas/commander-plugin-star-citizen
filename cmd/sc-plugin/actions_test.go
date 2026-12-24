@@ -9,7 +9,13 @@ import (
 	"testing/synctest"
 	"time"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/Bananenbaas/commander-plugins/protocol"
+
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
@@ -62,7 +68,7 @@ func TestOnlyAValidActionIDIsRepeatedInTheLog(t *testing.T) {
 }
 
 func TestDangerousActionNeedsACommanderThatCanConfirm(t *testing.T) {
-	const refused = "1s Self-destruct: not sent, because this version of Commander can't ask you to confirm it"
+	const refused = `1s action "Self-destruct": not sent, it needs a Commander and a plugin version that can ask you to confirm it`
 	for name, tt := range map[string]struct {
 		features     []string
 		sent, logged []string
@@ -86,6 +92,25 @@ func TestDangerousActionNeedsACommanderThatCanConfirm(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+func TestLinesAboutActionsFitInTheLog(t *testing.T) {
+	longest := strings.Repeat("W", protocol.MaxText)
+	lines := []string{
+		lineNeedsConfirm(longest), lineDropped(longest),
+		lineAnswer(longest, 0, telemetry.ErrNotConnected), lineAnswer(longest, 0, telemetry.ErrNotListed),
+	}
+	for code := range codes.Unauthenticated + 1 {
+		lines = append(lines, lineAnswer(longest, 0, status.Error(code, "text")))
+	}
+	for answer := range pb.TriggerGameActionStatus_name {
+		lines = append(lines, lineAnswer(longest, pb.TriggerGameActionStatus(answer), nil))
+	}
+	for _, line := range lines {
+		if len(line) > protocol.MaxLogText {
+			t.Errorf("%d characters: %q", len(line), line)
+		}
 	}
 }
 
