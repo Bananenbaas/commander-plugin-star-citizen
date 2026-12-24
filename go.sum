@@ -1,3 +1,5 @@
+github.com/Bananenbaas/commander-plugins v0.2.0 h1:xBhKhiv+sDUm0HM6lX7sCpWnl/HZN+gQ7Uk9scaAKo4=
+github.com/Bananenbaas/commander-plugins v0.2.0/go.mod h1:yG7vbqQUlp31OVhLy+KHWikuBwkO9banSClo8N56EME=
 github.com/golang/protobuf v1.5.4 h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek=
 github.com/golang/protobuf v1.5.4/go.mod h1:lnTiLA8Wa4RWRcIUkrtSVa5nRhsEGBg48fD6rSs7xps=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
