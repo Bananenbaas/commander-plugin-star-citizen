@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -116,6 +117,16 @@ func TestRealCommanderLoadsTemplates(t *testing.T) {
 	t.Run("ready beside an own Desktop", func(t *testing.T) {
 		folder := madeUpFolder(t)
 		write(t, ownDesktop, folder, "profiles", "desktop.toml")
+		copyInto(t, ready, folder)
+		c.loads(t, folder)
+	})
+	t.Run("ready on a KB7 without a free profile", func(t *testing.T) {
+		folder := madeUpFolder(t)
+		write(t, ownDesktop, folder, "profiles", "desktop.toml")
+		for slot := 1; slot < 5; slot++ {
+			own := fmt.Sprintf("name = \"Game %d\"\nprogram = \"game%d.exe\"\n\n[devices]\nkb7 = %d\n", slot, slot, slot)
+			write(t, own, folder, "profiles", fmt.Sprintf("game%d.toml", slot))
+		}
 		copyInto(t, ready, folder)
 		c.loads(t, folder)
 	})

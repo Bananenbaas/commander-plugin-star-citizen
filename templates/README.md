@@ -6,6 +6,9 @@ change all of them later in Commander.
 Install the plugin and switch it on first. These templates don't work without
 it.
 
+You need Commander 0.3.0-beta.1 or newer. An older Commander refuses these
+files. They stay where they are and work once you update Commander.
+
 ## What you get
 
 On the DisplayPad, top row: shields, hull, fuel, quantum fuel, speed and
@@ -47,10 +50,8 @@ To find the configuration folder, open Commander's **Settings**, go to
 
 You now have a game profile named Star Citizen. It's on when the game runs.
 
-The new game profile is on the KB7's profile 5. The file counts from 0, so it
-says `kb7 = 4`. If Commander says that two game profiles are on the same KB7
-profile, open `profiles\star-citizen.toml` in Notepad, change the number to a
-free one from 0 to 4, and reload.
+To use the status lights, put the game profile on the KB7: open Commander's
+window, choose Star Citizen and the KB7, and select **Put on the KB7**.
 
 ## Add to your own profile
 

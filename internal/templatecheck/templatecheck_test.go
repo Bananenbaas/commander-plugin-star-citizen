@@ -83,8 +83,8 @@ func TestReadyProfileIsStarCitizen(t *testing.T) {
 	if got.Name != "Star Citizen" || got.Program != "StarCitizen.exe" {
 		t.Errorf("name %q, program %q", got.Name, got.Program)
 	}
-	if slot, ok := got.Devices["kb7"]; !ok || slot < 0 || slot > 4 {
-		t.Errorf("the status lights need a KB7 profile, got %v", got.Devices)
+	if len(got.Devices) != 0 {
+		t.Errorf("claims %v, where the player may have another profile", got.Devices)
 	}
 }
 
