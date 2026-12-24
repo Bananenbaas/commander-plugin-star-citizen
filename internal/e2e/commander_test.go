@@ -14,10 +14,11 @@ import (
 )
 
 const (
-	secret             = "secret"
-	displayName        = "SC Link (unofficial)"
-	frameEvery         = 50 * time.Millisecond
-	maxChangesInSecond = 3
+	secret                = "secret"
+	displayName           = "SC Link (unofficial)"
+	frameEvery            = 50 * time.Millisecond
+	valuesThatFollowSpeed = 2
+	maxChangesInSecond    = 3 * valuesThatFollowSpeed
 )
 
 type game struct {
