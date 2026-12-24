@@ -474,6 +474,26 @@ func TestSituationMustBeSeenContinuously(t *testing.T) {
 	b.wantSignals(map[string]bool{"pilot": false, "mining": false, "salvage": true})
 }
 
+func TestClockGoingBackDoesNotStretchTheHold(t *testing.T) {
+	show := func(b *board) { b.frame(frametest.Pilot()) }
+	tick := func(b *board) { b.tick() }
+	for name, look := range map[string]func(*board){"frames": show, "ticks": tick} {
+		t.Run(name, func(t *testing.T) {
+			b := newBoard(t)
+			b.frame(frametest.Pilot())
+			b.wait(-time.Hour)
+			look(b)
+			b.wantSignals(map[string]bool{"pilot": false})
+			b.wait(499 * time.Millisecond)
+			look(b)
+			b.wantSignals(map[string]bool{"pilot": false})
+			b.wait(time.Millisecond)
+			look(b)
+			b.wantSignals(map[string]bool{"pilot": true})
+		})
+	}
+}
+
 func TestSituationOrder(t *testing.T) {
 	walking := func(l pb.ActorLocomotionState) *pb.TelemetryStreamResponse {
 		f := frametest.OnFoot()
@@ -873,19 +893,30 @@ func TestObjective(t *testing.T) {
 	}
 	first := step{show(&pb.ActorContract{Revision: 1, Details: details("First")}), "First"}
 	again := show(&pb.ActorContract{Revision: 1})
+	next := show(&pb.ActorContract{Revision: 2})
+	replaced := step{show(&pb.ActorContract{Revision: 2, Details: details("Second")}), "Second"}
+	untracked := step{show(nil), ""}
 	for name, steps := range map[string][]step{
-		"kept":                     {first, {again, "First"}},
-		"new revision, no details": {first, {show(&pb.ActorContract{Revision: 2}), "First"}},
-		"replaced":                 {first, {show(&pb.ActorContract{Revision: 2, Details: details("Second")}), "Second"}},
-		"no active objective":      {first, {show(&pb.ActorContract{Revision: 2, Details: &pb.ContractDetails{}}), ""}},
-		"untracked":                {first, {show(nil), ""}, {again, ""}},
-		"revision 0":               {first, {show(&pb.ActorContract{}), ""}, {again, ""}},
-		"revision 0 with details":  {{show(&pb.ActorContract{Details: details("First")}), ""}},
-		// The game sends the details once: a gap in the player's data must not
-		// lose them.
-		"loading screen": {first, {frametest.Loading(), ""}, {again, "First"}},
-		"no player":      {first, {noPlayer, ""}, {again, "First"}},
-		"main menu":      {first, {frametest.Menu(), ""}, {again, ""}},
+		"kept":                               {first, {again, "First"}},
+		"new revision, no details":           {first, {next, "First"}, {next, "First"}},
+		"new revision, details later":        {first, {next, "First"}, replaced, {next, "Second"}},
+		"replaced":                           {first, replaced},
+		"no active objective":                {first, {show(&pb.ActorContract{Revision: 2, Details: &pb.ContractDetails{}}), ""}},
+		"never any details":                  {{again, ""}, {next, ""}},
+		"untracked, same revision":           {first, untracked, untracked, {again, "First"}, {again, "First"}},
+		"untracked, other revision":          {first, untracked, {next, ""}, {next, ""}, replaced},
+		"untracked, other, then the old one": {first, untracked, {next, ""}, untracked, {again, ""}},
+		"untracked, new details":             {first, untracked, replaced},
+		"text of an older revision":          {first, {next, "First"}, untracked, {next, ""}},
+		"revision 0, same revision":          {first, {show(&pb.ActorContract{}), ""}, {again, "First"}},
+		"revision 0, other revision":         {first, {show(&pb.ActorContract{}), ""}, {next, ""}},
+		"revision 0 with details":            {{show(&pb.ActorContract{Details: details("First")}), ""}, {again, ""}},
+		"loading screen, same revision":      {first, {frametest.Loading(), ""}, {again, "First"}},
+		"loading screen, other revision":     {first, {frametest.Loading(), ""}, {next, ""}},
+		"no player, same revision":           {first, {noPlayer, ""}, {again, "First"}},
+		"no player, other revision":          {first, {noPlayer, ""}, {next, ""}},
+		"main menu, same revision":           {first, {frametest.Menu(), ""}, {again, ""}},
+		"main menu, other revision":          {first, {frametest.Menu(), ""}, {next, ""}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			b := newBoard(t)
@@ -933,7 +964,15 @@ func TestFuel(t *testing.T) {
 		{ship("A", float32(math.Inf(-1))), "", false},
 		{ship("A", -1), "0%", true},
 		{frametest.OnFoot(), "", false},
+		{ship("A", 0), "", false},
+		{ship("A", 0.5), "50%", false},
 		{ship("A", 0), "0%", true},
+		{frametest.Loading(), "", false},
+		{ship("A", 0), "", false},
+		{ship("A", 0.5), "50%", false},
+		{frametest.Menu(), "", false},
+		{ship("A", 0), "", false},
+		{ship("A", 0.5), "50%", false},
 		{ship("B", 0), "", false},
 		{ship("B", 0.1), "10%", true},
 		{ship("A", 0), "", false},

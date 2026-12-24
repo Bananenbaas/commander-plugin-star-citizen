@@ -44,42 +44,48 @@ func TestLife(t *testing.T) {
 	)
 	noMax := at(0)
 	noMax.Actor.Vitals.Health.Max = 0
+	deadWithoutActor := at(0, deadEvent)
+	deadWithoutActor.Actor = nil
 
 	type step struct {
 		f            *pb.TelemetryStreamResponse
 		downed, dead bool
 	}
 	for name, steps := range map[string][]step{
-		"healthy":                 {{at(100), false, false}, {at(1), false, false}},
-		"other events":            {{at(100, enterEvent, 99), false, false}},
-		"downed, then helped up":  {{at(5, downedEvent), true, false}, {at(0), true, false}, {at(20), false, false}},
-		"downed above 0 stays":    {{at(5, downedEvent), true, false}, {at(8), true, false}},
-		"downed at 0":             {{at(0, downedEvent), true, false}, {at(20), false, false}},
-		"downed twice":            {{at(0, downedEvent), true, false}, {at(20), false, false}, {at(5, downedEvent), true, false}, {at(6), true, false}},
-		"no event, health at 0":   {{at(100), false, false}, {at(0), true, false}, {at(0), true, false}, {at(20), false, false}},
-		"health below 0":          {{at(-3), true, false}},
-		"no health at all":        {{noMax, false, false}},
-		"downed, then dead":       {{at(0, downedEvent), true, false}, {at(0, deadEvent), false, true}, {at(0), false, true}},
-		"dead, downed, dead":      {{at(5, deadEvent), false, true}, {at(5, downedEvent), true, true}, {at(5, deadEvent), false, true}},
-		"dead, then respawn":      {{at(0, deadEvent), false, true}, {at(100, respawnEvent), false, false}},
-		"dead above 0, respawn":   {{at(50, deadEvent), false, true}, {at(60), false, true}, {at(60, respawnEvent), false, false}},
-		"dead, then spawn":        {{at(50, deadEvent), false, true}, {at(60, spawnEvent), false, false}},
-		"dead, no more events":    {{at(0, deadEvent), false, true}, {at(100), false, false}},
-		"dead before health is 0": {{at(5, deadEvent), false, true}, {at(0), false, true}, {at(100), false, false}},
-		"downed, then respawn":    {{at(5, downedEvent), true, false}, {at(5, respawnEvent), false, false}},
-		"downed, then spawn":      {{at(5, downedEvent), true, false}, {at(5, spawnEvent), false, false}},
-		"respawn at 0":            {{at(0, deadEvent), false, true}, {at(0, respawnEvent), false, false}, {at(0), false, false}, {at(100), false, false}, {at(0), true, false}},
-		"spawn at 0":              {{at(0, spawnEvent), false, false}, {at(0), false, false}, {at(100), false, false}, {at(0), true, false}},
-		"respawn at 0, downed":    {{at(0, respawnEvent), false, false}, {at(0, downedEvent), true, false}, {at(0), true, false}, {at(20), false, false}, {at(0), true, false}},
-		"respawn at 0, dead":      {{at(0, respawnEvent), false, false}, {at(0, deadEvent), false, true}, {at(0), false, true}, {at(100), false, false}, {at(0), true, false}},
-		"respawn while loading":   {{in(loading, at(0, respawnEvent)), false, false}, {at(0), false, false}, {at(100), false, false}, {at(0), true, false}},
-		"all in one frame":        {{at(100, downedEvent, deadEvent, respawnEvent), false, false}},
-		"odd health":              {{at(0, downedEvent), true, false}, {at(float32(math.NaN())), true, false}, {at(float32(math.Inf(1))), true, false}},
-		"kept while loading":      {{at(0, deadEvent), false, true}, {frametest.Loading(), false, true}, {at(100, respawnEvent), false, false}},
-		"event while loading":     {{at(0, deadEvent), false, true}, {in(loading, at(0, respawnEvent)), false, false}},
-		"health while loading":    {{in(loading, at(0)), false, false}},
-		"main menu":               {{at(5, downedEvent), true, false}, {frametest.Menu(), false, false}, {at(5), false, false}},
-		"dead, main menu":         {{at(5, deadEvent), false, true}, {in(menu, at(5, deadEvent)), false, false}, {at(5), false, false}},
+		"healthy":                                     {{at(100), false, false}, {at(1), false, false}},
+		"other events":                                {{at(100, enterEvent, 99), false, false}},
+		"downed, then helped up":                      {{at(5, downedEvent), true, false}, {at(0), true, false}, {at(20), false, false}},
+		"downed above 0 stays":                        {{at(5, downedEvent), true, false}, {at(8), true, false}},
+		"downed at 0":                                 {{at(0, downedEvent), true, false}, {at(20), false, false}},
+		"downed twice":                                {{at(0, downedEvent), true, false}, {at(20), false, false}, {at(5, downedEvent), true, false}, {at(6), true, false}},
+		"no event, health at 0":                       {{at(100), false, false}, {at(0), true, false}, {at(0), true, false}, {at(20), false, false}},
+		"health below 0":                              {{at(-3), true, false}},
+		"no health at all":                            {{noMax, false, false}},
+		"downed, then dead":                           {{at(0, downedEvent), true, false}, {at(0, deadEvent), false, true}, {at(0), false, true}},
+		"dead, downed, dead":                          {{at(5, deadEvent), false, true}, {at(5, downedEvent), false, true}, {at(5, deadEvent), false, true}},
+		"dead, downed, at 0, recovered":               {{at(5, deadEvent), false, true}, {at(5, downedEvent), false, true}, {at(0), false, true}, {at(100), false, false}},
+		"dead, downed at 0, recovered":                {{at(0, deadEvent), false, true}, {at(0, downedEvent), false, true}, {at(100), false, false}},
+		"downed at 0, dead without an actor, healthy": {{at(0), true, false}, {deadWithoutActor, false, true}, {at(100), false, false}},
+		"downed at 0, dead and healthy in one frame":  {{at(0), true, false}, {at(100, deadEvent), false, false}, {at(100), false, false}},
+		"dead, then respawn":                          {{at(0, deadEvent), false, true}, {at(100, respawnEvent), false, false}},
+		"dead above 0, respawn":                       {{at(50, deadEvent), false, true}, {at(60), false, true}, {at(60, respawnEvent), false, false}},
+		"dead, then spawn":                            {{at(50, deadEvent), false, true}, {at(60, spawnEvent), false, false}},
+		"dead, no more events":                        {{at(0, deadEvent), false, true}, {at(100), false, false}},
+		"dead before health is 0":                     {{at(5, deadEvent), false, true}, {at(0), false, true}, {at(100), false, false}},
+		"downed, then respawn":                        {{at(5, downedEvent), true, false}, {at(5, respawnEvent), false, false}},
+		"downed, then spawn":                          {{at(5, downedEvent), true, false}, {at(5, spawnEvent), false, false}},
+		"respawn at 0":                                {{at(0, deadEvent), false, true}, {at(0, respawnEvent), false, false}, {at(0), false, false}, {at(100), false, false}, {at(0), true, false}},
+		"spawn at 0":                                  {{at(0, spawnEvent), false, false}, {at(0), false, false}, {at(100), false, false}, {at(0), true, false}},
+		"respawn at 0, downed":                        {{at(0, respawnEvent), false, false}, {at(0, downedEvent), true, false}, {at(0), true, false}, {at(20), false, false}, {at(0), true, false}},
+		"respawn at 0, dead":                          {{at(0, respawnEvent), false, false}, {at(0, deadEvent), false, true}, {at(0), false, true}, {at(100), false, false}, {at(0), true, false}},
+		"respawn while loading":                       {{in(loading, at(0, respawnEvent)), false, false}, {at(0), false, false}, {at(100), false, false}, {at(0), true, false}},
+		"all in one frame":                            {{at(100, downedEvent, deadEvent, respawnEvent), false, false}},
+		"odd health":                                  {{at(0, downedEvent), true, false}, {at(float32(math.NaN())), true, false}, {at(float32(math.Inf(1))), true, false}},
+		"kept while loading":                          {{at(0, deadEvent), false, true}, {frametest.Loading(), false, true}, {at(100, respawnEvent), false, false}},
+		"event while loading":                         {{at(0, deadEvent), false, true}, {in(loading, at(0, respawnEvent)), false, false}},
+		"health while loading":                        {{in(loading, at(0)), false, false}},
+		"main menu":                                   {{at(5, downedEvent), true, false}, {frametest.Menu(), false, false}, {at(5), false, false}},
+		"dead, main menu":                             {{at(5, deadEvent), false, true}, {in(menu, at(5, deadEvent)), false, false}, {at(5), false, false}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			b := newBoard(t)

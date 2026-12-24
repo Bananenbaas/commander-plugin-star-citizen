@@ -23,12 +23,11 @@ func (l *life) update(f *pb.TelemetryStreamResponse) {
 	for _, e := range f.GetEvents().GetEvents() {
 		switch e.GetType() {
 		case pb.GameEvent_GAME_EVENT_TYPE_ACTOR_DOWNED:
-			if !l.downed {
-				l.downed, l.atZero = true, false
+			if !l.dead && !l.downed {
+				*l = life{downed: true}
 			}
-			l.awaitingHealth = false
 		case pb.GameEvent_GAME_EVENT_TYPE_ACTOR_DEAD:
-			*l = life{dead: true, atZero: l.dead && l.atZero}
+			*l = life{dead: true, atZero: l.atZero}
 		case pb.GameEvent_GAME_EVENT_TYPE_ACTOR_SPAWN, pb.GameEvent_GAME_EVENT_TYPE_ACTOR_RESPAWN:
 			*l = life{awaitingHealth: true}
 		}

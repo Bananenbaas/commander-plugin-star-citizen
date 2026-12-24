@@ -244,10 +244,10 @@ var values = []struct {
 		return clean(places[len(places)-1].GetDisplayName()), ""
 	}},
 	{"objective", "Mission objective", func(v *view) (string, string) {
-		if v.actor.GetTrackedContract() == nil {
+		if !isTracked(v.actor.GetTrackedContract()) {
 			return "", ""
 		}
-		return v.kept.objective, ""
+		return v.kept.objective.text, ""
 	}},
 	{"credits", "aUEC", func(v *view) (string, string) { return creditsText(v.actor.GetUecBalance()), "" }},
 	{"crimestat", "CrimeStat", func(v *view) (string, string) {

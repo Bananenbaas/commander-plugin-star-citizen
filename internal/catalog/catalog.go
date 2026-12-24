@@ -140,6 +140,9 @@ func (s *switcher) see(seen *situation, now time.Time) {
 }
 
 func (s *switcher) tick(now time.Time) {
+	if now.Before(s.since) {
+		s.since = now
+	}
 	if s.next != nil && now.Sub(s.since) >= situationHold {
 		s.on, s.next = s.next, nil
 	}
@@ -148,34 +151,23 @@ func (s *switcher) tick(now time.Time) {
 // kept is what the game tells once, while the plugin needs it for longer.
 type kept struct {
 	life      life
-	objective string
+	objective objective
 	fuelShip  string // the class name of the last ship
 	fuelKnown bool   // that ship has sent fuel
 }
 
 func (k *kept) update(f *pb.TelemetryStreamResponse, ship *pb.VehicleState) {
 	k.life.update(f)
+	k.objective.update(f)
+	k.updateFuel(ship)
+}
 
-	if f.GetGame().GetState() == pb.GameState_GAME_STATE_FRONT_END {
-		k.objective = ""
-	} else if actor := f.GetActor().GetState(); actor != nil {
-		// Without the player's state nothing is known about the contract. The
-		// game does not send its details again, so they are kept then.
-		contract := actor.GetTrackedContract()
-		if contract.GetRevision() == 0 {
-			k.objective = ""
-		} else if details := contract.GetDetails(); details != nil {
-			k.objective = clean(details.GetCurrentObjective().GetText())
-		}
+func (k *kept) updateFuel(ship *pb.VehicleState) {
+	if class := ship.GetClassName(); ship == nil || class != k.fuelShip {
+		k.fuelShip, k.fuelKnown = class, false
 	}
-
-	if ship != nil {
-		if class := ship.GetClassName(); class != k.fuelShip {
-			k.fuelShip, k.fuelKnown = class, false
-		}
-		if hydrogen(ship) > 0 {
-			k.fuelKnown = true
-		}
+	if hydrogen(ship) > 0 {
+		k.fuelKnown = true
 	}
 }
 

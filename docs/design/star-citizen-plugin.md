@@ -270,11 +270,12 @@ the situation. Chosen in this order:
 
 A seat without a known role (a passenger seat) has no situation.
 
-A situation must hold for 500 ms before its signal switches, so that
-quickly cycling a mode does not flicker (StarDeck has the same idea). The
-500 ms count without a break, and also run out when no new frame comes. The old
-signal goes off in the same moment as the new one goes on. A change to no
-situation at all is immediate.
+A situation must hold for 500 ms before its signal switches, so that quickly
+cycling a mode does not flicker (StarDeck has the same idea). The 500 ms
+count without a break, and also run out when no new frame comes. When the
+clock goes back they start again from there. The old signal goes off in the
+same moment as the new one goes on. A change to no situation at all is
+immediate.
 
 **State signals** (for lighting, and later for buttons):
 
@@ -310,13 +311,15 @@ A state signal whose sub-frame is missing (no vehicle while on foot) is off,
 and its values are empty. Ship rows also go off when the actor is not seated
 or the game is not in play. `downed` and `dead` are forgotten when the
 connection is lost or the player goes back to the main menu; the events are
-not always sent, so health counts too. After a spawn or respawn, a
-health of 0 counts only once health was above 0 or the game sent a downed or
-dead event, since a new body may not be filled in yet. After a new
-connection it counts at once: the player may really be down. Health above 0
-means recovery only when it was 0 since the player went down or died, because
-the event can come before the health drops. While the game loads, events
-count and health does not, since 0 can then mean that there is none yet.
+not always sent, so health counts too. After a spawn or respawn, a health of
+0 counts only once health was above 0 or the game sent a downed or dead
+event, since a new body may not be filled in yet. After a new connection it
+counts at once: the player may really be down. Health above 0 means recovery
+only when it was 0 since the player went down, or since the player died when
+nothing came before, because the event can come before the health drops. A
+downed event while dead says nothing new and is ignored. While the game
+loads, events count and health does not, since 0 can then mean that there is
+none yet.
 
 `low_oxygen` and `low_fuel` look at the number before rounding, so `20%` can
 be shown while the fuel is just below 0.2. A signal is off when the
@@ -374,13 +377,17 @@ number of that one ship at the end. Only such a name is shortened: the number
 and the maker in front go, and the other underscores become spaces.
 
 The game sends the details of a contract once per revision, also in a frame
-of a loading screen. So the plugin keeps the objective while a frame has no
-player state, and shows it again after. It forgets it when the player tracks
-no contract, at revision 0, in the main menu and when the connection is lost.
-That a ship has sent fuel is kept per class name, until another ship comes or
-the connection is lost. When the frames only stand still (`No data`), the
-same game goes on: the objective, the fuel, `downed` and `dead` are then kept
-and come back with the next new frame; only the situation starts again.
+of a loading screen, so the plugin keeps the objective with its revision.
+While a contract is tracked, a new revision without details leaves the text
+as it is until they come. While no contract is tracked (none in the frame,
+no player state, or revision 0) the value is empty. After that the same
+revision brings the text back, and another one starts empty. The main menu
+and a lost connection make the plugin forget it. That a ship has sent fuel
+is forgotten as soon as the player leaves its seat or the game is not in
+play, and when the class name changes: the next ship can be another one of
+the same class. When the frames only stand still (`No data`), the same game
+goes on: the objective, the fuel, `downed` and `dead` are then kept and come
+back with the next new frame; only the situation starts again.
 
 An empty text is sent as `""` and really empties the value: a button with
 `Shields {value}` then reads only `Shields`. Commander draws `-` only while a
