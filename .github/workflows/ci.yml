@@ -9,9 +9,11 @@ permissions: {}
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     permissions:
       contents: read
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     env:
@@ -29,7 +31,8 @@ jobs:
       - run: go -C tools/sdk vet ./...
       - run: go -C tools/sdk test ./...
       # The race detector needs cgo, which the released program does not use.
-      - if: runner.os == 'Linux'
+      - name: Race detector (both modules)
+        if: runner.os == 'Linux'
         env:
           CGO_ENABLED: "1"
         run: |

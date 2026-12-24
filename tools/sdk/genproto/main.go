@@ -6,7 +6,7 @@
 //
 //	go -C tools/sdk run ./genproto -root ../..
 //
-// When anything fails, internal/pb stays as it was.
+// When it reports an error, the files in internal/pb are as they were.
 package main
 
 import (
@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/bufbuild/protocompile"
 	"github.com/bufbuild/protocompile/protoutil"
@@ -141,45 +142,75 @@ func addFiles(files map[string]string, response *pluginpb.CodeGeneratorResponse)
 	return nil
 }
 
-// replaceFiles writes the files into dir: all of them, or none.
+// replaceFiles makes files the only *.pb.go files in dir: it writes them and
+// removes the ones that are no longer generated. Other files are not touched.
+// When it returns an error, the files in dir are as they were, unless the
+// error says that undoing failed too. A killed process can leave a mix of old
+// and new files; git restores it.
 func replaceFiles(dir string, files map[string]string) (err error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	names := slices.Sorted(maps.Keys(files))
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	names := slices.Collect(maps.Keys(files))
+	for _, entry := range entries {
+		if strings.HasSuffix(entry.Name(), ".pb.go") {
+			names = append(names, entry.Name())
+		}
+	}
+	slices.Sort(names)
+	names = slices.Compact(names)
 
-	// First everything that can fail for lack of space or rights, beside the
-	// old files.
-	for _, name := range names {
-		temporary := filepath.Join(dir, name+".new")
-		defer os.Remove(temporary) // gone already when all went well
-		if err := os.WriteFile(temporary, []byte(files[name]), 0o644); err != nil {
+	// The new files are written here first, and the old ones moved here. It is
+	// inside dir so that a rename never crosses to another disk.
+	temporary, err := os.MkdirTemp(dir, ".genproto-")
+	if err != nil {
+		return err
+	}
+	var undo []func() error
+	defer func() {
+		if err != nil {
+			var failed []error
+			for _, step := range slices.Backward(undo) {
+				failed = append(failed, step())
+			}
+			if undoErr := errors.Join(failed...); undoErr != nil {
+				err = fmt.Errorf("%w; undoing failed, old files are left in %s: %w", err, temporary, undoErr)
+				return
+			}
+		}
+		os.RemoveAll(temporary)
+	}()
+
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(temporary, name+".new"), []byte(content), 0o644); err != nil {
 			return err
 		}
 	}
-
-	var undo []func() error
-	defer func() {
-		if err == nil {
-			return
-		}
-		for _, step := range undo {
-			err = errors.Join(err, step())
-		}
-	}()
 	for _, name := range names {
 		target := filepath.Join(dir, name)
-		old, readErr := os.ReadFile(target)
-		if readErr != nil && !errors.Is(readErr, fs.ErrNotExist) {
-			return readErr
-		}
-		if err := os.Rename(target+".new", target); err != nil {
+		old := filepath.Join(temporary, name+".old")
+		info, err := os.Lstat(target)
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+		case err != nil:
 			return err
+		case !info.Mode().IsRegular():
+			return fmt.Errorf("%s is not a regular file", target)
+		default:
+			if err := os.Rename(target, old); err != nil {
+				return err
+			}
+			undo = append(undo, func() error { return os.Rename(old, target) })
 		}
-		if readErr != nil {
+		if _, ok := files[name]; ok {
+			if err := os.Rename(filepath.Join(temporary, name+".new"), target); err != nil {
+				return err
+			}
 			undo = append(undo, func() error { return os.Remove(target) })
-		} else {
-			undo = append(undo, func() error { return os.WriteFile(target, old, 0o644) })
 		}
 	}
 	return nil

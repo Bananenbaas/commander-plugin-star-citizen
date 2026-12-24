@@ -94,21 +94,62 @@ func TestReplaceFiles(t *testing.T) {
 	wantEntries(t, dir, 2)
 }
 
-func TestReplaceFilesKeepsOldFilesOnFailure(t *testing.T) {
+func TestReplaceFilesRemovesFilesNoLongerGenerated(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "a.pb.go"), "old a")
-	// A folder in the place of the last file makes that one fail, after a and b.
-	if err := os.Mkdir(filepath.Join(dir, "c.pb.go"), 0o755); err != nil {
+	write(t, filepath.Join(dir, "gone.pb.go"), "old gone")
+	write(t, filepath.Join(dir, "doc.go"), "by hand")
+	write(t, filepath.Join(dir, "pb_test.go"), "by hand")
+	if err := replaceFiles(dir, map[string]string{"a.pb.go": "new a"}); err != nil {
 		t.Fatal(err)
 	}
-	err := replaceFiles(dir, map[string]string{"a.pb.go": "new a", "b.pb.go": "new b", "c.pb.go": "new c"})
+	for name, want := range map[string]string{"a.pb.go": "new a", "doc.go": "by hand", "pb_test.go": "by hand"} {
+		if got := read(t, filepath.Join(dir, name)); got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+	wantEntries(t, dir, 3)
+}
+
+func TestReplaceFilesUndoesEverythingOnFailure(t *testing.T) {
+	dir := t.TempDir()
+	replaced, removed := filepath.Join(dir, "a.pb.go"), filepath.Join(dir, "gone.pb.go")
+	write(t, replaced, "old a")
+	write(t, removed, "old gone")
+	before := []os.FileInfo{stat(t, replaced), stat(t, removed)}
+	// A folder in the place of the last file makes that one fail, after a and
+	// b were written and gone was removed.
+	if err := os.Mkdir(filepath.Join(dir, "z.pb.go"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	err := replaceFiles(dir, map[string]string{"a.pb.go": "new a", "b.pb.go": "new b", "z.pb.go": "new z"})
 	if err == nil {
 		t.Fatal("no error")
 	}
-	if got := read(t, filepath.Join(dir, "a.pb.go")); got != "old a" {
+	if got := read(t, replaced); got != "old a" {
 		t.Errorf("a.pb.go = %q, want the old file", got)
 	}
-	wantEntries(t, dir, 2)
+	if got := read(t, removed); got != "old gone" {
+		t.Errorf("gone.pb.go = %q, want the old file", got)
+	}
+	// The old files themselves are back, not copies written over the new ones.
+	for i, path := range []string{replaced, removed} {
+		if !os.SameFile(before[i], stat(t, path)) {
+			t.Errorf("%s is another file than before", filepath.Base(path))
+		}
+	}
+	wantEntries(t, dir, 3)
+}
+
+func stat(t *testing.T, path string) os.FileInfo {
+	t.Helper()
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// On Windows the identity is read only when first compared: do it now.
+	os.SameFile(info, info)
+	return info
 }
 
 func write(t *testing.T, path, text string) {
