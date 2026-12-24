@@ -46,7 +46,8 @@ func newestGame(list []process) Game {
 	var game Game
 	var newest time.Time
 	for _, p := range list {
-		if p.path != "" && !isGame(filepath.Base(p.path)) {
+		pidWentToAnotherProgram := p.path != "" && !isGame(filepath.Base(p.path))
+		if pidWentToAnotherProgram {
 			p = process{}
 		}
 		if !game.Running || p.started.After(newest) {

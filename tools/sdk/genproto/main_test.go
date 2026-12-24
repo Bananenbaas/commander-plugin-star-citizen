@@ -166,9 +166,8 @@ func TestReplaceFilesUndoesEverythingOnFailure(t *testing.T) {
 	write(t, replaced, "old a")
 	write(t, removed, "old gone")
 	before := []os.FileInfo{stat(t, replaced), stat(t, removed)}
-	// A folder in the place of the last file makes that one fail, after a and
-	// b were written and gone was removed.
-	if err := os.Mkdir(filepath.Join(dir, "z.pb.go"), 0o755); err != nil {
+	folderInTheWay := filepath.Join(dir, "z.pb.go")
+	if err := os.Mkdir(folderInTheWay, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	err := replaceFiles(dir, map[string]string{"a.pb.go": "new a", "b.pb.go": "new b", "z.pb.go": "new z"})
@@ -181,10 +180,9 @@ func TestReplaceFilesUndoesEverythingOnFailure(t *testing.T) {
 	if got := read(t, removed); got != "old gone" {
 		t.Errorf("gone.pb.go = %q, want the old file", got)
 	}
-	// The old files themselves are back, not copies written over the new ones.
 	for i, path := range []string{replaced, removed} {
 		if !os.SameFile(before[i], stat(t, path)) {
-			t.Errorf("%s is another file than before", filepath.Base(path))
+			t.Errorf("%s is a copy, not the old file itself", filepath.Base(path))
 		}
 	}
 	wantEntries(t, dir, 3)
@@ -196,10 +194,11 @@ func stat(t *testing.T, path string) os.FileInfo {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// On Windows the identity is read only when first compared: do it now.
-	os.SameFile(info, info)
+	loadFileIdentity(info)
 	return info
 }
+
+func loadFileIdentity(info os.FileInfo) { os.SameFile(info, info) }
 
 func write(t *testing.T, path, text string) {
 	t.Helper()

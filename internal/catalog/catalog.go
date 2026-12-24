@@ -100,7 +100,8 @@ func (c *Catalog) Link(l Link, now time.Time) Change {
 	if l != LinkConnected {
 		c.view = view{}
 		c.situation = switcher{}
-		if l != LinkStale { // the same game goes on after a still picture
+		sameGameGoesOn := l == LinkStale
+		if !sameGameGoesOn {
 			c.kept = kept{}
 		}
 	}
@@ -124,9 +125,9 @@ func (c *Catalog) change() Change {
 
 // switcher holds back a new situation until it was seen long enough.
 type switcher struct {
-	on    *situation // nil is none
-	next  *situation // seen since the time below, not on yet
-	since time.Time
+	on        *situation
+	next      *situation
+	nextSince time.Time
 }
 
 func (s *switcher) see(seen *situation, now time.Time) {
@@ -134,26 +135,26 @@ func (s *switcher) see(seen *situation, now time.Time) {
 	case seen == nil || seen == s.on:
 		s.on, s.next = seen, nil
 	case seen != s.next:
-		s.next, s.since = seen, now
+		s.next, s.nextSince = seen, now
 	}
 	s.tick(now)
 }
 
 func (s *switcher) tick(now time.Time) {
-	if now.Before(s.since) {
-		s.since = now
+	if now.Before(s.nextSince) {
+		s.nextSince = now
 	}
-	if s.next != nil && now.Sub(s.since) >= situationHold {
+	if s.next != nil && now.Sub(s.nextSince) >= situationHold {
 		s.on, s.next = s.next, nil
 	}
 }
 
 // kept is what the game tells once, while the plugin needs it for longer.
 type kept struct {
-	life      life
-	objective objective
-	fuelShip  string // the class name of the last ship
-	fuelKnown bool   // that ship has sent fuel
+	life          life
+	objective     objective
+	fuelShipClass string // the class name of the last ship
+	fuelKnown     bool   // that ship has sent fuel
 }
 
 func (k *kept) update(f *pb.TelemetryStreamResponse, ship *pb.VehicleState) {
@@ -163,8 +164,8 @@ func (k *kept) update(f *pb.TelemetryStreamResponse, ship *pb.VehicleState) {
 }
 
 func (k *kept) updateFuel(ship *pb.VehicleState) {
-	if class := ship.GetClassName(); ship == nil || class != k.fuelShip {
-		k.fuelShip, k.fuelKnown = class, false
+	if class := ship.GetClassName(); ship == nil || class != k.fuelShipClass {
+		k.fuelShipClass, k.fuelKnown = class, false
 	}
 	if hydrogen(ship) > 0 {
 		k.fuelKnown = true

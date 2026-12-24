@@ -80,7 +80,8 @@ func TestProcessDetails(t *testing.T) {
 		t.Error("the path is not that of this program")
 	}
 
-	started, path = processDetails(0) // the idle process cannot be opened
+	const idleProcessThatNobodyCanOpen = 0
+	started, path = processDetails(idleProcessThatNobodyCanOpen)
 	if !started.IsZero() || path != "" {
 		t.Error("details of a process that cannot be opened")
 	}

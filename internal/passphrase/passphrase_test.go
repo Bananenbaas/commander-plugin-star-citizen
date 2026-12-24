@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"slices"
 	"strings"
@@ -24,8 +25,8 @@ const (
 	fromProfile = "pilot-comet-harbor"
 )
 
-// playing is a game that runs from an unknown folder, so that Roots count.
-var playing = Game{Running: true}
+// gameWithUnknownPath is a game that runs from an unknown folder, so that FallbackChannels count.
+var gameWithUnknownPath = Game{Running: true}
 
 // The helpers fail with fixed texts: a path can hold a user name.
 
@@ -101,7 +102,7 @@ func TestFileThenProfile(t *testing.T) {
 	plugin, channel := t.TempDir(), t.TempDir()
 	writeFile(t, plugin, fromFile)
 	writeProfile(t, channel, "0", "default", profileXML(fromProfile))
-	expect(t, new(Finder), Options{PluginDir: plugin, Game: playing, Roots: []string{channel}},
+	expect(t, new(Finder), Options{PluginDir: plugin, Game: gameWithUnknownPath, FallbackChannels: []string{channel}},
 		fromFile+" (passphrase.txt)", fromProfile+" (game profile)")
 }
 
@@ -125,7 +126,7 @@ func TestBlankFileIsSkipped(t *testing.T) {
 		channel := t.TempDir()
 		writeProfile(t, channel, "0", "default", profileXML(fromProfile))
 		var f Finder
-		expect(t, &f, Options{PluginDir: plugin, Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+		expect(t, &f, Options{PluginDir: plugin, Game: gameWithUnknownPath, FallbackChannels: []string{channel}}, fromProfile+" (game profile)")
 		if got := f.FileIgnored(plugin); got != ignored {
 			t.Errorf("FileIgnored = %v, want %v", got, ignored)
 		}
@@ -179,7 +180,7 @@ func TestSameValueOnce(t *testing.T) {
 	writeProfile(t, channel, "0", "default", profileXML(fromFile))
 	writeProfile(t, channel, "1", "default", profileXML(fromProfile))
 	setChanged(t, writeProfile(t, channel, "2", "default", profileXML(fromProfile)), 2*time.Hour)
-	expect(t, new(Finder), Options{PluginDir: plugin, Game: playing, Roots: []string{channel}},
+	expect(t, new(Finder), Options{PluginDir: plugin, Game: gameWithUnknownPath, FallbackChannels: []string{channel}},
 		fromFile+" (passphrase.txt)", fromProfile+" (game profile)")
 }
 
@@ -190,7 +191,7 @@ func TestProfilesNewestFirst(t *testing.T) {
 	setChanged(t, writeProfile(t, live, "1", "default", profileXML("fourth")), 4*time.Hour)
 	setChanged(t, writeProfile(t, ptu, "0", "default", profileXML("second")), 2*time.Hour)
 	setChanged(t, writeProfile(t, ptu, "1", "default", "<Attributes"), time.Minute)
-	expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{live, filepath.Join(live, "missing"), ptu}},
+	expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{live, filepath.Join(live, "missing"), ptu}},
 		"first (game profile)", "second (game profile)", "third (game profile)", "fourth (game profile)")
 }
 
@@ -204,7 +205,7 @@ func TestSixteenProfilesAtMost(t *testing.T) {
 			want = append(want, value+" (game profile)")
 		}
 	}
-	expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, want...)
+	expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}, want...)
 }
 
 func TestOddProfiles(t *testing.T) {
@@ -212,7 +213,7 @@ func TestOddProfiles(t *testing.T) {
 	write(t, filepath.Join(channel, "user", "client", "0"), "a file")
 	makeFolder(t, profilePath(channel, "1", "default"))
 	write(t, filepath.Join(channel, "user", "client", "2", "Profiles", "loose.txt"), "a file")
-	o := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+	o := Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}
 	if _, err := new(Finder).Find(o); !errors.Is(err, ErrNoGameFolder) {
 		t.Errorf("got error %v, want %v", err, ErrNoGameFolder)
 	}
@@ -244,7 +245,7 @@ func TestLinkedFolderCounts(t *testing.T) {
 	} else if os.Symlink(target, link) != nil {
 		t.Fatal("cannot make a link")
 	}
-	expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+	expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}, fromProfile+" (game profile)")
 }
 
 func TestGameFolder(t *testing.T) {
@@ -255,18 +256,18 @@ func TestGameFolder(t *testing.T) {
 	exe := filepath.Join(live, "Bin64", "StarCitizen.exe")
 
 	t.Run("the running game's folder only", func(t *testing.T) {
-		expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: Game{Running: true, Exe: exe}, Roots: []string{elsewhere}},
+		expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: Game{Running: true, Exe: exe}, FallbackChannels: []string{elsewhere}},
 			"from-live (game profile)")
 	})
 	t.Run("the default folders when its path is unknown", func(t *testing.T) {
-		expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{elsewhere}},
+		expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{elsewhere}},
 			"from-elsewhere (game profile)")
 	})
 	t.Run("upper-case folders", func(t *testing.T) {
 		channel := t.TempDir()
 		path := write(t, filepath.Join(channel, "USER", "CLIENT", "0", "PROFILES", "DEFAULT", "ATTRIBUTES.XML"), profileXML("from-upper"))
 		setChanged(t, path, time.Hour)
-		expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, "from-upper (game profile)")
+		expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}, "from-upper (game profile)")
 	})
 }
 
@@ -281,14 +282,14 @@ func TestNothingFound(t *testing.T) {
 		return Game{Running: true, Exe: filepath.Join(channel, "Bin64", "StarCitizen.exe")}
 	}
 	tests := []struct {
-		name  string
-		game  Game
-		roots []string
-		want  error
+		name     string
+		game     Game
+		channels []string
+		want     error
 	}{
 		{"not running", Game{}, []string{blank}, ErrNoGame},
-		{"running, path unknown", playing, []string{blank}, ErrNoGameFolder},
-		{"running, path unknown, no roots", playing, nil, ErrNoGameFolder},
+		{"running, path unknown", gameWithUnknownPath, []string{blank}, ErrNoGameFolder},
+		{"running, path unknown, no channels", gameWithUnknownPath, nil, ErrNoGameFolder},
 		{"running, no passphrase in the profile", exe(blank), nil, ErrNoPassphrase},
 		{"running, no profile yet", exe(empty), nil, ErrNoPassphrase},
 		{"running, no client folder", exe(bare), []string{blank}, ErrNoGameFolder},
@@ -296,7 +297,7 @@ func TestNothingFound(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			found, err := new(Finder).Find(Options{PluginDir: t.TempDir(), Game: tt.game, Roots: tt.roots})
+			found, err := new(Finder).Find(Options{PluginDir: t.TempDir(), Game: tt.game, FallbackChannels: tt.channels})
 			if len(found) != 0 || err == nil || !errors.Is(err, tt.want) {
 				t.Errorf("got %d candidates and error %v, want none and %v", len(found), err, tt.want)
 			}
@@ -351,7 +352,7 @@ func TestProfileIsClosedAfterReading(t *testing.T) {
 		}
 		return file, err
 	}}
-	expect(t, f, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+	expect(t, f, Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}, fromProfile+" (game profile)")
 	if !errors.Is(opened.Close(), os.ErrClosed) {
 		t.Error("the profile is still open")
 	}
@@ -368,7 +369,7 @@ func TestGameOffLeavesProfilesAlone(t *testing.T) {
 	plugin, channel := t.TempDir(), t.TempDir()
 	writeProfile(t, channel, "0", "default", profileXML(fromProfile))
 	f, opened := countingFinder()
-	off := Options{PluginDir: plugin, Roots: []string{channel}}
+	off := Options{PluginDir: plugin, FallbackChannels: []string{channel}}
 	if found, err := f.Find(off); len(found) != 0 || !errors.Is(err, ErrNoGame) {
 		t.Errorf("got %d candidates and error %v, want none and %v", len(found), err, ErrNoGame)
 	}
@@ -377,7 +378,7 @@ func TestGameOffLeavesProfilesAlone(t *testing.T) {
 	expectOpened(t, opened, 0)
 
 	on := off
-	on.Game = playing
+	on.Game = gameWithUnknownPath
 	expect(t, f, on, fromFile+" (passphrase.txt)", fromProfile+" (game profile)")
 	expect(t, f, off, fromFile+" (passphrase.txt)")
 }
@@ -388,26 +389,28 @@ func TestUnchangedProfileIsOpenedOnce(t *testing.T) {
 	writeProfile(t, channel, "1", "default", profileXML(""))
 	f, opened := countingFinder()
 	for range 3 {
-		expect(t, f, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+		expect(t, f, Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}, fromProfile+" (game profile)")
 	}
 	expectOpened(t, opened, 2)
 }
 
 func TestChangedProfileIsReadAgain(t *testing.T) {
 	channel := t.TempDir()
-	o := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+	o := Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}
 	f, opened := countingFinder()
 	for i, step := range []struct {
-		value string
-		ago   time.Duration
+		name, value string
+		ago         time.Duration
 	}{
-		{"canal", 3 * time.Hour},
-		{"comet", 2 * time.Hour},     // same size, other time
-		{"comet-two", 2 * time.Hour}, // other size, same time
+		{"first read", "canal", 3 * time.Hour},
+		{"same size, other time", "comet", 2 * time.Hour},
+		{"other size, same time", "comet-two", 2 * time.Hour},
 	} {
-		setChanged(t, writeProfile(t, channel, "0", "default", profileXML(step.value)), step.ago)
-		expect(t, f, o, step.value+" (game profile)")
-		expectOpened(t, opened, i+1)
+		t.Run(step.name, func(t *testing.T) {
+			setChanged(t, writeProfile(t, channel, "0", "default", profileXML(step.value)), step.ago)
+			expect(t, f, o, step.value+" (game profile)")
+			expectOpened(t, opened, i+1)
+		})
 	}
 }
 
@@ -415,8 +418,8 @@ func TestChangedProfileIsReadAgain(t *testing.T) {
 
 func TestYoungProfileIsReadAgain(t *testing.T) {
 	for _, tt := range []struct {
-		ago    time.Duration
-		opened int // in two rounds
+		ago               time.Duration
+		openedInTwoRounds int
 	}{
 		{2*time.Second - time.Millisecond, 2},
 		{2 * time.Second, 1},
@@ -427,9 +430,9 @@ func TestYoungProfileIsReadAgain(t *testing.T) {
 				setTime(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), time.Now().Add(-tt.ago))
 				f, opened := countingFinder()
 				for range 2 {
-					expect(t, f, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+					expect(t, f, Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}, fromProfile+" (game profile)")
 				}
-				expectOpened(t, opened, tt.opened)
+				expectOpened(t, opened, tt.openedInTwoRounds)
 			})
 		})
 	}
@@ -452,7 +455,7 @@ func TestFreshProfileStaysClosed(t *testing.T) {
 				channel := t.TempDir()
 				setTime(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), time.Now().Add(-tt.ago))
 				f, opened := countingFinder()
-				found, _ := f.Find(Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}})
+				found, _ := f.Find(Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}})
 				if len(found) != tt.opened {
 					t.Errorf("got %d candidates, want %d", len(found), tt.opened)
 				}
@@ -465,7 +468,7 @@ func TestFreshProfileStaysClosed(t *testing.T) {
 func TestFreshProfileKeepsOldResult(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		channel := t.TempDir()
-		o := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+		o := Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}
 		f, opened := countingFinder()
 		setTime(t, writeProfile(t, channel, "0", "default", profileXML("canal")), time.Now().Add(-time.Hour))
 		expect(t, f, o, "canal (game profile)")
@@ -485,7 +488,7 @@ func TestFreshProfileKeepsOldResult(t *testing.T) {
 func TestSecondSaveKeepsLastResult(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		channel := t.TempDir()
-		o := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+		o := Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}
 		f := new(Finder)
 		save := func(value string) {
 			setTime(t, writeProfile(t, channel, "0", "default", profileXML(value)), time.Now())
@@ -500,7 +503,7 @@ func TestSecondSaveKeepsLastResult(t *testing.T) {
 
 func TestUnreadableChangeKeepsLastResult(t *testing.T) {
 	channel := t.TempDir()
-	o := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+	o := Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}
 	f := new(Finder)
 	setChanged(t, writeProfile(t, channel, "0", "default", profileXML("canal")), 2*time.Hour)
 	expect(t, f, o, "canal (game profile)")
@@ -517,7 +520,7 @@ func TestFutureProfileIsOpenedOnce(t *testing.T) {
 	setChanged(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), -time.Hour)
 	f, opened := countingFinder()
 	for range 3 {
-		expect(t, f, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+		expect(t, f, Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}, fromProfile+" (game profile)")
 	}
 	expectOpened(t, opened, 1)
 }
@@ -525,7 +528,7 @@ func TestFutureProfileIsOpenedOnce(t *testing.T) {
 func TestForgetReadsAnUnchangedProfileAgain(t *testing.T) {
 	channel := t.TempDir()
 	writeProfile(t, channel, "0", "default", profileXML(fromProfile))
-	o := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+	o := Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}
 	f, opened := countingFinder()
 	f.Forget()
 	expect(t, f, o, fromProfile+" (game profile)")
@@ -583,7 +586,7 @@ func TestFailedReadIsTriedAgain(t *testing.T) {
 
 func TestUnlistedProfileIsForgotten(t *testing.T) {
 	channel := t.TempDir()
-	on := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+	on := Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}
 	off := Options{PluginDir: on.PluginDir}
 	f, opened := countingFinder()
 	path := writeProfile(t, channel, "0", "default", profileXML(fromProfile))
@@ -603,11 +606,11 @@ func TestUnlistedProfileIsForgotten(t *testing.T) {
 	expectOpened(t, opened, 3)
 }
 
-func TestDefaultRoots(t *testing.T) {
+func TestDefaultChannels(t *testing.T) {
 	const install = `C:\Program Files\Roberts Space Industries\StarCitizen\`
 	want := []string{install + "LIVE", install + "PTU", install + "EPTU"}
-	if !slices.Equal(DefaultRoots, want) {
-		t.Errorf("got %q, want %q", DefaultRoots, want)
+	if !slices.Equal(DefaultChannels, want) {
+		t.Errorf("got %q, want %q", DefaultChannels, want)
 	}
 }
 
@@ -676,6 +679,12 @@ func TestValid(t *testing.T) {
 	}
 }
 
+func TestSecretCannotBeCompared(t *testing.T) {
+	if reflect.TypeFor[Secret]().Comparable() {
+		t.Error("== compiles, and compares pointers instead of passphrases")
+	}
+}
+
 type refusedError struct{ secret Secret }
 
 func (e refusedError) Error() string { return fmt.Sprintf("refused: %v", e.secret) }
@@ -693,7 +702,7 @@ func TestSecretIsHidden(t *testing.T) {
 	channel := t.TempDir()
 	writeProfile(t, channel, "0", "default", profileXML(fromFile))
 	var used Finder
-	expect(t, &used, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromFile+" (game profile)")
+	expect(t, &used, Options{PluginDir: t.TempDir(), Game: gameWithUnknownPath, FallbackChannels: []string{channel}}, fromFile+" (game profile)")
 	type unexported struct{ secret Secret }
 	values := map[string]any{
 		"secret":     secret,

@@ -300,9 +300,9 @@ func TestSituationOrder(t *testing.T) {
 		f.Actor.State.Locomotion = l
 		return f
 	}
-	stale := walking(onFoot) // seat fields left over from before
-	stale.Actor.State.CrewRole = pilot
-	stale.Actor.State.OperatorMode = mining.Enum()
+	withLeftoverSeatFields := walking(onFoot)
+	withLeftoverSeatFields.Actor.State.CrewRole = pilot
+	withLeftoverSeatFields.Actor.State.OperatorMode = mining.Enum()
 	for _, tt := range []struct {
 		name string
 		f    *pb.TelemetryStreamResponse
@@ -322,7 +322,7 @@ func TestSituationOrder(t *testing.T) {
 		{"crew", seat(crew, flight), "crew"},
 		{"on foot", walking(onFoot), "on_foot"},
 		{"EVA", walking(eva), "on_foot"},
-		{"on foot with seat fields", stale, "on_foot"},
+		{"on foot with seat fields", withLeftoverSeatFields, "on_foot"},
 		{"unknown locomotion", walking(99), ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

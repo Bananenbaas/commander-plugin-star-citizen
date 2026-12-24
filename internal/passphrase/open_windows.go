@@ -16,11 +16,12 @@ func openShared(path string) (*os.File, error) {
 	if err != nil {
 		return nil, err
 	}
+	const noPathInErrors = ""
 	const share = windows.FILE_SHARE_READ | windows.FILE_SHARE_WRITE | windows.FILE_SHARE_DELETE
 	handle, err := windows.CreateFile(name, windows.GENERIC_READ, share, nil,
 		windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
 	if err != nil {
 		return nil, err
 	}
-	return os.NewFile(uintptr(handle), ""), nil
+	return os.NewFile(uintptr(handle), noPathInErrors), nil
 }

@@ -16,40 +16,40 @@ import (
 // The colors of a level, by the percentage that is shown.
 const (
 	colorGood = "#30E070"
-	colorLow  = "#FF9000" // below lowPercent
-	colorBad  = "#FF2020" // below badPercent
+	colorLow  = "#FF9000" // below lowBelowPercent
+	colorBad  = "#FF2020" // below badBelowPercent
 
-	lowPercent = 50
-	badPercent = 25
+	lowBelowPercent = 50
+	badBelowPercent = 25
 )
 
-// Numbers beyond these cannot be right, or say nothing on a button. They give
-// an empty text.
 const (
-	speedOfLight    = 299_792_458
-	kmPerSecondFrom = 10_000
-	maxAltitude     = 999_999         // m; the game sends 1,000,000 for "does not apply"
-	kmAltitude      = 10_000          // m; from here on in km
-	maxETA          = 99*60 + 59      // s; a quantum travel takes minutes
-	maxBodyTemp     = 100             // °C; and not below 0
-	maxCredits      = 999_999_999_999 // aUEC
-	maxCrimeStat    = 9               // the game's own scale ends at 5
+	speedOfLightMetersPerSecond = 299_792_458
+	altitudeDoesNotApplyMeters  = 1_000_000
+	maxAltitudeMeters           = altitudeDoesNotApplyMeters - 1
+	maxETASeconds               = 99*60 + 59
+	maxBodyTempCelsius          = 100
+	maxCreditsAUEC              = 999_999_999_999
+	maxCrimeStat                = 9
 )
 
-// unknown stands for a number that the game did not send or that is not
-// finite. Every comparison with it is false.
-var unknown = math.NaN()
+const (
+	minMetersPerSecondShownInKm = 10_000
+	minMetersShownInKm          = 10_000
+)
+
+var unknownNaN = math.NaN()
 
 func finite(n float64) float64 {
 	if math.IsInf(n, 0) {
-		return unknown
+		return unknownNaN
 	}
 	return n
 }
 
 func optional(n *float32) float64 {
 	if n == nil {
-		return unknown
+		return unknownNaN
 	}
 	return finite(float64(*n))
 }
@@ -60,7 +60,7 @@ func current(g *pb.Gauge) float64 {
 	if limit := finite(float64(g.GetMax())); limit > 0 {
 		return finite(float64(g.GetCurrent()))
 	}
-	return unknown
+	return unknownNaN
 }
 
 // part gives a gauge as a part of its maximum.
@@ -93,9 +93,9 @@ func level(part float64) (text, color string) {
 	switch {
 	case !ok:
 		return "", ""
-	case p < badPercent:
+	case p < badBelowPercent:
 		color = colorBad
-	case p < lowPercent:
+	case p < lowBelowPercent:
 		color = colorLow
 	default:
 		color = colorGood
@@ -103,44 +103,44 @@ func level(part float64) (text, color string) {
 	return percentText(part), color
 }
 
-func speedText(speed float64) string {
-	n, ok := whole(speed, speedOfLight)
+func speedText(metersPerSecond float64) string {
+	n, ok := whole(metersPerSecond, speedOfLightMetersPerSecond)
 	switch {
 	case !ok:
 		return ""
-	case n < kmPerSecondFrom:
+	case n < minMetersPerSecondShownInKm:
 		return strconv.Itoa(n) + " m/s"
 	}
 	return withThousandsSeparators(int64(math.Round(float64(n)/1000))) + " km/s"
 }
 
 func altitudeText(meters float64) string {
-	n, ok := whole(meters, maxAltitude)
+	n, ok := whole(meters, maxAltitudeMeters)
 	switch {
 	case !ok:
 		return ""
-	case n < kmAltitude:
+	case n < minMetersShownInKm:
 		return strconv.Itoa(n) + " m"
 	}
 	return strconv.FormatFloat(float64(n)/1000, 'f', 1, 64) + " km"
 }
 
 func etaText(seconds float64) string {
-	if n, ok := whole(seconds, maxETA); ok {
+	if n, ok := whole(seconds, maxETASeconds); ok {
 		return fmt.Sprintf("%d:%02d", n/60, n%60)
 	}
 	return ""
 }
 
 func bodyTempText(celsius float64) string {
-	if n, ok := whole(celsius, maxBodyTemp); ok {
+	if n, ok := whole(celsius, maxBodyTempCelsius); ok {
 		return strconv.Itoa(n) + " °C"
 	}
 	return ""
 }
 
 func creditsText(balance int64) string {
-	if balance <= 0 || balance > maxCredits {
+	if balance <= 0 || balance > maxCreditsAUEC {
 		return ""
 	}
 	return withThousandsSeparators(balance)
@@ -172,8 +172,8 @@ func shipName(name, class string) string {
 	if i := strings.LastIndexByte(name, '_'); i > 0 && isNumberSuffix(name[i:]) {
 		name = name[:i]
 	}
-	if _, model, ok := strings.Cut(name, "_"); ok && model != "" {
-		name = model // without the maker
+	if _, withoutMaker, ok := strings.Cut(name, "_"); ok && withoutMaker != "" {
+		name = withoutMaker
 	}
 	return strings.ReplaceAll(name, "_", " ")
 }

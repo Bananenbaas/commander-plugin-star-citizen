@@ -135,14 +135,13 @@ var signals = []struct {
 	{"crimestat", "CrimeStat", func(v *view) bool { return v.actor.GetCrimeStat() > 0 }},
 	{"downed", "Downed", func(v *view) bool { return v.kept.life.downed }},
 	{"dead", "Dead", func(v *view) bool { return v.kept.life.dead }},
-	{"low_oxygen", "Oxygen low", func(v *view) bool { return part(v.vitals.GetOxygen()) < lowOxygen }},
-	{"low_fuel", "Fuel low", func(v *view) bool { return v.fuel() < lowFuel }},
+	{"low_oxygen", "Oxygen low", func(v *view) bool { return part(v.vitals.GetOxygen()) < lowOxygenPart }},
+	{"low_fuel", "Fuel low", func(v *view) bool { return v.fuel() < lowFuelPart }},
 }
 
-// Parts of a full tank.
 const (
-	lowOxygen = 0.3
-	lowFuel   = 0.2
+	lowOxygenPart = 0.3
+	lowFuelPart   = 0.2
 )
 
 // isOut tells whether a part of the ship is out or on its way out.
@@ -168,6 +167,8 @@ func anyLamp(a *pb.VehicleAnnunciator, is func(lamp) bool) bool {
 	return is(a.GetPwr()) || is(a.GetWpn()) || is(a.GetThr()) || is(a.GetShld()) || is(a.GetCool()) ||
 		is(a.GetQdrv()) || is(a.GetRadr()) || is(a.GetProx()) || is(a.GetHit()) || is(a.GetMisl())
 }
+
+const uninjuredHealth = 100
 
 const statusID = "status"
 
@@ -229,7 +230,7 @@ var values = []struct {
 		return altitudeText(float64(instruments.GetRadarAltitude())), ""
 	}},
 	// Not a part of the maximum: an injury lowers that too, and would not show.
-	{"health", "Health", func(v *view) (string, string) { return level(current(v.vitals.GetHealth()) / 100) }},
+	{"health", "Health", func(v *view) (string, string) { return level(current(v.vitals.GetHealth()) / uninjuredHealth) }},
 	{"oxygen", "Oxygen", func(v *view) (string, string) { return level(part(v.vitals.GetOxygen())) }},
 	{"hunger", "Food", func(v *view) (string, string) { return percentText(part(v.vitals.GetHunger())), "" }},
 	{"thirst", "Drink", func(v *view) (string, string) { return percentText(part(v.vitals.GetThirst())), "" }},
@@ -237,11 +238,12 @@ var values = []struct {
 		return bodyTempText(current(v.vitals.GetBodyTemperature())), ""
 	}},
 	{"location", "Location", func(v *view) (string, string) {
-		places := v.actor.GetLocation().GetHierarchy() // the outermost first
-		if len(places) == 0 {
+		outermostFirst := v.actor.GetLocation().GetHierarchy()
+		if len(outermostFirst) == 0 {
 			return "", ""
 		}
-		return clean(places[len(places)-1].GetDisplayName()), ""
+		innermost := outermostFirst[len(outermostFirst)-1]
+		return clean(innermost.GetDisplayName()), ""
 	}},
 	{"objective", "Mission objective", func(v *view) (string, string) {
 		if !isTracked(v.actor.GetTrackedContract()) {
@@ -262,7 +264,7 @@ var values = []struct {
 // sends 0 for "not known", so it is unknown until this ship has sent more.
 func (v *view) fuel() float64 {
 	if !v.kept.fuelKnown {
-		return unknown
+		return unknownNaN
 	}
 	return hydrogen(v.ship)
 }
@@ -270,7 +272,7 @@ func (v *view) fuel() float64 {
 func hydrogen(ship *pb.VehicleState) float64 {
 	instruments := ship.GetFlight().GetInstruments()
 	if instruments == nil {
-		return unknown
+		return unknownNaN
 	}
 	return finite(float64(instruments.GetHydrogenFuel()))
 }
