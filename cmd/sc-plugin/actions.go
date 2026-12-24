@@ -15,6 +15,7 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/catalog"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 const (
@@ -35,23 +36,31 @@ type press struct {
 }
 
 type waitingPress struct {
-	action catalog.Action
-	at     time.Time
+	gameAction string
+	name       string
+	at         time.Time
 }
 
 type worker struct {
-	trigger func(ctx context.Context, gameAction string) (pb.TriggerGameActionStatus, error)
-	faults  *faults
-	queue   chan waitingPress
-	lines   chan string
+	trigger  func(ctx context.Context, gameAction string) (pb.TriggerGameActionStatus, error)
+	texts    *texts.Texts
+	features []string
+	faults   *faults
+	queue    chan waitingPress
+	lines    chan string
 }
 
-func newWorker(trigger func(context.Context, string) (pb.TriggerGameActionStatus, error), log func(string)) *worker {
+func newWorker(
+	trigger func(context.Context, string) (pb.TriggerGameActionStatus, error),
+	t *texts.Texts, features []string, log func(string),
+) *worker {
 	return &worker{
-		trigger: trigger,
-		faults:  newFaults("an action", log),
-		queue:   make(chan waitingPress, maxWaitingPresses),
-		lines:   make(chan string),
+		trigger:  trigger,
+		texts:    t,
+		features: features,
+		faults:   newFaults("an action", log),
+		queue:    make(chan waitingPress, maxWaitingPresses),
+		lines:    make(chan string),
 	}
 }
 
@@ -60,11 +69,15 @@ func (w *worker) offer(p press) (line string) {
 	if !known {
 		return lineUnknown(p.actionID)
 	}
+	name := w.texts.Actions[action.ID].Name
+	if !action.IsFor(w.features) {
+		return lineNeedsConfirm(name)
+	}
 	select {
-	case w.queue <- waitingPress{action, p.at}:
+	case w.queue <- waitingPress{action.Game, name, p.at}:
 		return noLine
 	default:
-		return lineDropped(action)
+		return lineDropped(name)
 	}
 }
 
@@ -89,13 +102,13 @@ func (w *worker) run(ctx context.Context) {
 
 func (w *worker) handle(ctx context.Context, p waitingPress) (line string) {
 	if time.Since(p.at) > maxPressAge {
-		return lineDropped(p.action)
+		return lineDropped(p.name)
 	}
 	ctx, cancel := context.WithTimeout(ctx, actionLimit)
 	defer cancel()
 	w.faults.contain(func() {
-		answer, err := w.trigger(ctx, p.action.Game)
-		line = lineAnswer(p.action, answer, err)
+		answer, err := w.trigger(ctx, p.gameAction)
+		line = lineAnswer(p.name, answer, err)
 	})
 	return line
 }
@@ -107,22 +120,26 @@ func lineUnknown(actionID string) string {
 	return fmt.Sprintf("%s %q", lineUnknownAction, actionID)
 }
 
-func lineDropped(a catalog.Action) string { return a.Name + ": dropped, the press came too late" }
+func lineNeedsConfirm(name string) string {
+	return name + ": not sent, because this version of Commander can't ask you to confirm it"
+}
 
-func lineAnswer(a catalog.Action, answer pb.TriggerGameActionStatus, err error) string {
+func lineDropped(name string) string { return name + ": dropped, the press came too late" }
+
+func lineAnswer(name string, answer pb.TriggerGameActionStatus, err error) string {
 	switch {
 	case errors.Is(err, telemetry.ErrNotConnected):
-		return a.Name + ": no answer, the game is not connected"
+		return name + ": no answer, the game is not connected"
 	case errors.Is(err, telemetry.ErrNotListed):
-		return a.Name + " is not available in this game version or with Game Telemetry Actions off"
+		return name + " is not available in this game version or with Game Telemetry Actions off"
 	case status.Code(err) == codes.PermissionDenied:
 		return lineActionsOff
 	case err != nil:
-		return a.Name + ": " + status.Code(err).String()
+		return name + ": " + status.Code(err).String()
 	case answer == pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_OK:
 		return noLine
 	}
-	return a.Name + ": " + strings.TrimPrefix(answer.String(), "TRIGGER_GAME_ACTION_STATUS_")
+	return name + ": " + strings.TrimPrefix(answer.String(), "TRIGGER_GAME_ACTION_STATUS_")
 }
 
 const maxActionListLines = 40

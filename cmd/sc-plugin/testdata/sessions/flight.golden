@@ -30,83 +30,351 @@
      0 {"signal":{"id":"dead","on":false}}
      0 {"signal":{"id":"low_oxygen","on":false}}
      0 {"signal":{"id":"low_fuel","on":false}}
-     0 {"value":{"id":"status","text":"Offline"}}
-     0 {"value":{"id":"situation","text":""}}
-     0 {"value":{"id":"ship","text":""}}
-     0 {"value":{"id":"shields","text":""}}
-     0 {"value":{"id":"hull","text":""}}
-     0 {"value":{"id":"fuel","text":""}}
-     0 {"value":{"id":"quantum_fuel","text":""}}
-     0 {"value":{"id":"quantum_eta","text":""}}
      0 {"value":{"id":"speed","text":""}}
      0 {"value":{"id":"speed_or_eta","text":""}}
      0 {"value":{"id":"altitude","text":""}}
+     0 {"value":{"id":"altitude_sea_level","text":""}}
+     0 {"value":{"id":"vertical_speed","text":""}}
+     0 {"value":{"id":"heading","text":""}}
+     0 {"value":{"id":"g_force","text":""}}
+     0 {"value":{"id":"g_force_peak","text":""}}
+     0 {"value":{"id":"shields","text":""}}
+     0 {"value":{"id":"shield_front","text":""}}
+     0 {"value":{"id":"shield_back","text":""}}
+     0 {"value":{"id":"shield_left","text":""}}
+     0 {"value":{"id":"shield_right","text":""}}
+     0 {"value":{"id":"hull","text":""}}
+     0 {"value":{"id":"fuel","text":""}}
+     0 {"value":{"id":"quantum_fuel","text":""}}
+     0 {"value":{"id":"boost_reserves","text":""}}
+     0 {"value":{"id":"boost_critical","text":""}}
+     0 {"value":{"id":"boost","text":""}}
+     0 {"value":{"id":"boost_output","text":""}}
+     0 {"value":{"id":"quantum_travel","text":""}}
+     0 {"value":{"id":"quantum_destination","text":""}}
+     0 {"value":{"id":"quantum_eta","text":""}}
+     0 {"value":{"id":"quantum_distance","text":""}}
+     0 {"value":{"id":"quantum_spool","text":""}}
+     0 {"value":{"id":"quantum_calibration","text":""}}
+     0 {"value":{"id":"master_mode","text":""}}
+     0 {"value":{"id":"master_mode_spool","text":""}}
+     0 {"value":{"id":"operator_mode","text":""}}
+     0 {"value":{"id":"decoupled","text":""}}
+     0 {"value":{"id":"situation","text":""}}
+     0 {"value":{"id":"crew_role","text":""}}
+     0 {"value":{"id":"seat_name","text":""}}
+     0 {"value":{"id":"movement","text":""}}
+     0 {"value":{"id":"player_event","text":""}}
+     0 {"value":{"id":"weapon_preset","text":""}}
+     0 {"value":{"id":"weapon_preset_number","text":""}}
+     0 {"value":{"id":"weapons_ready","text":""}}
+     0 {"value":{"id":"decoys","text":""}}
+     0 {"value":{"id":"noise","text":""}}
+     0 {"value":{"id":"gimbals","text":""}}
+     0 {"value":{"id":"staggered_fire","text":""}}
+     0 {"value":{"id":"weapon_1_name","text":""}}
+     0 {"value":{"id":"weapon_1_status","text":""}}
+     0 {"value":{"id":"weapon_1_in_preset","text":""}}
+     0 {"value":{"id":"weapon_2_name","text":""}}
+     0 {"value":{"id":"weapon_2_status","text":""}}
+     0 {"value":{"id":"weapon_2_in_preset","text":""}}
+     0 {"value":{"id":"weapon_3_name","text":""}}
+     0 {"value":{"id":"weapon_3_status","text":""}}
+     0 {"value":{"id":"weapon_3_in_preset","text":""}}
+     0 {"value":{"id":"weapon_4_name","text":""}}
+     0 {"value":{"id":"weapon_4_status","text":""}}
+     0 {"value":{"id":"weapon_4_in_preset","text":""}}
+     0 {"value":{"id":"weapon_5_name","text":""}}
+     0 {"value":{"id":"weapon_5_status","text":""}}
+     0 {"value":{"id":"weapon_5_in_preset","text":""}}
+     0 {"value":{"id":"weapon_6_name","text":""}}
+     0 {"value":{"id":"weapon_6_status","text":""}}
+     0 {"value":{"id":"weapon_6_in_preset","text":""}}
+     0 {"value":{"id":"weapon_7_name","text":""}}
+     0 {"value":{"id":"weapon_7_status","text":""}}
+     0 {"value":{"id":"weapon_7_in_preset","text":""}}
+     0 {"value":{"id":"weapon_8_name","text":""}}
+     0 {"value":{"id":"weapon_8_status","text":""}}
+     0 {"value":{"id":"weapon_8_in_preset","text":""}}
+     0 {"value":{"id":"advanced_hud_scm","text":""}}
+     0 {"value":{"id":"advanced_hud_nav","text":""}}
+     0 {"value":{"id":"advanced_hud_labels","text":""}}
+     0 {"value":{"id":"course_prediction","text":""}}
+     0 {"value":{"id":"precision_lines","text":""}}
+     0 {"value":{"id":"lag_pips","text":""}}
+     0 {"value":{"id":"single_pip","text":""}}
+     0 {"value":{"id":"fading_pips","text":""}}
+     0 {"value":{"id":"magnified_weapon_ui","text":""}}
+     0 {"value":{"id":"fallback_convergence","text":""}}
+     0 {"value":{"id":"missile_warning","text":""}}
+     0 {"value":{"id":"hit_warning","text":""}}
+     0 {"value":{"id":"proximity_warning","text":""}}
+     0 {"value":{"id":"shield_warning","text":""}}
+     0 {"value":{"id":"weapon_warning","text":""}}
+     0 {"value":{"id":"power_warning","text":""}}
+     0 {"value":{"id":"thruster_warning","text":""}}
+     0 {"value":{"id":"cooling_warning","text":""}}
+     0 {"value":{"id":"quantum_drive_warning","text":""}}
+     0 {"value":{"id":"radar_warning","text":""}}
+     0 {"value":{"id":"gear","text":""}}
+     0 {"value":{"id":"landed","text":""}}
+     0 {"value":{"id":"lights","text":""}}
+     0 {"value":{"id":"doors","text":""}}
+     0 {"value":{"id":"door_locks","text":""}}
+     0 {"value":{"id":"vtol","text":""}}
+     0 {"value":{"id":"transformation","text":""}}
+     0 {"value":{"id":"light_amplification","text":""}}
+     0 {"value":{"id":"ship","text":""}}
+     0 {"value":{"id":"ship_manufacturer","text":""}}
+     0 {"value":{"id":"vehicle_type","text":""}}
+     0 {"value":{"id":"location","text":""}}
+     0 {"value":{"id":"location_path","text":""}}
+     0 {"value":{"id":"star_system","text":""}}
+     0 {"value":{"id":"armistice","text":""}}
+     0 {"value":{"id":"crimestat","text":""}}
+     0 {"value":{"id":"jurisdiction","text":""}}
+     0 {"value":{"id":"breathable","text":""}}
+     0 {"value":{"id":"external_temp","text":""}}
+     0 {"value":{"id":"pressure","text":""}}
+     0 {"value":{"id":"atmospheric_density","text":""}}
+     0 {"value":{"id":"gravity","text":""}}
+     0 {"value":{"id":"radiation","text":""}}
+     0 {"value":{"id":"credits","text":""}}
+     0 {"value":{"id":"objective","text":""}}
+     0 {"value":{"id":"objectives_completed","text":""}}
+     0 {"value":{"id":"contract_time_left","text":""}}
+     0 {"value":{"id":"contract","text":""}}
+     0 {"value":{"id":"contract_giver","text":""}}
      0 {"value":{"id":"health","text":""}}
-     0 {"value":{"id":"oxygen","text":""}}
      0 {"value":{"id":"hunger","text":""}}
      0 {"value":{"id":"thirst","text":""}}
+     0 {"value":{"id":"oxygen","text":""}}
+     0 {"value":{"id":"heart_rate","text":""}}
      0 {"value":{"id":"body_temp","text":""}}
-     0 {"value":{"id":"location","text":""}}
-     0 {"value":{"id":"objective","text":""}}
-     0 {"value":{"id":"credits","text":""}}
-     0 {"value":{"id":"crimestat","text":""}}
+     0 {"value":{"id":"intoxication","text":""}}
+     0 {"value":{"id":"cruise","text":""}}
+     0 {"value":{"id":"speed_limiter","text":""}}
+     0 {"value":{"id":"g_safe","text":""}}
+     0 {"value":{"id":"g_safe_disabled_by_boost","text":""}}
+     0 {"value":{"id":"spacebrake_boost","text":""}}
+     0 {"value":{"id":"esp","text":""}}
+     0 {"value":{"id":"proximity_assist","text":""}}
+     0 {"value":{"id":"proximity_assist_landing","text":""}}
+     0 {"value":{"id":"stability_assist","text":""}}
+     0 {"value":{"id":"gravity_compensation","text":""}}
+     0 {"value":{"id":"wind_compensation","text":""}}
+     0 {"value":{"id":"command_behavior","text":""}}
+     0 {"value":{"id":"ifcs_core","text":""}}
+     0 {"value":{"id":"power","text":""}}
+     0 {"value":{"id":"engines","text":""}}
+     0 {"value":{"id":"weapons_power","text":""}}
+     0 {"value":{"id":"shield_generators","text":""}}
+     0 {"value":{"id":"shield_emitters","text":""}}
+     0 {"value":{"id":"coolers","text":""}}
+     0 {"value":{"id":"sensors","text":""}}
+     0 {"value":{"id":"life_support","text":""}}
+     0 {"value":{"id":"gravity_generators","text":""}}
+     0 {"value":{"id":"status","text":"Offline"}}
+     0 {"value":{"id":"player_name","text":""}}
+     0 {"value":{"id":"game_mode","text":""}}
+     0 {"value":{"id":"pause_menu","text":""}}
+     0 {"value":{"id":"universe_time","text":""}}
+     0 {"value":{"id":"server_time","text":""}}
+     0 {"value":{"id":"shard","text":""}}
+     0 {"value":{"id":"fps","text":""}}
+     0 {"value":{"id":"frame_time","text":""}}
+     0 {"value":{"id":"main_thread_time","text":""}}
+     0 {"value":{"id":"render_thread_time","text":""}}
+     0 {"value":{"id":"gpu_frame_time","text":""}}
+     0 {"value":{"id":"video_memory_used","text":""}}
+     0 {"value":{"id":"video_memory_budget","text":""}}
+     0 {"value":{"id":"server_ping","text":""}}
+     0 {"value":{"id":"packet_loss","text":""}}
+     0 {"value":{"id":"network_received","text":""}}
+     0 {"value":{"id":"network_sent","text":""}}
+     0 {"value":{"id":"server_fps","text":""}}
+     0 {"value":{"id":"server_frame_time_min","text":""}}
+     0 {"value":{"id":"server_frame_time_max","text":""}}
+     0 {"value":{"id":"server_hitches","text":""}}
+     0 {"value":{"id":"ff_pitch_resistance","text":""}}
+     0 {"value":{"id":"ff_pitch_damping","text":""}}
+     0 {"value":{"id":"ff_roll_resistance","text":""}}
+     0 {"value":{"id":"ff_roll_damping","text":""}}
+     0 {"value":{"id":"ff_yaw_resistance","text":""}}
+     0 {"value":{"id":"ff_yaw_damping","text":""}}
+     0 {"value":{"id":"ff_lateral_resistance","text":""}}
+     0 {"value":{"id":"ff_lateral_damping","text":""}}
+     0 {"value":{"id":"ff_longitudinal_resistance","text":""}}
+     0 {"value":{"id":"ff_longitudinal_damping","text":""}}
+     0 {"value":{"id":"ff_vertical_resistance","text":""}}
+     0 {"value":{"id":"ff_vertical_damping","text":""}}
+     0 {"value":{"id":"ff_gunfire","text":""}}
+     0 {"value":{"id":"ff_stick_shaker","text":""}}
      0 {"log":"SC Link dev"}
      0 {"log":"waiting for the game (Unavailable)"}
   5000 {"value":{"id":"status","text":"Connected"}}
-  5000 {"log":"game actions 1/6: v_toggle_landing_system, v_lights, v_flightready, v_vtol_toggle, v_power_toggle, v_power_toggle_shields, v_power_toggle_weapons, v_power_toggle_thrusters"}
-  5000 {"log":"game actions 2/6: v_ifcs_vector_decoupling_toggle, v_ifcs_throttle_swap_mode, v_master_mode_cycle, v_toggle_qdrive_engagement, v_set_quantum_mode, v_set_flight_mode, v_set_guns_mode"}
-  5000 {"log":"game actions 3/6: v_set_mining_mode, v_set_salvage_mode, v_set_scan_mode, v_scanning_trigger_scan, v_invoke_ping, v_mining_use_consumable1, v_mining_use_consumable2, v_mining_use_consumable3"}
-  5000 {"log":"game actions 4/6: v_mining_use_permanent_modifier, v_toggle_mining_laser_type, v_jettison_volatile_cargo, v_salvage_focus_fracture, v_salvage_focus_disintegrate, v_salvage_focus_all_heads"}
-  5000 {"log":"game actions 5/6: v_salvage_focus_left, v_salvage_focus_right, v_salvage_cycle_modifiers_focused, v_salvage_toggle_gimbal_mode, v_light_amplification_toggle, v_atc_request"}
-  5000 {"log":"game actions 6/6: v_atc_loading_area_request"}
-  5000 {"log":"game actions: 36 offered; not among them: none"}
+  5000 {"log":"game actions 1/26: v_toggle_landing_system, v_deploy_landing_system, v_retract_landing_system, v_lights, v_lights_on, v_lights_off, v_toggle_all_doors, v_open_all_doors, v_close_all_doors"}
+  5000 {"log":"game actions 2/26: v_toggle_all_doorlocks, v_lock_all_doors, v_unlock_all_doors, v_toggle_all_portlocks, v_lock_all_ports, v_unlock_all_ports, v_vtol_toggle, v_vtol_on, v_vtol_off, v_transform_cycle"}
+  5000 {"log":"game actions 3/26: v_transform_deploy, v_transform_retract, v_light_amplification_toggle, v_light_amplification_on, v_light_amplification_off, v_toggle_qdrive_engagement, v_master_mode_cycle"}
+  5000 {"log":"game actions 4/26: v_master_mode_set_scm, v_master_mode_set_nav, v_set_flight_mode, v_set_guns_mode, v_set_quantum_mode, v_set_scan_mode, v_set_mining_mode, v_set_salvage_mode, v_set_refuel_mode"}
+  5000 {"log":"game actions 5/26: v_operator_mode_cycle_forward, v_operator_mode_cycle_back, v_ifcs_vector_decoupling_toggle, v_ifcs_vector_decoupling_on, v_ifcs_vector_decoupling_off, v_atc_request"}
+  5000 {"log":"game actions 6/26: v_atc_loading_area_request, v_toggle_docking_request, v_target_hail, v_flightready, v_power_toggle, v_power_set_on, v_power_set_off, v_power_toggle_thrusters"}
+  5000 {"log":"game actions 7/26: v_power_set_thrusters_on, v_power_set_thrusters_off, v_power_toggle_weapons, v_power_set_weapons_on, v_power_set_weapons_off, v_power_toggle_shields, v_power_set_shields_on"}
+  5000 {"log":"game actions 8/26: v_power_set_shields_off, v_ifcs_throttle_swap_mode, v_ifcs_throttle_set_sticky, v_ifcs_throttle_set_normal, v_ifcs_speed_limiter_toggle, v_ifcs_speed_limiter_on"}
+  5000 {"log":"game actions 9/26: v_ifcs_speed_limiter_off, v_ifcs_speed_limiter_up, v_ifcs_speed_limiter_down, v_ifcs_toggle_gforce_safety, v_ifcs_gsafe_on, v_ifcs_gsafe_off, v_ifcs_toggle_esp"}
+  5000 {"log":"game actions 10/26: v_ifcs_proximity_assist_toggle, v_ifcs_proximity_assist_on, v_ifcs_proximity_assist_off, v_ifcs_stability_toggle, v_ifcs_stability_on, v_ifcs_stability_off"}
+  5000 {"log":"game actions 11/26: v_ifcs_gravity_compensation_toggle, v_ifcs_gravity_compensation_on, v_ifcs_gravity_compensation_off, v_ifcs_wind_compensation_toggle, v_ifcs_wind_compensation_on"}
+  5000 {"log":"game actions 12/26: v_ifcs_wind_compensation_off, v_ifcs_command_toggle, v_ifcs_command_on, v_ifcs_command_off, v_ifcs_core_toggle, v_ifcs_core_on, v_ifcs_core_off, v_ifcs_reset_gmeter_max"}
+  5000 {"log":"game actions 13/26: v_weapon_gimbals_state_toggle, v_weapon_gimbals_state_set_locked, v_weapon_gimbals_state_set_unlocked, v_weapon_staggered_fire_toggle, v_weapon_staggered_fire_on"}
+  5000 {"log":"game actions 14/26: v_weapon_staggered_fire_off, v_flight_advanced_hud_toggle, v_flight_advanced_hud_on, v_flight_advanced_hud_off, v_weapon_pip_prec_line_toggle, v_weapon_pip_prec_line_on"}
+  5000 {"log":"game actions 15/26: v_weapon_pip_prec_line_off, v_weapon_pip_toggle_lead_lag, v_weapon_pip_set_lag, v_weapon_pip_set_lead, v_weapon_pip_combination_type_toggle"}
+  5000 {"log":"game actions 16/26: v_weapon_pip_combination_type_set_single, v_weapon_pip_combination_type_set_combined_weapon_group, v_weapon_pip_fade_toggle, v_weapon_pip_fade_on, v_weapon_pip_fade_off"}
+  5000 {"log":"game actions 17/26: v_weapon_ui_scale_toggle, v_weapon_ui_scale_on, v_weapon_ui_scale_off, v_scanning_trigger_scan, v_invoke_ping, v_inc_scan_focus_level, v_dec_scan_focus_level"}
+  5000 {"log":"game actions 18/26: v_toggle_mining_laser_type, v_mining_use_consumable1, v_mining_use_consumable2, v_mining_use_consumable3, v_mining_use_permanent_modifier, v_salvage_focus_all_heads"}
+  5000 {"log":"game actions 19/26: v_salvage_focus_left, v_salvage_focus_right, v_salvage_focus_fracture, v_salvage_focus_disintegrate, v_salvage_cycle_modifiers_focused, v_salvage_cycle_modifiers_left"}
+  5000 {"log":"game actions 20/26: v_salvage_cycle_modifiers_right, v_salvage_cycle_modifiers_structural, v_salvage_increase_beam_spacing, v_salvage_decrease_beam_spacing, v_salvage_toggle_beam_spacing_axis"}
+  5000 {"log":"game actions 21/26: v_salvage_toggle_gimbal_mode, v_salvage_reset_gimbal, tractor_beam_vehicle_increase_distance, tractor_beam_vehicle_decrease_distance, mobiglas, v_starmap, pc_pit_inventory"}
+  5000 {"log":"game actions 22/26: toggle_flashlight, toggleEquipHelmet, visor_wipe, v_enter_remote_turret_1, v_enter_remote_turret_2, v_enter_remote_turret_3, foip_pushtotalk, foip_pushtotalk_proximity"}
+  5000 {"log":"game actions 23/26: foip_cyclechannel, foip_viewownplayer, headtrack_enabled, headtrack_recenter_device, hmd_toggle, hmd_theater_mode_toggle, hmd_recenter, emote_wave, emote_greet, emote_salute"}
+  5000 {"log":"game actions 24/26: emote_agree, emote_disagree, emote_point, emote_come, emote_wait, emote_clap, emote_cheer, emote_dance, emote_laugh, emote_bow, emote_launch, emote_atease, emote_attention"}
+  5000 {"log":"game actions 25/26: emote_sit, emote_sleep, emote_whistle, emote_flex, emote_flirt, emote_gloat, emote_taunt, emote_threaten, emote_rude, emote_chicken, emote_angry, emote_cry, emote_bored, emote_blah"}
+  5000 {"log":"game actions 26/26: emote_burp, emote_gasp, emote_smell, emote_failure, v_self_destruct, v_eject, v_emergency_exit, v_jettison_volatile_cargo"}
+  5000 {"log":"game actions: 193 offered; not among them: none"}
   5000 {"log":"connected to the game (passphrase from game profile)"}
   5107 {"value":{"id":"status","text":"Menu"}}
   5797 {"value":{"id":"status","text":"Loading"}}
   6027 {"signal":{"id":"in_game","on":true}}
   6027 {"signal":{"id":"armistice","on":true}}
-  6027 {"value":{"id":"status","text":"In game"}}
+  6027 {"value":{"id":"movement","text":"On foot"}}
+  6027 {"value":{"id":"location","text":"Area18"}}
+  6027 {"value":{"id":"location_path","text":"Stanton, ArcCorp, Area18"}}
+  6027 {"value":{"id":"star_system","text":"Stanton"}}
+  6027 {"value":{"id":"armistice","text":"Yes"}}
+  6027 {"value":{"id":"crimestat","text":"0"}}
+  6027 {"value":{"id":"jurisdiction","text":"Invented Law"}}
+  6027 {"value":{"id":"breathable","text":"Yes"}}
+  6027 {"value":{"id":"external_temp","text":"21 °C"}}
+  6027 {"value":{"id":"pressure","text":"1013 hPa"}}
+  6027 {"value":{"id":"gravity","text":"1.00 G"}}
+  6027 {"value":{"id":"radiation","text":"0.000"}}
+  6027 {"value":{"id":"credits","text":"1,234,567"}}
+  6027 {"value":{"id":"objective","text":"Bring the crate to Port Tressler"}}
+  6027 {"value":{"id":"objectives_completed","text":"0/2"}}
+  6027 {"value":{"id":"contract","text":"Test delivery"}}
+  6027 {"value":{"id":"contract_giver","text":"Test Giver"}}
   6027 {"value":{"id":"health","text":"100%","color":"#30E070"}}
-  6027 {"value":{"id":"oxygen","text":"98%","color":"#30E070"}}
   6027 {"value":{"id":"hunger","text":"64%"}}
   6027 {"value":{"id":"thirst","text":"57%"}}
+  6027 {"value":{"id":"oxygen","text":"98%","color":"#30E070"}}
+  6027 {"value":{"id":"heart_rate","text":"72 BPM"}}
   6027 {"value":{"id":"body_temp","text":"37 °C"}}
-  6027 {"value":{"id":"location","text":"Area18"}}
-  6027 {"value":{"id":"objective","text":"Bring the crate to Port Tressler"}}
-  6027 {"value":{"id":"credits","text":"1,234,567"}}
-  6027 {"value":{"id":"crimestat","text":"0"}}
+  6027 {"value":{"id":"intoxication","text":"Sober"}}
+  6027 {"value":{"id":"status","text":"In game"}}
+  6027 {"value":{"id":"player_name","text":"InventedPilot"}}
+  6027 {"value":{"id":"game_mode","text":"Persistent Universe"}}
+  6027 {"value":{"id":"pause_menu","text":"Closed"}}
   6600 {"signal":{"id":"on_foot","on":true}}
   6600 {"value":{"id":"situation","text":"On foot or EVA"}}
   6947 {"signal":{"id":"gear","on":true}}
   6947 {"signal":{"id":"landed","on":true}}
   6947 {"signal":{"id":"scm","on":true}}
-  7100 {"value":{"id":"ship","text":"Avenger Titan"}}
+  7100 {"value":{"id":"speed","text":"0 m/s"}}
+  7100 {"value":{"id":"speed_or_eta","text":"0 m/s"}}
+  7100 {"value":{"id":"altitude","text":"4 m"}}
+  7100 {"value":{"id":"altitude_sea_level","text":"120 m"}}
+  7100 {"value":{"id":"vertical_speed","text":"0 m/s"}}
+  7100 {"value":{"id":"heading","text":"270°"}}
+  7100 {"value":{"id":"g_force","text":"1.0 G"}}
+  7100 {"value":{"id":"g_force_peak","text":"3.0 G"}}
   7100 {"value":{"id":"shields","text":"0%","color":"#FF2020"}}
   7100 {"value":{"id":"hull","text":"97%","color":"#30E070"}}
   7100 {"value":{"id":"fuel","text":"74%","color":"#30E070"}}
   7100 {"value":{"id":"quantum_fuel","text":"61%"}}
-  7100 {"value":{"id":"speed","text":"0 m/s"}}
-  7100 {"value":{"id":"speed_or_eta","text":"0 m/s"}}
-  7100 {"value":{"id":"altitude","text":"4 m"}}
+  7100 {"value":{"id":"boost_reserves","text":"100%"}}
+  7100 {"value":{"id":"boost_critical","text":"No"}}
+  7100 {"value":{"id":"boost","text":"Off"}}
+  7100 {"value":{"id":"boost_output","text":"0%"}}
+  7100 {"value":{"id":"master_mode","text":"SCM"}}
+  7100 {"value":{"id":"master_mode_spool","text":"Ready"}}
+  7100 {"value":{"id":"operator_mode","text":"Flight"}}
+  7100 {"value":{"id":"decoupled","text":"Off"}}
+  7100 {"value":{"id":"crew_role","text":"Pilot"}}
+  7100 {"value":{"id":"seat_name","text":"Pilot Seat"}}
+  7100 {"value":{"id":"movement","text":"Seated"}}
+  7100 {"value":{"id":"advanced_hud_scm","text":"Off"}}
+  7100 {"value":{"id":"advanced_hud_nav","text":"Off"}}
+  7100 {"value":{"id":"advanced_hud_labels","text":"Off"}}
+  7100 {"value":{"id":"course_prediction","text":"Off"}}
+  7100 {"value":{"id":"missile_warning","text":"None"}}
+  7100 {"value":{"id":"hit_warning","text":"None"}}
+  7100 {"value":{"id":"proximity_warning","text":"None"}}
+  7100 {"value":{"id":"shield_warning","text":"None"}}
+  7100 {"value":{"id":"weapon_warning","text":"None"}}
+  7100 {"value":{"id":"power_warning","text":"None"}}
+  7100 {"value":{"id":"thruster_warning","text":"None"}}
+  7100 {"value":{"id":"cooling_warning","text":"None"}}
+  7100 {"value":{"id":"quantum_drive_warning","text":"None"}}
+  7100 {"value":{"id":"radar_warning","text":"None"}}
+  7100 {"value":{"id":"gear","text":"Deployed"}}
+  7100 {"value":{"id":"landed","text":"Landed"}}
+  7100 {"value":{"id":"lights","text":"Off"}}
+  7100 {"value":{"id":"doors","text":"Closed"}}
+  7100 {"value":{"id":"door_locks","text":"Unlocked"}}
+  7100 {"value":{"id":"vtol","text":"Retracted"}}
+  7100 {"value":{"id":"light_amplification","text":"Off"}}
+  7100 {"value":{"id":"ship","text":"Avenger Titan"}}
+  7100 {"value":{"id":"ship_manufacturer","text":"Test Maker"}}
+  7100 {"value":{"id":"vehicle_type","text":"Spaceship"}}
+  7100 {"value":{"id":"atmospheric_density","text":"1.200 kg/m³"}}
+  7100 {"value":{"id":"cruise","text":"Off"}}
+  7100 {"value":{"id":"speed_limiter","text":"Off"}}
+  7100 {"value":{"id":"g_safe","text":"On"}}
+  7100 {"value":{"id":"g_safe_disabled_by_boost","text":"No"}}
+  7100 {"value":{"id":"spacebrake_boost","text":"No"}}
+  7100 {"value":{"id":"esp","text":"On"}}
+  7100 {"value":{"id":"proximity_assist","text":"Off"}}
+  7100 {"value":{"id":"stability_assist","text":"On"}}
+  7100 {"value":{"id":"gravity_compensation","text":"On"}}
+  7100 {"value":{"id":"ifcs_core","text":"On"}}
+  7100 {"value":{"id":"power","text":"Off"}}
+  7100 {"value":{"id":"engines","text":"Off"}}
+  7100 {"value":{"id":"weapons_power","text":"Off"}}
+  7100 {"value":{"id":"shield_generators","text":"Off"}}
+  7100 {"value":{"id":"shield_emitters","text":"Off"}}
+  7100 {"value":{"id":"coolers","text":"Off"}}
+  7100 {"value":{"id":"sensors","text":"Off"}}
+  7100 {"value":{"id":"life_support","text":"Off"}}
+  7100 {"value":{"id":"gravity_generators","text":"Off"}}
   7407 {"signal":{"id":"power","on":true}}
   7500 {"signal":{"id":"pilot","on":true}}
   7500 {"signal":{"id":"on_foot","on":false}}
+  7600 {"value":{"id":"power","text":"On"}}
+  7600 {"value":{"id":"life_support","text":"On"}}
   7600 {"value":{"id":"situation","text":"Pilot seat"}}
   7637 {"signal":{"id":"shields","on":true}}
   7637 {"signal":{"id":"quantum_ready","on":true}}
   7637 {"signal":{"id":"lights","on":true}}
   7637 {"signal":{"id":"engines","on":true}}
   7867 {"signal":{"id":"landed","on":false}}
-  8100 {"value":{"id":"shields","text":"55%","color":"#30E070"}}
+  8100 {"value":{"id":"quantum_travel","text":"Ready"}}
+  8100 {"value":{"id":"quantum_spool","text":"0%"}}
+  8100 {"value":{"id":"quantum_calibration","text":"0%"}}
+  8100 {"value":{"id":"lights","text":"On"}}
+  8100 {"value":{"id":"engines","text":"On"}}
+  8100 {"value":{"id":"shield_generators","text":"On"}}
+  8100 {"value":{"id":"landed","text":"Flying"}}
   8100 {"value":{"id":"speed","text":"39 m/s"}}
   8100 {"value":{"id":"speed_or_eta","text":"39 m/s"}}
   8100 {"value":{"id":"altitude","text":"152 m"}}
+  8100 {"value":{"id":"shields","text":"55%","color":"#30E070"}}
   8327 {"signal":{"id":"gear","on":false}}
   8327 {"signal":{"id":"armistice","on":false}}
-  8600 {"value":{"id":"shields","text":"85%","color":"#30E070"}}
+  8600 {"value":{"id":"gear","text":"Retracted"}}
+  8600 {"value":{"id":"armistice","text":"No"}}
   8600 {"value":{"id":"speed","text":"101 m/s"}}
   8600 {"value":{"id":"speed_or_eta","text":"101 m/s"}}
   8600 {"value":{"id":"altitude","text":"1272 m"}}
+  8600 {"value":{"id":"shields","text":"85%","color":"#30E070"}}
   9100 {"value":{"id":"shields","text":"100%","color":"#30E070"}}
   9100 {"value":{"id":"speed","text":"163 m/s"}}
   9100 {"value":{"id":"speed_or_eta","text":"163 m/s"}}
@@ -116,45 +384,57 @@
   9247 {"signal":{"id":"nav","on":true}}
   9477 {"signal":{"id":"quantum","on":true}}
   9477 {"signal":{"id":"quantum_ready","on":false}}
-  9600 {"value":{"id":"shields","text":"off","color":"#8A93A0"}}
   9600 {"value":{"id":"speed","text":"412 m/s"}}
   9600 {"value":{"id":"speed_or_eta","text":"412 m/s"}}
   9600 {"value":{"id":"altitude","text":"38.0 km"}}
+  9600 {"value":{"id":"shields","text":"off","color":"#8A93A0"}}
+  9600 {"value":{"id":"master_mode","text":"NAV"}}
   9600 {"value":{"id":"location","text":"ArcCorp"}}
- 10100 {"value":{"id":"quantum_eta","text":"1:05"}}
+  9600 {"value":{"id":"location_path","text":"Stanton, ArcCorp"}}
+  9600 {"value":{"id":"shield_generators","text":"Off"}}
+  9600 {"value":{"id":"quantum_travel","text":"Aligning"}}
  10100 {"value":{"id":"speed","text":"3,000 km/s"}}
  10100 {"value":{"id":"speed_or_eta","text":"QT 1:05"}}
  10100 {"value":{"id":"altitude","text":""}}
+ 10100 {"value":{"id":"quantum_travel","text":"Traveling"}}
+ 10100 {"value":{"id":"quantum_eta","text":"1:05"}}
  10100 {"value":{"id":"location","text":"Stanton"}}
- 10600 {"value":{"id":"quantum_fuel","text":"57%"}}
- 10600 {"value":{"id":"quantum_eta","text":"0:47"}}
+ 10100 {"value":{"id":"location_path","text":"Stanton"}}
  10600 {"value":{"id":"speed","text":"19,000 km/s"}}
  10600 {"value":{"id":"speed_or_eta","text":"QT 0:47"}}
- 11100 {"value":{"id":"quantum_fuel","text":"51%"}}
- 11100 {"value":{"id":"quantum_eta","text":"0:20"}}
+ 10600 {"value":{"id":"quantum_fuel","text":"57%"}}
+ 10600 {"value":{"id":"quantum_eta","text":"0:47"}}
  11100 {"value":{"id":"speed","text":"43,000 km/s"}}
  11100 {"value":{"id":"speed_or_eta","text":"QT 0:20"}}
- 11600 {"value":{"id":"quantum_fuel","text":"47%"}}
- 11600 {"value":{"id":"quantum_eta","text":"0:02"}}
+ 11100 {"value":{"id":"quantum_fuel","text":"51%"}}
+ 11100 {"value":{"id":"quantum_eta","text":"0:20"}}
  11600 {"value":{"id":"speed","text":"59,000 km/s"}}
  11600 {"value":{"id":"speed_or_eta","text":"QT 0:02"}}
+ 11600 {"value":{"id":"quantum_fuel","text":"47%"}}
+ 11600 {"value":{"id":"quantum_eta","text":"0:02"}}
  11777 {"signal":{"id":"quantum","on":false}}
  11777 {"signal":{"id":"quantum_ready","on":true}}
  12007 {"signal":{"id":"shields","on":true}}
  12007 {"signal":{"id":"scm","on":true}}
  12007 {"signal":{"id":"nav","on":false}}
  12100 {"value":{"id":"fuel","text":"49%","color":"#FF9000"}}
+ 12100 {"value":{"id":"quantum_travel","text":"Ready"}}
  12100 {"value":{"id":"quantum_eta","text":""}}
  12100 {"value":{"id":"location","text":"Port Tressler"}}
- 12100 {"value":{"id":"shields","text":"100%","color":"#30E070"}}
+ 12100 {"value":{"id":"location_path","text":"Stanton, microTech, Port Tressler"}}
  12100 {"value":{"id":"speed","text":"60 m/s"}}
  12100 {"value":{"id":"speed_or_eta","text":"60 m/s"}}
  12100 {"value":{"id":"altitude","text":"300 m"}}
+ 12100 {"value":{"id":"shields","text":"100%","color":"#30E070"}}
+ 12100 {"value":{"id":"master_mode","text":"SCM"}}
+ 12100 {"value":{"id":"shield_generators","text":"On"}}
  12237 {"signal":{"id":"gear","on":true}}
  12237 {"signal":{"id":"armistice","on":true}}
+ 12600 {"value":{"id":"armistice","text":"Yes"}}
  12600 {"value":{"id":"speed","text":"2 m/s"}}
  12600 {"value":{"id":"speed_or_eta","text":"2 m/s"}}
  12600 {"value":{"id":"altitude","text":"5 m"}}
+ 12600 {"value":{"id":"gear","text":"Deployed"}}
  12697 {"signal":{"id":"landed","on":true}}
  12927 {"signal":{"id":"shields","on":false}}
  12927 {"signal":{"id":"quantum_ready","on":false}}
@@ -164,32 +444,118 @@
  13100 {"value":{"id":"speed","text":"0 m/s"}}
  13100 {"value":{"id":"speed_or_eta","text":"0 m/s"}}
  13100 {"value":{"id":"altitude","text":"3 m"}}
+ 13100 {"value":{"id":"landed","text":"Landed"}}
+ 13100 {"value":{"id":"quantum_travel","text":""}}
+ 13100 {"value":{"id":"quantum_spool","text":""}}
+ 13100 {"value":{"id":"quantum_calibration","text":""}}
+ 13100 {"value":{"id":"lights","text":"Off"}}
+ 13100 {"value":{"id":"power","text":"Off"}}
+ 13100 {"value":{"id":"engines","text":"Off"}}
+ 13100 {"value":{"id":"shield_generators","text":"Off"}}
+ 13100 {"value":{"id":"life_support","text":"Off"}}
  13157 {"signal":{"id":"gear","on":false}}
  13157 {"signal":{"id":"landed","on":false}}
  13157 {"signal":{"id":"scm","on":false}}
- 13600 {"value":{"id":"ship","text":""}}
+ 13600 {"value":{"id":"speed","text":""}}
+ 13600 {"value":{"id":"speed_or_eta","text":""}}
+ 13600 {"value":{"id":"altitude","text":""}}
+ 13600 {"value":{"id":"altitude_sea_level","text":""}}
+ 13600 {"value":{"id":"vertical_speed","text":""}}
+ 13600 {"value":{"id":"heading","text":""}}
+ 13600 {"value":{"id":"g_force","text":""}}
+ 13600 {"value":{"id":"g_force_peak","text":""}}
  13600 {"value":{"id":"shields","text":""}}
  13600 {"value":{"id":"hull","text":""}}
  13600 {"value":{"id":"fuel","text":""}}
  13600 {"value":{"id":"quantum_fuel","text":""}}
- 13600 {"value":{"id":"speed","text":""}}
- 13600 {"value":{"id":"speed_or_eta","text":""}}
- 13600 {"value":{"id":"altitude","text":""}}
- 13600 {"value":{"id":"objective","text":""}}
+ 13600 {"value":{"id":"boost_reserves","text":""}}
+ 13600 {"value":{"id":"boost_critical","text":""}}
+ 13600 {"value":{"id":"boost","text":""}}
+ 13600 {"value":{"id":"boost_output","text":""}}
+ 13600 {"value":{"id":"master_mode","text":""}}
+ 13600 {"value":{"id":"master_mode_spool","text":""}}
+ 13600 {"value":{"id":"operator_mode","text":""}}
+ 13600 {"value":{"id":"decoupled","text":""}}
+ 13600 {"value":{"id":"crew_role","text":""}}
+ 13600 {"value":{"id":"seat_name","text":""}}
+ 13600 {"value":{"id":"movement","text":"On foot"}}
+ 13600 {"value":{"id":"advanced_hud_scm","text":""}}
+ 13600 {"value":{"id":"advanced_hud_nav","text":""}}
+ 13600 {"value":{"id":"advanced_hud_labels","text":""}}
+ 13600 {"value":{"id":"course_prediction","text":""}}
+ 13600 {"value":{"id":"missile_warning","text":""}}
+ 13600 {"value":{"id":"hit_warning","text":""}}
+ 13600 {"value":{"id":"proximity_warning","text":""}}
+ 13600 {"value":{"id":"shield_warning","text":""}}
+ 13600 {"value":{"id":"weapon_warning","text":""}}
+ 13600 {"value":{"id":"power_warning","text":""}}
+ 13600 {"value":{"id":"thruster_warning","text":""}}
+ 13600 {"value":{"id":"cooling_warning","text":""}}
+ 13600 {"value":{"id":"quantum_drive_warning","text":""}}
+ 13600 {"value":{"id":"radar_warning","text":""}}
+ 13600 {"value":{"id":"gear","text":""}}
+ 13600 {"value":{"id":"landed","text":""}}
+ 13600 {"value":{"id":"lights","text":""}}
+ 13600 {"value":{"id":"doors","text":""}}
+ 13600 {"value":{"id":"door_locks","text":""}}
+ 13600 {"value":{"id":"vtol","text":""}}
+ 13600 {"value":{"id":"light_amplification","text":""}}
+ 13600 {"value":{"id":"ship","text":""}}
+ 13600 {"value":{"id":"ship_manufacturer","text":""}}
+ 13600 {"value":{"id":"vehicle_type","text":""}}
+ 13600 {"value":{"id":"atmospheric_density","text":""}}
  13600 {"value":{"id":"credits","text":"1,276,567"}}
+ 13600 {"value":{"id":"objective","text":""}}
+ 13600 {"value":{"id":"objectives_completed","text":""}}
+ 13600 {"value":{"id":"contract","text":""}}
+ 13600 {"value":{"id":"contract_giver","text":""}}
+ 13600 {"value":{"id":"cruise","text":""}}
+ 13600 {"value":{"id":"speed_limiter","text":""}}
+ 13600 {"value":{"id":"g_safe","text":""}}
+ 13600 {"value":{"id":"g_safe_disabled_by_boost","text":""}}
+ 13600 {"value":{"id":"spacebrake_boost","text":""}}
+ 13600 {"value":{"id":"esp","text":""}}
+ 13600 {"value":{"id":"proximity_assist","text":""}}
+ 13600 {"value":{"id":"stability_assist","text":""}}
+ 13600 {"value":{"id":"gravity_compensation","text":""}}
+ 13600 {"value":{"id":"ifcs_core","text":""}}
+ 13600 {"value":{"id":"power","text":""}}
+ 13600 {"value":{"id":"engines","text":""}}
+ 13600 {"value":{"id":"weapons_power","text":""}}
+ 13600 {"value":{"id":"shield_generators","text":""}}
+ 13600 {"value":{"id":"shield_emitters","text":""}}
+ 13600 {"value":{"id":"coolers","text":""}}
+ 13600 {"value":{"id":"sensors","text":""}}
+ 13600 {"value":{"id":"life_support","text":""}}
+ 13600 {"value":{"id":"gravity_generators","text":""}}
  13700 {"signal":{"id":"pilot","on":false}}
  13700 {"signal":{"id":"on_foot","on":true}}
  14100 {"value":{"id":"situation","text":"On foot or EVA"}}
  15457 {"signal":{"id":"on_foot","on":false}}
  15457 {"signal":{"id":"in_game","on":false}}
  15457 {"signal":{"id":"armistice","on":false}}
- 15457 {"value":{"id":"status","text":"Menu"}}
  15457 {"value":{"id":"situation","text":""}}
+ 15457 {"value":{"id":"movement","text":""}}
+ 15457 {"value":{"id":"location","text":""}}
+ 15457 {"value":{"id":"location_path","text":""}}
+ 15457 {"value":{"id":"star_system","text":""}}
+ 15457 {"value":{"id":"armistice","text":""}}
+ 15457 {"value":{"id":"crimestat","text":""}}
+ 15457 {"value":{"id":"jurisdiction","text":""}}
+ 15457 {"value":{"id":"breathable","text":""}}
+ 15457 {"value":{"id":"external_temp","text":""}}
+ 15457 {"value":{"id":"pressure","text":""}}
+ 15457 {"value":{"id":"gravity","text":""}}
+ 15457 {"value":{"id":"radiation","text":""}}
+ 15457 {"value":{"id":"credits","text":""}}
  15457 {"value":{"id":"health","text":""}}
- 15457 {"value":{"id":"oxygen","text":""}}
  15457 {"value":{"id":"hunger","text":""}}
  15457 {"value":{"id":"thirst","text":""}}
+ 15457 {"value":{"id":"oxygen","text":""}}
+ 15457 {"value":{"id":"heart_rate","text":""}}
  15457 {"value":{"id":"body_temp","text":""}}
- 15457 {"value":{"id":"location","text":""}}
- 15457 {"value":{"id":"credits","text":""}}
- 15457 {"value":{"id":"crimestat","text":""}}
+ 15457 {"value":{"id":"intoxication","text":""}}
+ 15457 {"value":{"id":"status","text":"Menu"}}
+ 15457 {"value":{"id":"player_name","text":""}}
+ 15457 {"value":{"id":"game_mode","text":""}}
+ 15457 {"value":{"id":"pause_menu","text":""}}

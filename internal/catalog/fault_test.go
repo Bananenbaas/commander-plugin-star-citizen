@@ -6,6 +6,7 @@ import (
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/frametest"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 func panicsWhileShown(t *testing.T, c *Catalog, f *pb.TelemetryStreamResponse, now time.Time) {
@@ -26,7 +27,7 @@ func TestFrameThatPanicsHalfwayLeavesNothingBehind(t *testing.T) {
 	now := time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
 	down := frametest.OnFoot()
 	down.Actor.Vitals.Health.Current = 0
-	c := New()
+	c := New(texts.English())
 	c.Frame(down, now)
 	now = now.Add(situationHold)
 	c.Tick(now)

@@ -12,6 +12,7 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/frametest"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/outbox"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 func startBench(b *testing.B) (r *rig, lines chan line) {
@@ -64,6 +65,23 @@ func BenchmarkFrameToLine(b *testing.B) {
 	reportP99(b, took)
 }
 
+func BenchmarkFrameThatChangesEverythingToLine(b *testing.B) {
+	r, lines := startBench(b)
+	isPowerSignal := func(l line) bool { return l.kind == "signal" && l.id == "power" }
+	r.game.Send(frametest.EverythingChanging(0))
+	waitFor(b, lines, isPowerSignal)
+	var took []time.Duration
+	b.ReportAllocs()
+	for step := 1; b.Loop(); step++ {
+		f := frametest.EverythingChanging(step)
+		sent := preciseNow()
+		r.game.Send(f)
+		waitFor(b, lines, isPowerSignal)
+		took = append(took, preciseNow()-sent)
+	}
+	reportP99(b, took)
+}
+
 type nowhere struct{}
 
 func (nowhere) Send([]protocol.Value, []protocol.Signal) error { return nil }
@@ -71,7 +89,7 @@ func (nowhere) Log(string) (bool, error)                       { return true, ni
 
 func BenchmarkUnchangedFrame(b *testing.B) {
 	l := &loop{
-		board:  catalog.New(),
+		board:  catalog.New(texts.English()),
 		box:    outbox.New(nowhere{}),
 		faults: newFaults("a frame", func(line string) { b.Error(line) }),
 	}
@@ -95,4 +113,17 @@ func BenchmarkPressToCall(b *testing.B) {
 		took = append(took, <-called-pressed)
 	}
 	reportP99(b, took)
+}
+
+func BenchmarkFrameThatChangesEverything(b *testing.B) {
+	l := &loop{
+		board:  catalog.New(texts.English()),
+		box:    outbox.New(nowhere{}),
+		faults: newFaults("a frame", func(line string) { b.Error(line) }),
+	}
+	frames := []*pb.TelemetryStreamResponse{frametest.EverythingChanging(0), frametest.EverythingChanging(1)}
+	b.ReportAllocs()
+	for i := 0; b.Loop(); i++ {
+		l.showFrame(frames[i%2])
+	}
 }

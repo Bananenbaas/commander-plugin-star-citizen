@@ -5,6 +5,7 @@ import (
 	"maps"
 	"math"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/catalog"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/frametest"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 var situations = []protocol.Entry{
@@ -56,37 +58,27 @@ var states = []protocol.Entry{
 	{ID: "low_fuel", Name: "Fuel low"},
 }
 
-var values = []protocol.Entry{
-	{ID: "status", Name: "Connection"},
-	{ID: "situation", Name: "Situation"},
-	{ID: "ship", Name: "Ship"},
-	{ID: "shields", Name: "Shields"},
-	{ID: "hull", Name: "Hull"},
-	{ID: "fuel", Name: "Fuel"},
-	{ID: "quantum_fuel", Name: "Quantum fuel"},
-	{ID: "quantum_eta", Name: "Quantum ETA"},
-	{ID: "speed", Name: "Speed"},
-	{ID: "speed_or_eta", Name: "Speed or quantum ETA"},
-	{ID: "altitude", Name: "Altitude"},
-	{ID: "health", Name: "Health"},
-	{ID: "oxygen", Name: "Oxygen"},
-	{ID: "hunger", Name: "Food"},
-	{ID: "thirst", Name: "Drink"},
-	{ID: "body_temp", Name: "Body temperature"},
-	{ID: "location", Name: "Location"},
-	{ID: "objective", Name: "Mission objective"},
-	{ID: "credits", Name: "aUEC"},
-	{ID: "crimestat", Name: "CrimeStat"},
-}
+var values = catalog.New(texts.English()).Hello(nil).Values
 
 func TestHello(t *testing.T) {
-	h := catalog.New().Hello()
+	h := catalog.New(texts.English()).Hello(nil)
 	if want := slices.Concat(situations, states); !slices.Equal(h.Signals, want) {
 		t.Errorf("signals:\n%v\nwant:\n%v", h.Signals, want)
 	}
-	if !slices.Equal(h.Values, values) {
-		t.Errorf("values:\n%v\nwant:\n%v", h.Values, values)
+	if got := ids(h.Values); !slices.Equal(got, strings.Fields(valueIDs)) {
+		t.Errorf("values:\n%q", got)
 	}
+	if got := ids(catalog.New(texts.English()).Hello([]string{"confirm"}).Actions); !slices.Equal(got, strings.Fields(actionIDs)) {
+		t.Errorf("actions:\n%q", got)
+	}
+}
+
+func ids(entries []protocol.Entry) []string {
+	var all []string
+	for _, e := range entries {
+		all = append(all, e.ID)
+	}
+	return all
 }
 
 func TestFirstChangeHasEverything(t *testing.T) {
@@ -128,7 +120,7 @@ func TestOnlyDifferencesAreSent(t *testing.T) {
 	f.Vehicle.State.Flight.Instruments.Speed = 12
 	ch := b.frame(f)
 	if !slices.Equal(ch.Signals, []protocol.Signal{{ID: "lights", On: true}}) ||
-		!slices.Equal(ch.Values, []protocol.Value{{ID: "speed", Text: "12 m/s"}, {ID: "speed_or_eta", Text: "12 m/s"}}) || ch.Urgent {
+		!slices.Equal(ch.Values, []protocol.Value{{ID: "speed", Text: "12 m/s"}, {ID: "speed_or_eta", Text: "12 m/s"}, {ID: "lights", Text: "On"}}) || ch.Urgent {
 		t.Errorf("change = %+v, want lights and speed, not urgent", ch)
 	}
 }
@@ -196,7 +188,7 @@ func TestStatus(t *testing.T) {
 			b.wantSignals(map[string]bool{"in_game": tt.inGame})
 			if !tt.inGame {
 				b.wantOn()
-				b.wantCleared()
+				b.wantClearedOutOfPlay()
 			}
 		})
 	}
@@ -213,7 +205,7 @@ func TestOutOfPlayIsEmpty(t *testing.T) {
 			f.Game.State = state
 			b.frame(f)
 			b.wantOn()
-			b.wantCleared()
+			b.wantClearedOutOfPlay()
 		})
 	}
 }
@@ -379,8 +371,9 @@ func TestPauseMenuKeepsSituation(t *testing.T) {
 	b.settle(frametest.Pilot())
 	f := frametest.Pilot()
 	f.Game.MenuOpen = true
-	if ch := b.frame(f); !ch.Empty() {
-		t.Errorf("change = %+v, want nothing", ch)
+	ch := b.frame(f)
+	if want := []protocol.Value{{ID: "pause_menu", Text: "Open"}}; !slices.Equal(ch.Values, want) || len(ch.Signals)+len(ch.SlowValues) != 0 {
+		t.Errorf("change = %+v, want %+v", ch, want)
 	}
 	b.wantSignals(map[string]bool{"pilot": true})
 }

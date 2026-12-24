@@ -6,6 +6,7 @@ import (
 	"github.com/Bananenbaas/commander-plugins/protocol"
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 const situationHold = 500 * time.Millisecond
@@ -20,50 +21,56 @@ const (
 	LinkStale
 )
 
-func (l Link) status() string {
+func (l Link) status() texts.Word {
 	switch l {
 	case LinkConnected:
-		return "Connected"
+		return texts.Connected
 	case LinkNoPassphrase:
-		return "No passphrase"
+		return texts.NoPassphrase
 	case LinkWrongPassphrase:
-		return "Wrong passphrase"
+		return texts.WrongPassphrase
 	case LinkStale:
-		return "No data"
+		return texts.NoData
 	}
-	return "Offline"
+	return texts.Offline
 }
 
 type Change struct {
-	Values  []protocol.Value
-	Signals []protocol.Signal
-	Urgent  bool
+	Values     []protocol.Value
+	SlowValues []protocol.Value
+	Signals    []protocol.Signal
+	Urgent     bool
 }
 
-func (c Change) Empty() bool { return len(c.Values) == 0 && len(c.Signals) == 0 }
+func (c Change) Empty() bool { return len(c.Values)+len(c.SlowValues)+len(c.Signals) == 0 }
 
 type Catalog struct {
+	texts     *texts.Texts
 	view      view
 	kept      kept
 	situation switcher
 	sent      *snapshot
 }
 
-func New() *Catalog { return &Catalog{view: view{status: LinkOffline.status()}} }
+func New(t *texts.Texts) *Catalog {
+	return &Catalog{texts: t, view: view{status: LinkOffline.status()}}
+}
 
-func (c *Catalog) Hello() protocol.Hello {
+func (c *Catalog) Hello(features []string) protocol.Hello {
 	var h protocol.Hello
 	for _, s := range situations {
-		h.Signals = append(h.Signals, protocol.Entry{ID: s.id, Name: s.name})
+		h.Signals = append(h.Signals, protocol.Entry{ID: s.id, Name: c.texts.Signals[s.id]})
 	}
 	for _, s := range signals {
-		h.Signals = append(h.Signals, protocol.Entry{ID: s.id, Name: s.name})
+		h.Signals = append(h.Signals, protocol.Entry{ID: s.id, Name: c.texts.Signals[s.id]})
 	}
 	for _, v := range values {
-		h.Values = append(h.Values, protocol.Entry{ID: v.id, Name: v.name})
+		h.Values = append(h.Values, protocol.Entry{ID: v.id, Name: c.texts.Values[v.id].Name})
 	}
 	for _, a := range Actions {
-		h.Actions = append(h.Actions, protocol.Entry{ID: a.ID, Name: a.Name})
+		if a.IsFor(features) {
+			h.Actions = append(h.Actions, protocol.Entry{ID: a.ID, Name: c.texts.Actions[a.ID].Name})
+		}
 	}
 	return h
 }
@@ -102,6 +109,7 @@ func (c *Catalog) Tick(now time.Time) Change {
 }
 
 func (c *Catalog) change() Change {
+	c.view.texts = c.texts
 	c.view.situation = c.situation.on
 	next := read(&c.view)
 	ch := diff(c.sent, next)
@@ -136,15 +144,25 @@ func (s *switcher) tick(now time.Time) {
 
 type kept struct {
 	life          life
-	objective     objective
+	contract      contract
+	lastEvent     texts.Word
 	fuelShipClass string
 	fuelKnown     bool
 }
 
 func (k *kept) update(f *pb.TelemetryStreamResponse, ship *pb.VehicleState) {
 	k.life.update(f)
-	k.objective.update(f)
+	k.contract.update(f)
+	k.updateLastEvent(f.GetEvents())
 	k.updateFuel(ship)
+}
+
+func (k *kept) updateLastEvent(events *pb.EventsFrame) {
+	for _, e := range events.GetEvents() {
+		if word, known := eventWords[e.GetType()]; known {
+			k.lastEvent = word
+		}
+	}
 }
 
 func (k *kept) updateFuel(ship *pb.VehicleState) {
@@ -187,10 +205,23 @@ func diff(before, after *snapshot) Change {
 		}
 	}
 	for i, v := range after.values {
-		if before == nil || v != before.values[i] {
+		switch {
+		case before != nil && v == before.values[i]:
+		case values[i].isSlow:
+			ch.SlowValues = append(ch.SlowValues, v)
+		default:
 			ch.Values = append(ch.Values, v)
 			ch.Urgent = ch.Urgent || v.ID == statusID
 		}
 	}
 	return ch
+}
+
+func GroupOfValue(id string) string {
+	for _, v := range values {
+		if v.id == id {
+			return v.group
+		}
+	}
+	return ""
 }

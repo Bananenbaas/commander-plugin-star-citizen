@@ -19,6 +19,7 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry/telemetrytest"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 const commanderHello = `{"hello":{"commander":"0.3.0","protocol":1}}`
@@ -28,6 +29,7 @@ type line struct {
 	kind  string
 	id    string
 	state string
+	color string
 	raw   string
 }
 
@@ -69,6 +71,7 @@ func newRig(t testing.TB) *rig {
 		fileIgnored: func() bool { return false },
 		dial:        r.game.Dial,
 		waits:       telemetry.DefaultWaits,
+		texts:       texts.English(),
 	}
 	return r
 }
@@ -149,7 +152,8 @@ func parseLine(t testing.TB, at time.Duration, raw string) line {
 	case m.Hello != nil:
 		l.kind = "hello"
 	case m.Value != nil:
-		l.kind, l.id, l.state = "value", m.Value.ID, m.Value.Text+m.Value.Color
+		l.kind, l.id, l.color = "value", m.Value.ID, m.Value.Color
+		l.state = m.Value.Text + m.Value.Color
 	case m.Signal != nil:
 		l.kind, l.id, l.state = "signal", m.Signal.ID, fmt.Sprint(m.Signal.On)
 	default:

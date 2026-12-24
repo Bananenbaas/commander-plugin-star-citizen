@@ -27,6 +27,7 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/frametest"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/passphrase"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 func TestHelloFirst(t *testing.T) {
@@ -54,7 +55,7 @@ func TestHelloFirst(t *testing.T) {
 			t.Fatal(err)
 		}
 		h := first.Hello
-		if h.Protocol != 1 || len(h.Signals) != 32 || len(h.Values) != 20 || len(h.Actions) != 36 {
+		if h.Protocol != 1 || len(h.Signals) != 32 || len(h.Values) != 180 || len(h.Actions) != 190 {
 			t.Errorf("protocol %d, %d signals, %d values, %d actions", h.Protocol, len(h.Signals), len(h.Values), len(h.Actions))
 		}
 		for _, s := range h.Signals {
@@ -167,10 +168,10 @@ func TestActionIsSent(t *testing.T) {
 
 func TestUnknownActionIsLogged(t *testing.T) {
 	connected(t, func(t *testing.T, r *rig) {
-		r.press("self_destruct", "self_destruct", "")
+		r.press("warp", "warp", "")
 		r.at(time.Second)
 		r.wantsTriggered()
-		r.wantsLogsAfterConnecting(`1s unknown action "self_destruct"`, `1s unknown action`)
+		r.wantsLogsAfterConnecting(`1s unknown action "warp"`, `1s unknown action`)
 	})
 }
 
@@ -186,6 +187,8 @@ func TestActionsKeepOrder(t *testing.T) {
 		r.wantsTriggered(want...)
 	})
 }
+
+func nameOf(a catalog.Action) string { return texts.English().Actions[a.ID].Name }
 
 func TestQueueIsBounded(t *testing.T) {
 	connected(t, func(t *testing.T, r *rig) {
@@ -209,9 +212,9 @@ func TestQueueIsBounded(t *testing.T) {
 				dropped[name]++
 			}
 		}
-		for _, a := range catalog.Actions {
-			if dropped[a.Name] != 1 {
-				t.Errorf("%s: %d lines, want 1", a.Name, dropped[a.Name])
+		for _, a := range catalog.Actions[1:64] {
+			if name := nameOf(a); dropped[name] != 1 {
+				t.Errorf("%s: %d lines, want 1", name, dropped[name])
 			}
 		}
 	})
@@ -228,7 +231,7 @@ func TestEightPressesCanWait(t *testing.T) {
 		}
 		r.press(waiting...)
 		r.at(1800 * time.Millisecond)
-		r.wantsLogsAfterConnecting("1.8s " + catalog.Actions[9].Name + ": dropped, the press came too late")
+		r.wantsLogsAfterConnecting("1.8s " + nameOf(catalog.Actions[9]) + ": dropped, the press came too late")
 		r.game.AnswerTrigger(pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_OK, nil)
 		r.at(time.Minute)
 		var want []string
@@ -251,7 +254,7 @@ func TestOldPressIsDropped(t *testing.T) {
 		r.game.AnswerTrigger(pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_OK, nil)
 		r.at(time.Minute)
 		r.wantsTriggered("v_toggle_landing_system", "v_power_toggle")
-		r.wantsLogsAfterConnecting("2s Landing gear: DeadlineExceeded", "2s Ship lights: dropped, the press came too late")
+		r.wantsLogsAfterConnecting("2s Landing gear: toggle: DeadlineExceeded", "2s Ship lights: toggle: dropped, the press came too late")
 	})
 }
 
@@ -260,16 +263,16 @@ func TestNoRetry(t *testing.T) {
 		answer func(r *rig)
 		line   string
 	}{
-		"timeout": {func(r *rig) { r.game.HangTrigger() }, "2s Landing gear: DeadlineExceeded"},
+		"timeout": {func(r *rig) { r.game.HangTrigger() }, "2s Landing gear: toggle: DeadlineExceeded"},
 		"RATE_LIMITED": {func(r *rig) {
 			r.game.AnswerTrigger(pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_RATE_LIMITED, nil)
-		}, "1s Landing gear: RATE_LIMITED"},
+		}, "1s Landing gear: toggle: RATE_LIMITED"},
 		"FILTERED": {func(r *rig) {
 			r.game.AnswerTrigger(pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_FILTERED, nil)
-		}, "1s Landing gear: FILTERED"},
-		"unknown status": {func(r *rig) { r.game.AnswerTrigger(4711, nil) }, "1s Landing gear: 4711"},
+		}, "1s Landing gear: toggle: FILTERED"},
+		"unknown status": {func(r *rig) { r.game.AnswerTrigger(4711, nil) }, "1s Landing gear: toggle: 4711"},
 		"unavailable": {func(r *rig) { r.game.AnswerTrigger(0, status.Error(codes.Unavailable, "text")) },
-			"1s Landing gear: no answer, the game is not connected"},
+			"1s Landing gear: toggle: no answer, the game is not connected"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			connected(t, func(t *testing.T, r *rig) {
@@ -307,8 +310,8 @@ func TestActionThatIsNotOffered(t *testing.T) {
 		r.at(time.Second)
 		r.wantsTriggered()
 		r.wantsLogsAfterConnecting(
-			"1s Landing gear is not available in this game version or with Game Telemetry Actions off",
-			"1s VTOL is not available in this game version or with Game Telemetry Actions off")
+			"1s Landing gear: toggle is not available in this game version or with Game Telemetry Actions off",
+			"1s VTOL: toggle is not available in this game version or with Game Telemetry Actions off")
 	})
 }
 
@@ -331,7 +334,7 @@ func TestReasonIsLoggedAgainAfterANewConnection(t *testing.T) {
 				failed = append(failed, l)
 			}
 		}
-		r.same("failed", failed, []string{"1s Landing gear: FAILED", "20s Landing gear: FAILED"})
+		r.same("failed", failed, []string{"1s Landing gear: toggle: FAILED", "20s Landing gear: toggle: FAILED"})
 		withoutConnected := slices.DeleteFunc(r.of("value", "status"), func(s string) bool { return strings.HasSuffix(s, " Connected") })
 		r.same("status", withoutConnected, []string{"0s Offline", "1s In game", "6s No data", "10s In game", "11s Offline"})
 	})
@@ -349,7 +352,7 @@ func TestActionWhileOffline(t *testing.T) {
 		r.same("log", r.logs(), []string{
 			"0s SC Link dev",
 			"0s waiting for the game (Unavailable)",
-			"1s Landing gear: no answer, the game is not connected",
+			"1s Landing gear: toggle: no answer, the game is not connected",
 		})
 		r.game.Start()
 		for i := range 60 {
@@ -383,7 +386,7 @@ func TestNoActionWithoutPress(t *testing.T) {
 			}
 			changes[row][l.state] = true
 		}
-		h := catalog.New().Hello()
+		h := catalog.New(texts.English()).Hello(nil)
 		for _, s := range h.Signals {
 			if len(changes["signal "+s.ID]) != 2 {
 				t.Errorf("signal %s never changed", s.ID)
@@ -446,6 +449,7 @@ func framesThatChangeEveryRow() []*pb.TelemetryStreamResponse {
 	dead.Events = &pb.EventsFrame{Events: []*pb.GameEvent{{Type: pb.GameEvent_GAME_EVENT_TYPE_ACTOR_DEAD}}}
 
 	return []*pb.TelemetryStreamResponse{
+		frametest.EverythingChanging(0), frametest.EverythingChanging(1),
 		frametest.Menu(),
 		frametest.Loading(),
 		frametest.OnFoot(),
@@ -528,7 +532,7 @@ func TestActionHasOneSecond(t *testing.T) {
 		r.press("gear")
 		r.at(time.Minute)
 		r.wantsTriggered()
-		r.wantsLogsAfterConnecting("2s Landing gear: DeadlineExceeded")
+		r.wantsLogsAfterConnecting("2s Landing gear: toggle: DeadlineExceeded")
 	})
 }
 
@@ -583,7 +587,7 @@ func TestActionListFits(t *testing.T) {
 					t.Errorf("%q", l.state)
 				}
 				missing = append(missing, strings.Split(theirs, ", ")...)
-				if next := lines[i+1]; next.kind == "log" && strings.HasPrefix(next.state, "connected") != (len(missing) == 35) {
+				if next := lines[i+1]; next.kind == "log" && strings.HasPrefix(next.state, "connected") != (len(missing) == len(catalog.Actions)-1) {
 					t.Errorf("after %d missing names: %q", len(missing), next.state)
 				}
 			}
@@ -604,12 +608,12 @@ func TestActionList(t *testing.T) {
 		many[i] = fmt.Sprintf("v_%062d", i)
 	}
 	lines := actionListLines(many)
-	if len(lines) > 50 || !strings.HasPrefix(lines[39], "game actions 40/40: v_") ||
+	if len(lines) > 90 || !strings.HasPrefix(lines[39], "game actions 40/40: v_") ||
 		!strings.HasPrefix(lines[40], "game actions: 200000 offered; not among them: v_toggle_landing_system, ") {
 		t.Errorf("%d lines: %q", len(lines), lines)
 	}
 	complete := actionListLines(ourGameActions())
-	if last := complete[len(complete)-1]; last != "game actions: 36 offered; not among them: none" {
+	if last := complete[len(complete)-1]; last != "game actions: 193 offered; not among them: none" {
 		t.Errorf("last line %q", last)
 	}
 }

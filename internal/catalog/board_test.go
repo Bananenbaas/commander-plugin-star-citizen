@@ -2,6 +2,7 @@ package catalog_test
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/catalog"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/frametest"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 const hold = 500 * time.Millisecond
@@ -26,7 +28,7 @@ type board struct {
 
 func newBoard(t testing.TB) *board {
 	return &board{
-		t: t, c: catalog.New(), now: time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC),
+		t: t, c: catalog.New(texts.English()), now: time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC),
 		values: map[string]protocol.Value{}, signals: map[string]bool{},
 	}
 }
@@ -65,14 +67,15 @@ func (b *board) apply(ch catalog.Change) catalog.Change {
 		}
 		b.signals[s.ID] = s.On
 	}
-	for _, v := range ch.Values {
+	changed := slices.Concat(ch.Values, ch.SlowValues)
+	for _, v := range changed {
 		if old, known := b.values[v.ID]; known && old == v {
 			b.t.Errorf("value %s sent again without a change", v.ID)
 		}
 		b.values[v.ID] = v
 	}
-	if first && (len(ch.Signals) != len(situations)+len(states) || len(ch.Values) != len(values)) {
-		b.t.Errorf("first change has %d signals and %d values", len(ch.Signals), len(ch.Values))
+	if first && (len(ch.Signals) != len(situations)+len(states) || len(changed) != len(values)) {
+		b.t.Errorf("first change has %d signals and %d values", len(ch.Signals), len(changed))
 	}
 	for _, e := range slices.Concat(situations, states) {
 		if _, ok := b.signals[e.ID]; !ok {
@@ -87,7 +90,7 @@ func (b *board) apply(ch catalog.Change) catalog.Change {
 	if len(b.signals) != len(situations)+len(states) || len(b.values) != len(values) {
 		b.t.Error("an id that is not in the hello was sent")
 	}
-	if ch.Empty() != (len(ch.Signals)+len(ch.Values) == 0) {
+	if ch.Empty() != (len(ch.Signals)+len(changed) == 0) {
 		b.t.Error("Empty is wrong")
 	}
 	if b.values["status"] != status && !ch.Urgent {
@@ -146,6 +149,19 @@ func (b *board) wantOn(want ...string) {
 	}
 }
 
+func isShownWithoutAPlayer(id string) bool {
+	return slices.Contains(strings.Fields(gameRows+"value:status value:server_time value:player_event"), "value:"+id)
+}
+
+func (b *board) wantClearedOutOfPlay() {
+	b.t.Helper()
+	for id, v := range b.values {
+		if !isShownWithoutAPlayer(id) && v != (protocol.Value{ID: id}) {
+			b.t.Errorf("value %s = %+v, want it empty", id, v)
+		}
+	}
+}
+
 func (b *board) wantCleared() {
 	b.t.Helper()
 	for id, v := range b.values {
@@ -180,7 +196,7 @@ func seat(role pb.ActorCrewRole, mode pb.ActorOperatorMode) *pb.TelemetryStreamR
 }
 
 func busy() *pb.TelemetryStreamResponse {
-	f := frametest.Pilot()
+	f := frametest.Full()
 	ship := f.Vehicle.State
 	ship.LightsEnabled = true
 	ship.Doors.LockState = pb.VehicleDoorState_DOOR_LOCK_STATE_LOCKED

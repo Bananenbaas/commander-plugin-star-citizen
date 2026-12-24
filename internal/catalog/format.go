@@ -5,12 +5,14 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/Bananenbaas/commander-plugins/protocol"
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 const (
@@ -27,16 +29,41 @@ const (
 const (
 	speedOfLightMetersPerSecond = 299_792_458
 	altitudeDoesNotApplyMeters  = 1_000_000
-	maxAltitudeMeters           = altitudeDoesNotApplyMeters - 1
+	maxRadarAltitudeMeters      = altitudeDoesNotApplyMeters - 1
+	maxSeaLevelAltitudeMeters   = 99_999_999
+	maxQuantumDistanceMeters    = 1e12
 	maxETASeconds               = 99*60 + 59
+	maxTimeLeftSeconds          = 999*3600 + 59*60 + 59
 	maxBodyTempCelsius          = 100
+	absoluteZeroCelsius         = -273
+	maxOutsideTempCelsius       = 9_999
+	maxGForce                   = 999
+	maxHeadingDegrees           = 360
+	maxPressureHectopascals     = 999_999
+	maxDensity                  = 9_999
+	maxRadiation                = 999_999
+	maxHeartRate                = 999
+	maxFramesPerSecond          = 9_999
+	maxFrameTimeMs              = 99_999
+	maxMemoryGigabytes          = 9_999
+	maxHitches                  = 999_999
 	maxCreditsAUEC              = 999_999_999_999
 	maxCrimeStat                = 9
+	maxObjectives               = 999
+	maxPresetNumber             = 99
+	maxCharges                  = 99_999
+	lastUnixMsWithFourDigitYear = 253_402_300_799_999
 )
 
 const (
 	minMetersPerSecondShownInKm = 10_000
 	minMetersShownInKm          = 10_000
+	uninjuredHealth             = 100
+	coarsePercentStep           = 5
+	hectopascalsPerAtmosphere   = 1013.25
+	mebibytesPerGigabyte        = 1024
+	digitsOfALongNumber         = 6
+	longestMakerCode            = 4
 )
 
 var unknownNaN = math.NaN()
@@ -48,7 +75,7 @@ func finite(n float64) float64 {
 	return n
 }
 
-func optional(n *float32) float64 {
+func ifSent[N realNumber](n *N) float64 {
 	if n == nil {
 		return unknownNaN
 	}
@@ -98,26 +125,51 @@ func level(part float64) (text, color string) {
 	return percentText(part), color
 }
 
-func speedText(metersPerSecond float64) string {
+func coarsePercentText(part float64) string {
+	return percentText(math.Round(part*100/coarsePercentStep) * coarsePercentStep / 100)
+}
+
+func signedWhole(write func(*texts.Texts, float64) string) func(*texts.Texts, float64) string {
+	return func(t *texts.Texts, n float64) string {
+		if math.Round(n) >= 0 {
+			return write(t, n)
+		}
+		text := write(t, -n)
+		if text == "" {
+			return ""
+		}
+		return "-" + text
+	}
+}
+
+func speedText(t *texts.Texts, metersPerSecond float64) string {
 	n, ok := whole(metersPerSecond, speedOfLightMetersPerSecond)
 	switch {
 	case !ok:
 		return ""
 	case n < minMetersPerSecondShownInKm:
-		return strconv.Itoa(n) + " m/s"
+		return strconv.Itoa(n) + " " + t.Words[texts.MetersPerSecond]
 	}
-	return withThousandsSeparators(int64(math.Round(float64(n)/1000))) + " km/s"
+	return withThousandsSeparators(t, int64(math.Round(float64(n)/1000))) + " " + t.Words[texts.KilometersPerSecond]
 }
 
-func altitudeText(meters float64) string {
-	n, ok := whole(meters, maxAltitudeMeters)
+func radarAltitudeText(t *texts.Texts, meters float64) string {
+	return altitudeText(t, meters, maxRadarAltitudeMeters)
+}
+
+func seaLevelAltitudeText(t *texts.Texts, meters float64) string {
+	return altitudeText(t, meters, maxSeaLevelAltitudeMeters)
+}
+
+func altitudeText(t *texts.Texts, meters, limit float64) string {
+	n, ok := whole(meters, limit)
 	switch {
 	case !ok:
 		return ""
 	case n < minMetersShownInKm:
-		return strconv.Itoa(n) + " m"
+		return strconv.Itoa(n) + " " + t.Words[texts.Meters]
 	}
-	return strconv.FormatFloat(float64(n)/1000, 'f', 1, 64) + " km"
+	return decimal(t, float64(n)/1000, 1) + " " + t.Words[texts.Kilometers]
 }
 
 func etaText(seconds float64) string {
@@ -127,24 +179,148 @@ func etaText(seconds float64) string {
 	return ""
 }
 
-func bodyTempText(celsius float64) string {
-	if n, ok := whole(celsius, maxBodyTempCelsius); ok {
-		return strconv.Itoa(n) + " °C"
+func isShownAsETA(seconds float64) bool {
+	_, ok := whole(seconds, maxETASeconds)
+	return ok
+}
+
+func timeLeftText(milliseconds int64) string {
+	seconds := milliseconds / 1000
+	switch {
+	case milliseconds < 0 || seconds > maxTimeLeftSeconds:
+		return ""
+	case seconds >= 3600:
+		return fmt.Sprintf("%d:%02d:%02d", seconds/3600, seconds/60%60, seconds%60)
+	}
+	return fmt.Sprintf("%d:%02d", seconds/60, seconds%60)
+}
+
+func headingText(_ *texts.Texts, degrees float64) string {
+	if n, ok := whole(degrees, maxHeadingDegrees); ok {
+		return strconv.Itoa(n%maxHeadingDegrees) + "°"
 	}
 	return ""
 }
 
-func creditsText(balance int64) string {
+type quantity struct {
+	low, high float64
+	decimals  int
+	unit      texts.Word
+}
+
+func (q quantity) text(t *texts.Texts, n float64) string {
+	n = roundedTo(n, q.decimals)
+	if !(n >= q.low && n <= q.high) {
+		return ""
+	}
+	text := decimal(t, n, q.decimals)
+	if q.unit != "" {
+		text += " " + t.Words[q.unit]
+	}
+	return text
+}
+
+var (
+	gForceText             = quantity{low: -maxGForce, high: maxGForce, decimals: 1, unit: texts.GForce}.text
+	gravityText            = quantity{high: maxGForce, decimals: 2, unit: texts.GForce}.text
+	densityText            = quantity{high: maxDensity, decimals: 3, unit: texts.KilogramsPerCubicMeter}.text
+	radiationText          = quantity{high: maxRadiation, decimals: 3}.text
+	heartRateText          = quantity{high: maxHeartRate, unit: texts.BeatsPerMinute}.text
+	bodyTemperatureText    = quantity{high: maxBodyTempCelsius, unit: texts.DegreesCelsius}.text
+	outsideTemperatureText = quantity{low: absoluteZeroCelsius, high: maxOutsideTempCelsius, unit: texts.DegreesCelsius}.text
+	framesPerSecondText    = quantity{high: maxFramesPerSecond, unit: texts.FramesPerSecond}.text
+	frameTimeText          = quantity{high: maxFrameTimeMs, decimals: 1, unit: texts.Milliseconds}.text
+	pingText               = quantity{high: maxFrameTimeMs, unit: texts.Milliseconds}.text
+	hitchesText            = quantity{high: maxHitches}.text
+)
+
+func pressureText(t *texts.Texts, atmospheres float64) string {
+	return quantity{high: maxPressureHectopascals, unit: texts.Hectopascals}.text(t, atmospheres*hectopascalsPerAtmosphere)
+}
+
+func memoryText(t *texts.Texts, mebibytes float64) string {
+	return quantity{high: maxMemoryGigabytes, decimals: 1, unit: texts.Gigabytes}.text(t, mebibytes/mebibytesPerGigabyte)
+}
+
+func packetLossText(t *texts.Texts, percent float64) string {
+	text := quantity{decimals: 1, high: 100}.text(t, percent)
+	if text == "" {
+		return ""
+	}
+	return text + "%"
+}
+
+type scale struct {
+	size     float64
+	decimals int
+	unit     texts.Word
+}
+
+func distanceText(t *texts.Texts, meters float64) string {
+	return scaled(t, meters, maxQuantumDistanceMeters,
+		scale{1e3, 0, texts.Kilometers}, scale{1e6, 1, texts.Megameters}, scale{1e9, 2, texts.Gigameters})
+}
+
+func dataRateText(t *texts.Texts, bitsPerSecond float64) string {
+	return scaled(t, bitsPerSecond, math.MaxUint32,
+		scale{1e3, 0, texts.KilobitsPerSecond}, scale{1e6, 1, texts.MegabitsPerSecond})
+}
+
+func scaled(t *texts.Texts, n, limit float64, smallestFirst ...scale) string {
+	if !(n >= 0 && n <= limit) {
+		return ""
+	}
+	for i, s := range smallestFirst {
+		if shown := roundedTo(n/s.size, s.decimals); shown < 1000 || i == len(smallestFirst)-1 {
+			return decimal(t, shown, s.decimals) + " " + t.Words[s.unit]
+		}
+	}
+	return ""
+}
+
+func roundedTo(n float64, decimals int) float64 {
+	const positiveZero = 0
+	power := math.Pow10(decimals)
+	return math.Round(n*power)/power + positiveZero
+}
+
+func decimal(t *texts.Texts, n float64, decimals int) string {
+	return strings.Replace(strconv.FormatFloat(n, 'f', decimals, 64), ".", t.Words[texts.DecimalPoint], 1)
+}
+
+var months = [...]texts.Word{
+	texts.January, texts.February, texts.March, texts.April, texts.May, texts.June,
+	texts.July, texts.August, texts.September, texts.October, texts.November, texts.December,
+}
+
+func dateAndTimeText(t *texts.Texts, unixMs int64) string {
+	if unixMs <= 0 || unixMs > lastUnixMsWithFourDigitYear {
+		return ""
+	}
+	at := time.UnixMilli(unixMs).UTC()
+	return fmt.Sprintf("%d %s %d, %s", at.Day(), t.Words[months[at.Month()-1]], at.Year(), at.Format(hoursAndMinutes))
+}
+
+func serverTimeText(t *texts.Texts, unixMs int64) string {
+	if unixMs <= 0 || unixMs > lastUnixMsWithFourDigitYear {
+		return ""
+	}
+	return time.UnixMilli(unixMs).UTC().Format(hoursAndMinutes) + " " + t.Words[texts.UTC]
+}
+
+const hoursAndMinutes = "15:04"
+
+func creditsText(t *texts.Texts, balance int64) string {
 	if balance <= 0 || balance > maxCreditsAUEC {
 		return ""
 	}
-	return withThousandsSeparators(balance)
+	return withThousandsSeparators(t, balance)
 }
 
-func withThousandsSeparators(n int64) string {
+func withThousandsSeparators(t *texts.Texts, n int64) string {
 	text := strconv.FormatInt(n, 10)
 	for i := len(text) - 3; i > 0; i -= 3 {
-		text = text[:i] + "," + text[i:]
+		text = text[:i] + t.Words[texts.ThousandsSeparator] + text[i:]
 	}
 	return text
 }
@@ -170,9 +346,35 @@ func shipName(name, class string) string {
 	return strings.ReplaceAll(name, "_", " ")
 }
 
+func readableName(name string) string {
+	name = clean(name)
+	isTechnical := !strings.Contains(name, " ") && strings.Contains(name, "_") || strings.Trim(name, "0123456789") == ""
+	if !isTechnical {
+		return name
+	}
+	words := strings.FieldsFunc(name, func(r rune) bool { return r == '_' })
+	if last := len(words) - 1; last >= 0 && len(words[last]) >= digitsOfALongNumber && isDigits(words[last]) {
+		words = words[:last]
+	}
+	if len(words) > 0 && isMakerCode(words[0]) {
+		words = words[1:]
+	}
+	readable := strings.Join(words, " ")
+	if !strings.ContainsFunc(readable, unicode.IsLetter) {
+		return ""
+	}
+	return readable
+}
+
+func isMakerCode(word string) bool {
+	return len(word) <= longestMakerCode && strings.Trim(word, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") == ""
+}
+
+func isDigits(s string) bool { return s != "" && strings.Trim(s, "0123456789") == "" }
+
 func isNumberSuffix(s string) bool {
 	digits, ok := strings.CutPrefix(s, "_")
-	return ok && digits != "" && strings.Trim(digits, "0123456789") == ""
+	return ok && isDigits(digits)
 }
 
 func isUnseen(r rune) bool {

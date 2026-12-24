@@ -11,6 +11,7 @@ import (
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/passphrase"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 var version = "dev"
@@ -46,6 +47,8 @@ func shipped(search *passphraseSearch) deps {
 		forget:      search.finder.Forget,
 		fileIgnored: search.fileIgnored,
 		waits:       telemetry.DefaultWaits,
+		texts:       texts.English(),
+		features:    nil,
 	}
 }
 

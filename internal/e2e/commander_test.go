@@ -11,6 +11,7 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/frametest"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry/telemetrytest"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 const (
@@ -141,10 +142,10 @@ func (c *commander) wantsWholeOffer() {
 	if p.Name != displayName {
 		c.t.Errorf("name %q", p.Name)
 	}
-	if len(p.Values) != 20 || len(p.Signals) != 32 || len(p.Actions) != 36 {
-		c.t.Errorf("%d values, %d signals, %d actions; want 20, 32, 36", len(p.Values), len(p.Signals), len(p.Actions))
+	if len(p.Values) != 180 || len(p.Signals) != 32 || len(p.Actions) != 190 {
+		c.t.Errorf("%d values, %d signals, %d actions; want 180, 32, 190", len(p.Values), len(p.Signals), len(p.Actions))
 	}
-	hello := catalog.New().Hello()
+	hello := catalog.New(texts.English()).Hello(nil)
 	for i, a := range hello.Actions {
 		if i < len(p.Actions) && p.Actions[i] != (entry{a.ID, a.Name}) {
 			c.t.Errorf("action %+v, want %+v", p.Actions[i], a)

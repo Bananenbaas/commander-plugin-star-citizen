@@ -11,6 +11,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/catalog"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 const (
@@ -111,7 +112,7 @@ func TestReadyHoldsNothingElse(t *testing.T) {
 }
 
 func TestDisplayPadButtons(t *testing.T) {
-	hello := catalog.New().Hello()
+	hello := catalog.New(texts.English()).Hello(nil)
 	var values, actions []string
 	for _, v := range hello.Values {
 		values = append(values, v.ID)
@@ -183,7 +184,7 @@ func TestDisplayPadShowsWhatIsWanted(t *testing.T) {
 
 func TestStatusLights(t *testing.T) {
 	var signals []string
-	for _, s := range catalog.New().Hello().Signals {
+	for _, s := range catalog.New(texts.English()).Hello(nil).Signals {
 		signals = append(signals, pluginID+"."+s.ID)
 	}
 	layers := readyFile[keyboard](t, keyboardFile).Light.Layer

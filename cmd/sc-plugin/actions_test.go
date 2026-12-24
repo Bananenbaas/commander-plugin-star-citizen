@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 const answeredOK = pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_OK
@@ -22,7 +23,7 @@ func TestPanicInAnActionIsContained(t *testing.T) {
 				panic(errors.New("secret text"))
 			}
 			return answeredOK, nil
-		}, func(line string) { logged = append(logged, line) })
+		}, texts.English(), nil, func(line string) { logged = append(logged, line) })
 		ctx, cancel := context.WithCancel(t.Context())
 		ended := make(chan struct{})
 		go func() {
@@ -45,9 +46,9 @@ func TestPanicInAnActionIsContained(t *testing.T) {
 }
 
 func TestOnlyAValidActionIDIsRepeatedInTheLog(t *testing.T) {
-	w := newWorker(nil, nil)
+	w := newWorker(nil, texts.English(), nil, nil)
 	for _, tt := range []struct{ name, id, want string }{
-		{"valid", "self_destruct", `unknown action "self_destruct"`},
+		{"valid", "warp", `unknown action "warp"`},
 		{"longest", strings.Repeat("a", 64), `unknown action "` + strings.Repeat("a", 64) + `"`},
 		{"too long", strings.Repeat("a", 65), "unknown action"},
 		{"huge", strings.Repeat("a", 60000), "unknown action"},
@@ -57,5 +58,39 @@ func TestOnlyAValidActionIDIsRepeatedInTheLog(t *testing.T) {
 		if line := w.offer(press{tt.id, time.Now()}); line != tt.want {
 			t.Errorf("%s: %.80q", tt.name, line)
 		}
+	}
+}
+
+func TestDangerousActionNeedsACommanderThatCanConfirm(t *testing.T) {
+	const refused = "1s Self-destruct: not sent, because this version of Commander can't ask you to confirm it"
+	for name, tt := range map[string]struct {
+		features     []string
+		sent, logged []string
+	}{
+		"no features":     {nil, []string{"v_jettison_volatile_cargo"}, []string{refused}},
+		"another feature": {[]string{"other"}, []string{"v_jettison_volatile_cargo"}, []string{refused}},
+		"confirm":         {[]string{"confirm"}, []string{"v_self_destruct", "v_self_destruct", "v_jettison_volatile_cargo"}, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			inBubble(t, func(t *testing.T, r *rig) {
+				r.deps.features = tt.features
+				r.run()
+				r.hello()
+				r.at(time.Second)
+				r.press("self_destruct", "self_destruct", "jettison")
+				r.at(2 * time.Second)
+				r.wantsTriggered(tt.sent...)
+				r.wantsLogsAfterConnecting(tt.logged...)
+				if offered := strings.Contains(r.seen()[0].raw, `"self_destruct"`); offered != (tt.sent[0] == "v_self_destruct") {
+					t.Errorf("offered: %v", offered)
+				}
+			})
+		})
+	}
+}
+
+func TestShippedPluginOffersNothingThatNeedsAConfirmation(t *testing.T) {
+	if d := shipped(&passphraseSearch{}); len(d.features) != 0 {
+		t.Errorf("features %q", d.features)
 	}
 }

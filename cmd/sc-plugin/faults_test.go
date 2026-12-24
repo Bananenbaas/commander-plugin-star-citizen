@@ -49,7 +49,7 @@ func TestSameTypeAtAnotherLineIsAnotherFault(t *testing.T) {
 	var none *catalog.Action
 	for range 3 {
 		f.contain(func() { _ = none.ID })
-		f.contain(func() { _ = none.Name })
+		f.contain(func() { _ = none.Game })
 	}
 	if len(*logged) != 2 || (*logged)[0] == (*logged)[1] {
 		t.Errorf("logged %q", *logged)

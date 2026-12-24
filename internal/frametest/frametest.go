@@ -127,7 +127,7 @@ func Pilot() *pb.TelemetryStreamResponse {
 		Settings:        &pb.WeaponsSettings{PrecisionLines: true},
 		PresetName:      "Test Weapons",
 		Weapons:         []*pb.WeaponState{{Name: "Test Laser"}},
-		Countermeasures: []*pb.Countermeasures{{Amount: 24}},
+		Countermeasures: []*pb.Countermeasures{{Type: pb.Countermeasures_COUNTERMEASURE_TYPE_DECOY, Amount: 24}},
 	}
 	return f
 }

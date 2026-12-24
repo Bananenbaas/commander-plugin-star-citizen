@@ -14,6 +14,7 @@ import (
 
 const (
 	ValueGap       = 500 * time.Millisecond
+	SlowValueGap   = 1 * time.Second
 	maxWaitingLogs = 98
 )
 
@@ -28,7 +29,8 @@ type Outbox struct {
 
 	mu          sync.Mutex
 	signals     latest[protocol.Signal]
-	values      latest[protocol.Value]
+	values      paced
+	slowValues  paced
 	urgent      bool
 	logs        []string
 	droppedLogs int
@@ -36,10 +38,11 @@ type Outbox struct {
 
 func New(w Writer) *Outbox {
 	return &Outbox{
-		writer:  w,
-		filled:  make(chan struct{}, 1),
-		signals: newLatest(func(s protocol.Signal) string { return s.ID }),
-		values:  newLatest(func(v protocol.Value) string { return v.ID }),
+		writer:     w,
+		filled:     make(chan struct{}, 1),
+		signals:    newLatest(func(s protocol.Signal) string { return s.ID }),
+		values:     newPaced(ValueGap),
+		slowValues: newPaced(SlowValueGap),
 	}
 }
 
@@ -55,6 +58,9 @@ func (o *Outbox) Put(c catalog.Change) {
 	}
 	for _, v := range c.Values {
 		o.values.put(v)
+	}
+	for _, v := range c.SlowValues {
+		o.slowValues.put(v)
 	}
 	o.urgent = o.urgent || c.Urgent
 }
@@ -78,26 +84,25 @@ func (o *Outbox) wakeWriter() {
 }
 
 func (o *Outbox) Run(ctx context.Context) error {
-	var valuesWrittenAt time.Time
-	gapOver := time.NewTimer(ValueGap)
-	defer gapOver.Stop()
+	valuesMayGo := time.NewTimer(ValueGap)
+	defer valuesMayGo.Stop()
 	for ctx.Err() == nil {
-		values, signals := o.takeState(time.Since(valuesWrittenAt) >= ValueGap)
-		if len(values) > 0 {
-			valuesWrittenAt = time.Now()
-			gapOver.Reset(ValueGap)
-		}
-		wrote, err := o.write(values, signals)
+		wrote, err := o.write(o.takeState(false))
 		if err != nil {
 			return err
 		}
 		if wrote {
 			continue
 		}
+		if gap, waiting := o.untilValuesMayGo(); waiting {
+			valuesMayGo.Reset(gap)
+		} else {
+			valuesMayGo.Stop()
+		}
 		select {
 		case <-ctx.Done():
 		case <-o.filled:
-		case <-gapOver.C:
+		case <-valuesMayGo.C:
 		}
 	}
 	return o.flush()
@@ -122,14 +127,44 @@ func (o *Outbox) write(values []protocol.Value, signals []protocol.Signal) (wrot
 	return false, nil
 }
 
-func (o *Outbox) takeState(valuesMayGo bool) (values []protocol.Value, signals []protocol.Signal) {
+func (o *Outbox) takeState(everything bool) (values []protocol.Value, signals []protocol.Signal) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	if valuesMayGo || o.urgent {
-		values = o.values.take()
-		o.urgent = false
+	atOnce := everything || o.urgent
+	o.urgent = false
+	return append(o.values.take(atOnce), o.slowValues.take(atOnce)...), o.signals.take()
+}
+
+func (o *Outbox) untilValuesMayGo() (gap time.Duration, waiting bool) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	for _, p := range []*paced{&o.values, &o.slowValues} {
+		if len(p.waiting) == 0 {
+			continue
+		}
+		if left := p.gap - time.Since(p.takenAt); !waiting || left < gap {
+			gap, waiting = left, true
+		}
 	}
-	return values, o.signals.take()
+	return gap, waiting
+}
+
+type paced struct {
+	latest[protocol.Value]
+	gap     time.Duration
+	takenAt time.Time
+}
+
+func newPaced(gap time.Duration) paced {
+	return paced{latest: newLatest(func(v protocol.Value) string { return v.ID }), gap: gap}
+}
+
+func (p *paced) take(atOnce bool) []protocol.Value {
+	if len(p.waiting) == 0 || !atOnce && time.Since(p.takenAt) < p.gap {
+		return nil
+	}
+	p.takenAt = time.Now()
+	return p.latest.take()
 }
 
 func (o *Outbox) takeLog() (line string, waiting bool) {

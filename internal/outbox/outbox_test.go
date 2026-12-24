@@ -396,3 +396,33 @@ func TestNewestLogLineIsWrittenAfterALongBlock(t *testing.T) {
 		})
 	}
 }
+
+func fps(text string) catalog.Change {
+	return catalog.Change{SlowValues: []protocol.Value{{ID: "fps", Text: text}}}
+}
+
+func TestSlowValuesAreWrittenOnceASecond(t *testing.T) {
+	inBubble(t, func(t *testing.T, r *rig) {
+		for i := range 50 {
+			r.at(time.Duration(i) * 50 * time.Millisecond)
+			both := fps(fmt.Sprint(i))
+			both.Values = speed(fmt.Sprint(i)).Values
+			r.box.Put(both)
+		}
+		r.at(time.Minute)
+		r.wants("0s speed=0 fps=0", "500ms speed=9", "1s speed=19 fps=19", "1.5s speed=29", "2s speed=39 fps=39", "2.5s speed=49", "3s fps=49")
+	})
+}
+
+func TestALostConnectionClearsSlowValuesAtOnce(t *testing.T) {
+	inBubble(t, func(t *testing.T, r *rig) {
+		r.box.Put(fps("72"))
+		r.at(100 * time.Millisecond)
+		cleared := fps("")
+		cleared.Values = []protocol.Value{{ID: "status", Text: "Offline"}}
+		cleared.Urgent = true
+		r.box.Put(cleared)
+		r.at(time.Minute)
+		r.wants("0s fps=72", "100ms status=Offline fps=")
+	})
+}

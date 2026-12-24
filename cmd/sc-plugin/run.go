@@ -15,6 +15,7 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/passphrase"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 const (
@@ -31,6 +32,8 @@ type deps struct {
 	dial        func(context.Context) (net.Conn, error)
 	waits       telemetry.Waits
 	onFrame     func(*pb.TelemetryStreamResponse)
+	texts       *texts.Texts
+	features    []string
 }
 
 func run(ctx context.Context, in io.Reader, out io.Writer, d deps) error {
@@ -47,7 +50,7 @@ func run(ctx context.Context, in io.Reader, out io.Writer, d deps) error {
 		return nil
 	}
 
-	board, box := catalog.New(), outbox.New(conn)
+	board, box := catalog.New(d.texts), outbox.New(conn)
 	game := newGameLink()
 	client := telemetry.New(telemetry.Options{
 		Dial:       d.dial,
@@ -59,11 +62,11 @@ func run(ctx context.Context, in io.Reader, out io.Writer, d deps) error {
 		Log:        box.Log,
 		Waits:      d.waits,
 	})
-	worker := newWorker(client.Trigger, box.Log)
+	worker := newWorker(client.Trigger, d.texts, d.features, box.Log)
 	outputEnded := make(chan error, 1)
 
 	var running sync.WaitGroup
-	hello := board.Hello()
+	hello := board.Hello(d.features)
 	running.Go(func() { outputEnded <- write(ctx, conn, hello, box) })
 	box.Put(board.Link(catalog.LinkOffline, time.Now()))
 	box.Log("SC Link " + version)

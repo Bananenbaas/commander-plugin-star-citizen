@@ -12,9 +12,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/catalog"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/frametest"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry/telemetrytest"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 const (
@@ -107,28 +109,57 @@ func soakFrame(at time.Duration) *pb.TelemetryStreamResponse {
 	return f
 }
 
+func TestLinesPerSecondWhenEverythingChanges(t *testing.T) {
+	const seconds, slowValues, framesPerWrite = 10, 29, 10
+	connected(t, func(t *testing.T, r *rig) {
+		start := time.Since(r.start)
+		for step := range seconds * int(time.Second/frameEvery) {
+			r.at(start + time.Duration(step)*frameEvery)
+			r.send(frametest.EverythingChanging(step + step/framesPerWrite))
+		}
+		h := catalog.New(texts.English()).Hello(nil)
+		slow := make(map[string]bool)
+		for _, v := range h.Values[len(h.Values)-slowValues:] {
+			slow[v.ID] = true
+		}
+		perSecond := make(map[string]int)
+		values, slowOnes, signals := 0, 0, 0
+		for _, l := range r.seen() {
+			second := int((l.at - start) / time.Second)
+			if l.at < start || l.kind == "log" {
+				continue
+			}
+			perSecond[fmt.Sprint(second, " ", l.kind, " ", l.id)]++
+			switch {
+			case l.kind == "signal":
+				signals++
+			case slow[l.id]:
+				slowOnes++
+			default:
+				values++
+			}
+		}
+		t.Logf("lines a second: %d of values, %d of slow values, %d of signals", values/seconds, slowOnes/seconds, signals/seconds)
+		for row, lines := range perSecond {
+			_, id, _ := strings.Cut(row, " value ")
+			if limit := 2; id != "" && (lines > limit || slow[id] && lines > 1) {
+				t.Errorf("second %s: %d lines", row, lines)
+			}
+		}
+		if values/seconds < 200 || slowOnes/seconds < 20 {
+			t.Error("not everything changes")
+		}
+	})
+}
+
 var update = flag.Bool("update", false, "write the golden files of TestReplay")
 
 func TestReplay(t *testing.T) {
-	const gameStartsAt, connectsAt = 3 * time.Second, 5 * time.Second
 	for _, name := range []string{"flight", "mining"} {
 		t.Run(name, func(t *testing.T) {
 			session := readSession(t, name)
 			inBubble(t, func(t *testing.T, r *rig) {
-				r.game.Stop()
-				r.run()
-				r.hello()
-				r.at(gameStartsAt)
-				r.game.Start()
-				for _, s := range session {
-					r.at(connectsAt + s.At)
-					if s.GameIsOff() {
-						r.game.Stop()
-						continue
-					}
-					r.game.Send(s.Frame)
-				}
-				r.at(time.Since(r.start) + 2*time.Second)
+				r.plays(session)
 				compareWithGolden(t, name, r.seen())
 				r.wantsTriggered()
 			})
@@ -136,9 +167,32 @@ func TestReplay(t *testing.T) {
 	}
 }
 
+func (r *rig) plays(session []telemetrytest.Moment) {
+	const gameStartsAt, connectsAt = 3 * time.Second, 5 * time.Second
+	r.game.Stop()
+	r.run()
+	r.hello()
+	r.at(gameStartsAt)
+	r.game.Start()
+	for _, s := range session {
+		r.at(connectsAt + s.At)
+		if s.GameIsOff() {
+			r.game.Stop()
+			continue
+		}
+		r.game.Send(s.Frame)
+	}
+	r.at(time.Since(r.start) + 2*time.Second)
+}
+
 func readSession(t *testing.T, name string) []telemetrytest.Moment {
 	t.Helper()
-	file, err := os.Open(filepath.Join("testdata", "sessions", name+".jsonl"))
+	return readSessionFile(t, filepath.Join("testdata", "sessions", name+".jsonl"))
+}
+
+func readSessionFile(t *testing.T, path string) []telemetrytest.Moment {
+	t.Helper()
+	file, err := os.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +202,7 @@ func readSession(t *testing.T, name string) []telemetrytest.Moment {
 		t.Fatal(err)
 	}
 	if len(session) < 20 {
-		t.Fatalf("%d frames in %s", len(session), name)
+		t.Fatalf("%d frames in %s", len(session), path)
 	}
 	return session
 }
