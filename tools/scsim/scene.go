@@ -110,7 +110,7 @@ func (s *scene) frame(sequence uint64) *pb.TelemetryStreamResponse {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	f := s.shown()
-	f.Header = &pb.FrameHeader{Sequence: sequence}
+	f.Header = &pb.FrameHeader{Sequence: sequence, GameTimeUnixMs: f.GetHeader().GetGameTimeUnixMs()}
 	return f
 }
 

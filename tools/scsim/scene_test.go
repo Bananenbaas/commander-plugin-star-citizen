@@ -83,3 +83,12 @@ func TestEverySwitchTurnsInAnEmptyShipToo(t *testing.T) {
 		})
 	}
 }
+
+func TestTheTimeOfTheSessionIsKept(t *testing.T) {
+	var s scene
+	f := frametest.Full()
+	s.change(f)
+	if got := s.frame(7).GetHeader(); got.GetGameTimeUnixMs() != f.Header.GameTimeUnixMs || got.GetSequence() != 7 {
+		t.Errorf("header %v", got)
+	}
+}

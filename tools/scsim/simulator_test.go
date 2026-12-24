@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -20,6 +21,7 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/telemetry/telemetrytest"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 func gameIsOff() bool { return false }
@@ -34,10 +36,14 @@ func builtIn(t *testing.T) []telemetrytest.Moment {
 }
 
 func TestBuiltInSessionShowsWhatThePluginCanDo(t *testing.T) {
-	board := catalog.New()
+	board := catalog.New(texts.English())
 	first := make(map[string]time.Duration)
+	shown := make(map[string]bool)
 	var gearWentOff bool
 	see := func(at time.Duration, change catalog.Change) {
+		for _, v := range slices.Concat(change.Values, change.SlowValues) {
+			shown[v.ID] = shown[v.ID] || v.Text != ""
+		}
 		for _, s := range change.Signals {
 			if _, seen := first[s.ID]; s.On && !seen {
 				first[s.ID] = at
@@ -61,6 +67,12 @@ func TestBuiltInSessionShowsWhatThePluginCanDo(t *testing.T) {
 	} {
 		if _, seen := first[id]; !seen {
 			t.Errorf("signal %s never goes on", id)
+		}
+	}
+	thirdWeaponAndUp := regexp.MustCompile(`^weapon_[3-8]_`)
+	for _, v := range board.Hello(nil).Values {
+		if !shown[v.ID] && !thirdWeaponAndUp.MatchString(v.ID) {
+			t.Errorf("value %s never shows anything", v.ID)
 		}
 	}
 	if !gearWentOff {
