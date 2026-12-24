@@ -1,0 +1,5 @@
+<Attributes Version="35">
+ <Attr name="ExampleOption" value="1"/>
+ <Attr name="GameTelemetryPassphrase" value="canal-iris-diamond"/>
+ <Attr name="AnotherOption" value="0.5"/>
+</Attributes>
