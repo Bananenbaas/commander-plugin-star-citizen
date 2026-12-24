@@ -78,6 +78,9 @@ func (c *Catalog) Hello() protocol.Hello {
 	for _, v := range values {
 		h.Values = append(h.Values, protocol.Entry{ID: v.id, Name: v.name})
 	}
+	for _, a := range Actions {
+		h.Actions = append(h.Actions, protocol.Entry{ID: a.ID, Name: a.Name})
+	}
 	return h
 }
 
