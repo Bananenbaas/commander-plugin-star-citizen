@@ -202,7 +202,9 @@ another program on the port either. A profile is opened for reading only,
 for a moment, and in a way that lets the game write, rename or delete it at
 the same time. What it held is remembered, and it is opened again only when
 its time or size has changed, or when it could not be read or had changed
-less than 2 s before.
+less than 2 s before. A file that changed less than 500 ms ago stays closed
+for now, since the game may still be saving it; what it held before counts
+until the next look.
 
 A candidate that the game refuses is skipped for this round, and the next
 one is tried at least 1 s later; so an old `passphrase.txt` never blocks the

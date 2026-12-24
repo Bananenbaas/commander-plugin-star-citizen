@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 	"unicode/utf16"
 )
@@ -52,9 +53,12 @@ func profilePath(channel, client, profile string) string {
 	return filepath.Join(channel, "user", "client", client, "Profiles", profile, "attributes.xml")
 }
 
+// writeProfile writes a profile that last changed an hour ago.
 func writeProfile(t *testing.T, channel, client, profile, content string) string {
 	t.Helper()
-	return write(t, profilePath(channel, client, profile), content)
+	path := write(t, profilePath(channel, client, profile), content)
+	setChanged(t, path, time.Hour)
+	return path
 }
 
 func profileXML(value string) string {
@@ -66,7 +70,11 @@ var testStart = time.Now()
 // setChanged gives a file the same time for the same ago.
 func setChanged(t *testing.T, path string, ago time.Duration) {
 	t.Helper()
-	when := testStart.Add(-ago)
+	setTime(t, path, testStart.Add(-ago))
+}
+
+func setTime(t *testing.T, path string, when time.Time) {
+	t.Helper()
 	if os.Chtimes(path, when, when) != nil {
 		t.Fatal("cannot set the time of a test file")
 	}
@@ -168,7 +176,7 @@ func TestSameValueOnce(t *testing.T) {
 	plugin, channel := t.TempDir(), t.TempDir()
 	writeFile(t, plugin, fromFile)
 	writeProfile(t, channel, "0", "default", profileXML(fromFile))
-	setChanged(t, writeProfile(t, channel, "1", "default", profileXML(fromProfile)), time.Hour)
+	writeProfile(t, channel, "1", "default", profileXML(fromProfile))
 	setChanged(t, writeProfile(t, channel, "2", "default", profileXML(fromProfile)), 2*time.Hour)
 	expect(t, new(Finder), Options{PluginDir: plugin, Game: playing, Roots: []string{channel}},
 		fromFile+" (passphrase.txt)", fromProfile+" (game profile)")
@@ -177,7 +185,7 @@ func TestSameValueOnce(t *testing.T) {
 func TestProfilesNewestFirst(t *testing.T) {
 	live, ptu := t.TempDir(), t.TempDir()
 	setChanged(t, writeProfile(t, live, "0", "default", profileXML("third")), 3*time.Hour)
-	setChanged(t, writeProfile(t, live, "0", "other", profileXML("first")), time.Hour)
+	writeProfile(t, live, "0", "other", profileXML("first"))
 	setChanged(t, writeProfile(t, live, "1", "default", profileXML("fourth")), 4*time.Hour)
 	setChanged(t, writeProfile(t, ptu, "0", "default", profileXML("second")), 2*time.Hour)
 	setChanged(t, writeProfile(t, ptu, "1", "default", "<Attributes"), time.Minute)
@@ -239,7 +247,8 @@ func TestGameFolder(t *testing.T) {
 	})
 	t.Run("upper-case folders", func(t *testing.T) {
 		channel := t.TempDir()
-		write(t, filepath.Join(channel, "USER", "CLIENT", "0", "PROFILES", "DEFAULT", "ATTRIBUTES.XML"), profileXML("from-upper"))
+		path := write(t, filepath.Join(channel, "USER", "CLIENT", "0", "PROFILES", "DEFAULT", "ATTRIBUTES.XML"), profileXML("from-upper"))
+		setChanged(t, path, time.Hour)
 		expect(t, new(Finder), Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, "from-upper (game profile)")
 	})
 }
@@ -298,7 +307,7 @@ func expectOpened(t *testing.T, opened *int, want int) {
 
 func TestGameOffLeavesProfilesAlone(t *testing.T) {
 	plugin, channel := t.TempDir(), t.TempDir()
-	setChanged(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), time.Hour)
+	writeProfile(t, channel, "0", "default", profileXML(fromProfile))
 	f, opened := countingFinder()
 	off := Options{PluginDir: plugin, Roots: []string{channel}}
 	if found, err := f.Find(off); len(found) != 0 || !errors.Is(err, ErrNoGame) {
@@ -316,8 +325,8 @@ func TestGameOffLeavesProfilesAlone(t *testing.T) {
 
 func TestUnchangedProfileIsOpenedOnce(t *testing.T) {
 	channel := t.TempDir()
-	setChanged(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), time.Hour)
-	setChanged(t, writeProfile(t, channel, "1", "default", profileXML("")), time.Hour)
+	writeProfile(t, channel, "0", "default", profileXML(fromProfile))
+	writeProfile(t, channel, "1", "default", profileXML(""))
 	f, opened := countingFinder()
 	for range 3 {
 		expect(t, f, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
@@ -343,18 +352,74 @@ func TestChangedProfileIsReadAgain(t *testing.T) {
 	}
 }
 
-func TestFreshProfileIsReadAgain(t *testing.T) {
-	channel := t.TempDir()
-	path := writeProfile(t, channel, "0", "default", profileXML(fromProfile))
-	now := time.Now().Add(time.Minute) // surely less than 2 s ago, however slow the test runs
-	if os.Chtimes(path, now, now) != nil {
-		t.Fatal("cannot set the time of a test file")
+// The tests on young files run on a clock that stands still.
+
+func TestYoungProfileIsReadAgain(t *testing.T) {
+	for _, tt := range []struct {
+		ago    time.Duration
+		opened int // in two rounds
+	}{
+		{2*time.Second - time.Millisecond, 2},
+		{2 * time.Second, 1},
+	} {
+		t.Run(tt.ago.String(), func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				channel := t.TempDir()
+				setTime(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), time.Now().Add(-tt.ago))
+				f, opened := countingFinder()
+				for range 2 {
+					expect(t, f, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+				}
+				expectOpened(t, opened, tt.opened)
+			})
+		})
 	}
-	f, opened := countingFinder()
-	for range 2 {
-		expect(t, f, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+}
+
+func TestFreshProfileStaysClosed(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		ago    time.Duration
+		opened int
+	}{
+		{"just now", 0, 0},
+		{"499 ms old", 499 * time.Millisecond, 0},
+		{"600 ms old", 600 * time.Millisecond, 1},
+		{"an hour in the future", -time.Hour, 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				channel := t.TempDir()
+				setTime(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), time.Now().Add(-tt.ago))
+				f, opened := countingFinder()
+				found, _ := f.Find(Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}})
+				if len(found) != tt.opened {
+					t.Errorf("got %d candidates, want %d", len(found), tt.opened)
+				}
+				expectOpened(t, opened, tt.opened)
+			})
+		})
 	}
-	expectOpened(t, opened, 2)
+}
+
+func TestFreshProfileKeepsOldResult(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		channel := t.TempDir()
+		o := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+		f, opened := countingFinder()
+		setTime(t, writeProfile(t, channel, "0", "default", profileXML("canal")), time.Now().Add(-time.Hour))
+		expect(t, f, o, "canal (game profile)")
+
+		setTime(t, writeProfile(t, channel, "0", "default", profileXML("comet-two")), time.Now())
+		for range 2 {
+			expect(t, f, o, "canal (game profile)")
+		}
+		expectOpened(t, opened, 1)
+
+		time.Sleep(600 * time.Millisecond)
+		expect(t, f, o, "comet-two (game profile)")
+		expectOpened(t, opened, 2)
+	})
 }
 
 func TestFailedReadIsTriedAgain(t *testing.T) {
@@ -371,7 +436,7 @@ func TestFailedReadIsTriedAgain(t *testing.T) {
 	for name, fail := range failures {
 		t.Run(name, func(t *testing.T) {
 			channel := t.TempDir()
-			setChanged(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), time.Hour)
+			writeProfile(t, channel, "0", "default", profileXML(fromProfile))
 			exe := filepath.Join(channel, "Bin64", "StarCitizen.exe")
 			o := Options{PluginDir: t.TempDir(), Game: Game{Running: true, Exe: exe}}
 			f := &Finder{open: fail}
@@ -401,7 +466,7 @@ func TestUnlistedProfileIsForgotten(t *testing.T) {
 		t.Fatal("cannot remove a test file")
 	}
 	f.Find(on)
-	setChanged(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), time.Hour)
+	writeProfile(t, channel, "0", "default", profileXML(fromProfile))
 	expect(t, f, on, fromProfile+" (game profile)")
 	expectOpened(t, opened, 3)
 }
@@ -493,7 +558,7 @@ func TestSecretIsHidden(t *testing.T) {
 
 	candidate := Candidate{Secret: secret, Source: SourceFile}
 	channel := t.TempDir()
-	setChanged(t, writeProfile(t, channel, "0", "default", profileXML(fromFile)), time.Hour)
+	writeProfile(t, channel, "0", "default", profileXML(fromFile))
 	var used Finder
 	expect(t, &used, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromFile+" (game profile)")
 	type unexported struct{ secret Secret }

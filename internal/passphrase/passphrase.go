@@ -25,7 +25,8 @@ const (
 	maxProfiles = 16      // player profiles looked at
 	maxLength   = 128     // characters in a passphrase
 
-	settleTime = 2 * time.Second // a file is remembered when it has not changed for so long
+	freshTime  = 500 * time.Millisecond // a profile that changed less long ago stays closed
+	settleTime = 2 * time.Second        // and is not remembered until this long after a change
 )
 
 const hidden = "(hidden)"
@@ -101,7 +102,7 @@ var (
 // that it opens the game's file again only after a change. The zero value is
 // ready to use, by one goroutine at a time.
 type Finder struct {
-	read map[profile]Secret                  // from the last round; an empty Secret is a profile without one
+	read map[string]reading                  // by path, from the last round
 	open func(path string) (*os.File, error) // openShared when nil; for tests
 }
 
@@ -110,6 +111,13 @@ type profile struct {
 	path    string
 	changed int64 // Unix time in nanoseconds
 	size    int64
+}
+
+// reading is what a profile held; an empty Secret is a profile without a
+// passphrase.
+type reading struct {
+	profile profile
+	secret  Secret
 }
 
 // Find lists the passphrases to try, in this order and each value once: the
@@ -173,24 +181,28 @@ func (f *Finder) readFile(pluginDir string) (string, error) {
 // that are new or changed. Profiles that are not in the list are forgotten.
 func (f *Finder) readProfiles(list []profile) []Secret {
 	var found []Secret
-	read := make(map[profile]Secret)
+	read := make(map[string]reading)
 	for _, p := range list {
-		secret, known := f.read[p]
-		if !known {
-			// The game may still be writing a file that has just changed.
-			settled := time.Since(time.Unix(0, p.changed)) >= settleTime
-			data, err := f.readStart(p.path, maxProfile)
-			if err != nil {
-				continue
+		last, known := f.read[p.path]
+		if !known || last.profile != p {
+			age := time.Since(time.Unix(0, p.changed))
+			// The game may still be saving a fresh file, so what it held before
+			// counts for now. A time in the future, from a wrong clock, is not
+			// fresh: it would keep the file closed for good.
+			if fresh := age >= 0 && age < freshTime; !fresh {
+				data, err := f.readStart(p.path, maxProfile)
+				if err != nil {
+					continue
+				}
+				text, _ := FromProfileXML(bytes.NewReader(data))
+				last, known = reading{p, NewSecret(text)}, age >= settleTime
 			}
-			text, _ := FromProfileXML(bytes.NewReader(data))
-			secret, known = NewSecret(text), settled
 		}
 		if known {
-			read[p] = secret
+			read[p.path] = last
 		}
-		if secret.Reveal() != "" {
-			found = append(found, secret)
+		if last.secret.Reveal() != "" {
+			found = append(found, last.secret)
 		}
 	}
 	f.read = read
