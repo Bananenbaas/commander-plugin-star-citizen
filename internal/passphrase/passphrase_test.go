@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-
 	"os"
 	"path/filepath"
 	"slices"
@@ -422,9 +421,81 @@ func TestFreshProfileKeepsOldResult(t *testing.T) {
 	})
 }
 
+func TestSecondSaveKeepsLastResult(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		channel := t.TempDir()
+		o := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+		f := new(Finder)
+		save := func(value string) {
+			setTime(t, writeProfile(t, channel, "0", "default", profileXML(value)), time.Now())
+		}
+		save("canal")
+		time.Sleep(600 * time.Millisecond)
+		expect(t, f, o, "canal (game profile)")
+		save("comet")
+		expect(t, f, o, "canal (game profile)")
+	})
+}
+
+func TestUnreadableChangeKeepsLastResult(t *testing.T) {
+	channel := t.TempDir()
+	o := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+	f := new(Finder)
+	setChanged(t, writeProfile(t, channel, "0", "default", profileXML("canal")), 2*time.Hour)
+	expect(t, f, o, "canal (game profile)")
+
+	writeProfile(t, channel, "0", "default", profileXML("comet"))
+	f.open = refuseToOpen
+	expect(t, f, o, "canal (game profile)")
+	f.open = nil
+	expect(t, f, o, "comet (game profile)")
+}
+
+func TestFutureProfileIsOpenedOnce(t *testing.T) {
+	channel := t.TempDir()
+	setChanged(t, writeProfile(t, channel, "0", "default", profileXML(fromProfile)), -time.Hour)
+	f, opened := countingFinder()
+	for range 3 {
+		expect(t, f, Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}, fromProfile+" (game profile)")
+	}
+	expectOpened(t, opened, 1)
+}
+
+func TestForgetReadsAnUnchangedProfileAgain(t *testing.T) {
+	channel := t.TempDir()
+	writeProfile(t, channel, "0", "default", profileXML(fromProfile))
+	o := Options{PluginDir: t.TempDir(), Game: playing, Roots: []string{channel}}
+	f, opened := countingFinder()
+	f.Forget()
+	expect(t, f, o, fromProfile+" (game profile)")
+	f.Forget()
+	expect(t, f, o, fromProfile+" (game profile)")
+	expectOpened(t, opened, 2)
+}
+
+func refuseToOpen(string) (*os.File, error) { return nil, os.ErrPermission }
+
+func TestOneUnreadableProfile(t *testing.T) {
+	channel := t.TempDir()
+	unreadable := writeProfile(t, channel, "0", "default", profileXML(fromProfile))
+	writeProfile(t, channel, "1", "default", profileXML(""))
+	o := Options{PluginDir: t.TempDir(), Game: Game{Running: true, Exe: filepath.Join(channel, "Bin64", "StarCitizen.exe")}}
+	f := &Finder{open: func(path string) (*os.File, error) {
+		if path == unreadable {
+			return refuseToOpen(path)
+		}
+		return openShared(path)
+	}}
+	if _, err := f.Find(o); !errors.Is(err, ErrNoGameFolder) {
+		t.Errorf("got error %v, want %v", err, ErrNoGameFolder)
+	}
+	setChanged(t, writeProfile(t, channel, "1", "default", profileXML("canal")), 2*time.Hour)
+	expect(t, f, o, "canal (game profile)")
+}
+
 func TestFailedReadIsTriedAgain(t *testing.T) {
 	failures := map[string]func(path string) (*os.File, error){
-		"open": func(string) (*os.File, error) { return nil, os.ErrPermission },
+		"open": refuseToOpen,
 		"read": func(path string) (*os.File, error) {
 			file, err := openShared(path)
 			if err == nil {
@@ -440,8 +511,8 @@ func TestFailedReadIsTriedAgain(t *testing.T) {
 			exe := filepath.Join(channel, "Bin64", "StarCitizen.exe")
 			o := Options{PluginDir: t.TempDir(), Game: Game{Running: true, Exe: exe}}
 			f := &Finder{open: fail}
-			if _, err := f.Find(o); !errors.Is(err, ErrNoPassphrase) {
-				t.Errorf("got error %v, want %v", err, ErrNoPassphrase)
+			if _, err := f.Find(o); !errors.Is(err, ErrNoGameFolder) {
+				t.Errorf("got error %v, want %v", err, ErrNoGameFolder)
 			}
 			f.open = nil
 			expect(t, f, o, fromProfile+" (game profile)")

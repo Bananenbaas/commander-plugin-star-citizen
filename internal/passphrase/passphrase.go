@@ -98,9 +98,6 @@ var (
 	ErrNoGameFolder = errors.New("no passphrase found, and the running game's folder is unknown or cannot be read")
 )
 
-// Finder finds passphrases. It remembers what it read in a player profile, so
-// that it opens the game's file again only after a change. The zero value is
-// ready to use, by one goroutine at a time.
 type Finder struct {
 	read map[string]reading                  // by path, from the last round
 	open func(path string) (*os.File, error) // openShared when nil; for tests
@@ -118,7 +115,10 @@ type profile struct {
 type reading struct {
 	profile profile
 	secret  Secret
+	settled bool
 }
+
+func (f *Finder) Forget() { f.read = nil }
 
 // Find lists the passphrases to try, in this order and each value once: the
 // one in passphrase.txt, then, only while the game runs, those of its player
@@ -144,7 +144,8 @@ func (f *Finder) Find(o Options) ([]Candidate, error) {
 		roots = o.Roots
 	}
 	list, readable := profiles(roots)
-	for _, secret := range f.readProfiles(list) {
+	secrets, allRead := f.readProfiles(list)
+	for _, secret := range secrets {
 		add(secret.Reveal(), SourceProfile)
 	}
 
@@ -153,7 +154,7 @@ func (f *Finder) Find(o Options) ([]Candidate, error) {
 		return found, nil
 	case !o.Game.Running:
 		return nil, ErrNoGame
-	case o.Game.Exe == "" || !readable:
+	case o.Game.Exe == "" || !readable || !allRead:
 		return nil, ErrNoGameFolder
 	default:
 		return nil, ErrNoPassphrase
@@ -177,36 +178,32 @@ func (f *Finder) readFile(pluginDir string) (string, error) {
 	return strings.TrimSpace(decode(data)), err
 }
 
-// readProfiles gives the passphrases in the profiles and opens only those
-// that are new or changed. Profiles that are not in the list are forgotten.
-func (f *Finder) readProfiles(list []profile) []Secret {
-	var found []Secret
-	read := make(map[string]reading)
+func (f *Finder) readProfiles(list []profile) (found []Secret, allRead bool) {
+	allRead = true
+	remembered := make(map[string]reading)
 	for _, p := range list {
 		last, known := f.read[p.path]
-		if !known || last.profile != p {
-			age := time.Since(time.Unix(0, p.changed))
-			// The game may still be saving a fresh file, so what it held before
-			// counts for now. A time in the future, from a wrong clock, is not
-			// fresh: it would keep the file closed for good.
-			if fresh := age >= 0 && age < freshTime; !fresh {
-				data, err := f.readStart(p.path, maxProfile)
-				if err != nil {
-					continue
-				}
+		age := time.Since(time.Unix(0, p.changed))
+		inFuture := age < 0
+		mayStillBeSaved := !inFuture && age < freshTime
+		if (!last.settled || last.profile != p) && !mayStillBeSaved {
+			data, err := f.readStart(p.path, maxProfile)
+			if err == nil {
 				text, _ := FromProfileXML(bytes.NewReader(data))
-				last, known = reading{p, NewSecret(text)}, age >= settleTime
+				last, known = reading{p, NewSecret(text), inFuture || age >= settleTime}, true
+			} else {
+				allRead = false
 			}
 		}
 		if known {
-			read[p.path] = last
+			remembered[p.path] = last
 		}
 		if last.secret.Reveal() != "" {
 			found = append(found, last.secret)
 		}
 	}
-	f.read = read
-	return found
+	f.read = remembered
+	return found, allRead
 }
 
 // readStart reads at most the first limit bytes of a file, in one go, so that
