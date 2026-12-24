@@ -271,11 +271,13 @@ since that text comes from outside.
   without them. A wrong passphrase gives `UNAUTHENTICATED`.
 - The passphrase may stay in the game's profile when Game Telemetry is off, and the
   plugin only looks there while the game runs. When the game does not answer such
-  a passphrase for 2 minutes in a row, longer than it needs to start, the log says
-  to switch on Game Telemetry. With `passphrase.txt` the plugin cannot tell
-  whether the game runs, so then there is no such line.
+  a passphrase for 2 minutes in a row, the log says to switch on Game Telemetry
+  if the game has started. The line ends when the game closes. A passphrase from
+  `passphrase.txt` says nothing about whether the game runs, so with that file
+  there is no such line.
 - When a press makes the plugin ask for the action list again and the list is
-  another one, the new list is reported as well.
+  another one, the client reports it too. The log gets the first list that is
+  not empty, once per run of the plugin.
 - `UNAUTHENTICATED`: see Passphrase. `RESOURCE_EXHAUSTED` from the action
   list: wait 2 s, and `status` stays as it was.
   `UNAVAILABLE` from a server that is there (no passphrase in the game yet):

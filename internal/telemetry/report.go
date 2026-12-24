@@ -24,7 +24,7 @@ const (
 	lineNoPassphraseYet = "the game has no passphrase yet: switch on Game Telemetry in the game's options"
 	lineWrongPassphrase = "wrong passphrase: the game refused every one that was found; " + lineCopyPassphrase
 	lineCopyPassphrase  = `copy it from the game's options into data\passphrase.txt`
-	lineNotAnswering    = "the game runs but does not answer: switch on Game Telemetry in the game's options"
+	lineNotAnswering    = "the game runs but does not answer: if it has started, switch on Game Telemetry in the game's options"
 	lineFileRefused     = "passphrase.txt is refused; using the game profile's passphrase"
 	lineStale           = "no new data from the game"
 	lineFresh           = "data from the game again"
@@ -91,6 +91,8 @@ func (r *reporter) show(l catalog.Link, line string) {
 		r.link, r.known = l, true
 		r.usedSinceLink = make(map[string]bool)
 		r.onLink(l)
+	} else if gameClosed := r.linkLine == lineNotAnswering && line == lineNoGame; gameClosed {
+		r.usedSinceLink = make(map[string]bool)
 	} else if r.usedSinceLink[line] || r.linkLine != noLine && !givesReason(line) {
 		return
 	}

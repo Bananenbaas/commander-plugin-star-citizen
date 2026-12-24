@@ -91,8 +91,24 @@ func TestStillPictureIsStaleLater(t *testing.T) {
 	}
 }
 
+const hint = "the game runs but does not answer: if it has started, switch on Game Telemetry in the game's options"
+
+func TestHintEndsWhenTheGameCloses(t *testing.T) {
+	inBubble(t, func(t *testing.T, r *rig) {
+		r.game.Stop()
+		r.offers(fromProfile("secret"))
+		r.run()
+		r.at(4 * time.Minute)
+		r.answersLooksWith(nil, errors.New("no game"))
+		r.at(10*time.Minute - time.Millisecond)
+		r.offers(fromProfile("secret"))
+		r.at(time.Hour)
+		r.wants("log", "0s waiting for the game (Unavailable)", "2m0s "+hint, "4m5s waiting for the game", "12m0s "+hint)
+		r.wants("link", "0s Offline")
+	})
+}
+
 func TestGameThatRunsWithoutAnsweringGetsAHint(t *testing.T) {
-	const hint = "the game runs but does not answer: switch on Game Telemetry in the game's options"
 	for name, tt := range map[string]struct {
 		candidate passphrase.Candidate
 		lines     []string
@@ -120,7 +136,11 @@ func TestEveryGameStartGetsTheTimeToAnswer(t *testing.T) {
 		r.at(116 * time.Second)
 		r.game.Stop()
 	}
-	for name, between := range map[string]func(r *rig){"game off": noGame, "a session": session} {
+	refusal := func(r *rig) {
+		r.game.AnswerList(status.Error(codes.ResourceExhausted, "text"))
+		session(r)
+	}
+	for name, between := range map[string]func(r *rig){"game off": noGame, "a session": session, "a refusal": refusal} {
 		t.Run(name, func(t *testing.T) {
 			inBubble(t, func(t *testing.T, r *rig) {
 				r.game.Stop()

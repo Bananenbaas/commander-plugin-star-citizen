@@ -38,8 +38,12 @@ func (l *loop) session(ctx context.Context, candidate passphrase.Candidate) outc
 	if actionsAreOff := status.Code(err) == codes.PermissionDenied; actionsAreOff {
 		actions, err = nil, nil
 	}
+	connection := conn.GetState()
+	if !connectionLost(err, connection) {
+		l.unansweredSince = time.Time{}
+	}
 	if err != nil {
-		result := listOutcome(err, conn.GetState())
+		result := listOutcome(err, connection)
 		switch result {
 		case noPassphraseYet:
 			l.report.show(catalog.LinkNoPassphrase, lineNoPassphraseYet)
@@ -48,7 +52,6 @@ func (l *loop) session(ctx context.Context, candidate passphrase.Candidate) outc
 		}
 		return result
 	}
-	l.unansweredSince = time.Time{}
 
 	ctx, end := context.WithCancelCause(ctx)
 	defer end(nil)
@@ -72,8 +75,7 @@ func (l *loop) session(ctx context.Context, candidate passphrase.Candidate) outc
 
 func (l *loop) lineNotReached(candidate passphrase.Candidate, err error) string {
 	gameRuns := candidate.Source == passphrase.SourceProfile
-	if !gameRuns || status.Code(err) != codes.Unavailable {
-		l.unansweredSince = time.Time{}
+	if unreachable := status.Code(err) == codes.Unavailable; !gameRuns || !unreachable {
 		return lineWaiting(err)
 	}
 	if l.unansweredSince.IsZero() {

@@ -31,14 +31,14 @@ Fill in **Result** with `ok`, `skipped`, or what you saw instead.
 | # | Do this | You see | Result |
 |---|---|---|---|
 | 1 | Start Commander, not the game | Connection: `Offline` | |
-| 2 | Start the game and wait for the main menu | `Connected` or `Menu`; write down which | |
+| 2 | Start the game and wait for the main menu | `Connected` or `Menu`; write down which, and how long it takes after the start of the game | |
 | 3 | Stay in the main menu for 10 minutes | The same as in step 2 | |
 | 4 | Enter the universe | `In game`, perhaps `Loading` before it | |
 | 5 | Open the pause menu for longer than a minute | `In game`. Write it down if it becomes `No data` after 30 seconds | |
 | 6 | From a pilot seat, go back to the main menu | Within a minute all ship values are empty and the plugin's lights are off. Write down what Connection shows | |
 | 7 | Go back into the universe, then close the game | Connection on Desktop: `Offline` | |
 | 8 | Start the game again without touching Commander | The connection comes back by itself | |
-| 9 | Set **Game Telemetry Actions** to **Yes** and press a button with an action | It works, if needed after you press it again 10 seconds later | |
+| 9 | Enter the universe and sit in a pilot seat. Set **Game Telemetry Actions** to **Yes**, close the menu, and press the landing gear button | It works, if needed after you press it again 10 seconds later | |
 | 10 | At the end: click **Regenerate** next to **New Game Telemetry Passphrase** | The connection works again without help, within a minute | |
 
 ## On foot
@@ -88,10 +88,12 @@ refuses, so write down each one that does nothing.
 
 ## Report
 
+Switch the plugin off and on in Commander while you sit in a ship. The log then
+holds the list of actions that the game offers there.
+
 Open an issue with the game version, the ships you used, this table, and the
 lines about the plugin from Commander's log, among them the ones that start
-with `game actions`. If there are none, switch the plugin off and on in
-Commander while you sit in a ship.
+with `game actions`.
 
 The plugin writes no passphrase, player name or location in the log. Read the
 lines before you post them all the same, and never post your passphrase.
