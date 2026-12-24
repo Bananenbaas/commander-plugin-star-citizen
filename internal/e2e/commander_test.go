@@ -15,7 +15,7 @@ import (
 
 const (
 	secret             = "secret"
-	displayName        = "SC Link for Star Citizen (unofficial)"
+	displayName        = "SC Link (unofficial)"
 	frameEvery         = 50 * time.Millisecond
 	maxChangesInSecond = 3
 )
@@ -215,7 +215,7 @@ func (c *commander) wantsCleanEnd() {
 	if a.Plugin.Status != "Off" || len(a.Signals) != 0 {
 		c.t.Errorf("after switching off: status %q, signals %q", a.Plugin.Status, a.Signals)
 	}
-	if shown := a.Values["speed"]; shown == "" || !strings.HasPrefix(displayName+" is off.", shown) {
+	if shown := a.Values["speed"]; shown != displayName+" is off." {
 		c.t.Errorf("after switching off a button reads %q", shown)
 	}
 }

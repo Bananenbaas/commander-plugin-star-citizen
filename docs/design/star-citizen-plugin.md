@@ -157,7 +157,7 @@ plugin, decides which buttons show. The plugin never names a page or a layout.
 
 ```
 <Commander configuration folder>/plugins/star-citizen/
-  plugin.toml          name = "SC Link for Star Citizen (unofficial)",
+  plugin.toml          name = "SC Link (unofficial)",
                        program = "sc-plugin.exe"
   sc-plugin.exe
   data/passphrase.txt  optional, written by the player (see Passphrase)
@@ -168,10 +168,11 @@ plugin, decides which buttons show. The plugin never names a page or a layout.
   README.txt           what it does, data use, how to switch telemetry on
 ```
 
-**Name:** users see **SC Link for Star Citizen (unofficial)**. CIG's license
-asks for an own name with compatibility in plain text, and Commander's
-consent question shows this name. The plugin's
-id, the repo and the module path keep their descriptive names.
+**Name:** the plugin is **SC Link for Star Citizen (unofficial)** in its texts:
+CIG's license asks for an own name with compatibility in plain text. In
+Commander it is **SC Link (unofficial)**, because a button of a plugin that is
+off reads "<name> is off.", and the long name leaves no room for that. The
+plugin's id, the repo and the module path keep their descriptive names.
 
 The templates follow the folder layout that Commander uses when they are
 built (`devices/`, `media/`, `profiles/`).
