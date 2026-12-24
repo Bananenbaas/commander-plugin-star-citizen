@@ -78,11 +78,35 @@ func (r *rig) at(since time.Duration) {
 
 func (r *rig) wants(want ...string) {
 	r.t.Helper()
+	if got := r.written(); !slices.Equal(got, want) {
+		r.t.Errorf("writes:\n got  %q\n want %q", got, want)
+	}
+}
+
+func (r *rig) written() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if !slices.Equal(r.writes, want) {
-		r.t.Errorf("writes:\n got  %q\n want %q", r.writes, want)
-	}
+	return slices.Clone(r.writes)
+}
+
+func (r *rig) lastWrite() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.writes[len(r.writes)-1]
+}
+
+func (r *rig) block() (unblock func()) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	blocked := make(chan struct{})
+	r.blocked = blocked
+	return func() { close(blocked) }
+}
+
+func (r *rig) fail(err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.err = err
 }
 
 func (r *rig) speed(text string) { r.box.Put(speed(text)) }
@@ -115,10 +139,10 @@ func TestValuesArePaced(t *testing.T) {
 			r.speed(fmt.Sprint(i))
 		}
 		r.at(10 * time.Second)
-		if len(r.writes) > 5 {
-			t.Errorf("%d writes, want at most 5", len(r.writes))
+		if n := len(r.written()); n > 5 {
+			t.Errorf("%d writes, want at most 5", n)
 		}
-		if last := r.writes[len(r.writes)-1]; last != "2s speed=39" {
+		if last := r.lastWrite(); last != "2s speed=39" {
 			t.Errorf("last write %q", last)
 		}
 	})
@@ -146,7 +170,7 @@ func TestSignalsAtOnce(t *testing.T) {
 			r.box.Put(gear(i%2 == 0))
 			synctest.Wait()
 			want := fmt.Sprintf("%v gear:%v", at+20*time.Millisecond, i%2 == 0)
-			if last := r.writes[len(r.writes)-1]; last != want {
+			if last := r.lastWrite(); last != want {
 				t.Fatalf("last write %q, want %q", last, want)
 			}
 		}
@@ -196,7 +220,7 @@ func TestColorAloneIsAChange(t *testing.T) {
 
 func TestSlowWriter(t *testing.T) {
 	inBubble(t, func(t *testing.T, r *rig) {
-		r.blocked = make(chan struct{})
+		unblock := r.block()
 		r.speed("first")
 		r.at(0)
 		for i := range 200 {
@@ -210,13 +234,14 @@ func TestSlowWriter(t *testing.T) {
 			t.Errorf("Put or Log blocked: %v", took)
 		}
 		r.wants("0s speed=first")
-		close(r.blocked)
+		unblock()
 		r.at(20 * time.Second)
-		if got := r.writes[1]; got != "10s gear:false speed=199" {
+		written := r.written()
+		if got := written[1]; got != "10s gear:false speed=199" {
 			t.Errorf("after the wait: %q", got)
 		}
-		if logs := r.writes[2:]; len(logs) != 200 || logs[0] != "10s log line" {
-			t.Errorf("%d log lines, first %q", len(logs), logs[0])
+		if logs := written[2:]; len(logs) != maxWaitingLogs+1 || logs[1] != "10s log line" {
+			t.Errorf("%d log lines: %q", len(logs), logs)
 		}
 	})
 }
@@ -229,14 +254,14 @@ func TestWriteErrorEndsRun(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			inBubble(t, func(t *testing.T, r *rig) {
-				r.err = broken
+				r.fail(broken)
 				put(r.box)
 				if err := <-r.ended; err != broken || time.Since(r.start) != 0 {
 					t.Errorf("got %v after %v", err, time.Since(r.start))
 				}
 				put(r.box)
-				if len(r.writes) != 1 {
-					t.Errorf("writes %q", r.writes)
+				if written := r.written(); len(written) != 1 {
+					t.Errorf("writes %q", written)
 				}
 			})
 		})
@@ -258,35 +283,36 @@ func TestLogsBackToBack(t *testing.T) {
 
 func TestSignalDoesNotWaitForAllLogLines(t *testing.T) {
 	inBubble(t, func(t *testing.T, r *rig) {
-		r.blocked = make(chan struct{})
+		unblock := r.block()
 		for i := range 50 {
 			r.box.Log(fmt.Sprint(i))
 		}
 		r.at(0)
 		r.box.Put(gear(true))
-		close(r.blocked)
+		unblock()
 		r.at(time.Second)
-		if r.writes[1] != "0s gear:true" || len(r.writes) != 51 {
-			t.Errorf("writes %q", r.writes)
+		if written := r.written(); written[1] != "0s gear:true" || len(written) != 51 {
+			t.Errorf("writes %q", written)
 		}
 	})
 }
 
 func TestOldestLogLinesAreDropped(t *testing.T) {
 	inBubble(t, func(t *testing.T, r *rig) {
-		r.blocked = make(chan struct{})
+		unblock := r.block()
 		r.box.Log("first")
 		r.at(0)
-		for i := range 203 {
+		for i := range maxWaitingLogs + 3 {
 			r.box.Log(fmt.Sprint(i))
 		}
-		close(r.blocked)
+		unblock()
 		r.at(time.Second)
-		if len(r.writes) != 202 {
-			t.Fatalf("%d writes, want 202", len(r.writes))
+		written := r.written()
+		if len(written) != maxWaitingLogs+2 {
+			t.Fatalf("%d writes, want %d", len(written), maxWaitingLogs+2)
 		}
-		got := []string{r.writes[0], r.writes[1], r.writes[2], r.writes[201]}
-		want := []string{"0s log first", "0s log dropped 3 log lines", "0s log 3", "0s log 202"}
+		got := append(written[:3:3], r.lastWrite())
+		want := []string{"0s log first", "0s log dropped 3 log lines", "0s log 3", fmt.Sprintf("0s log %d", maxWaitingLogs+2)}
 		if !slices.Equal(got, want) {
 			t.Errorf("got %q, want %q", got, want)
 		}
@@ -304,8 +330,11 @@ func TestLastFlush(t *testing.T) {
 		if err := <-r.ended; err != nil || time.Since(r.start) != 100*time.Millisecond {
 			t.Errorf("got %v after %v", err, time.Since(r.start))
 		}
-		slices.Sort(r.writes)
-		r.wants("0s speed=1", "100ms log bye", "100ms speed=2")
+		written := r.written()
+		slices.Sort(written)
+		if want := []string{"0s speed=1", "100ms log bye", "100ms speed=2"}; !slices.Equal(written, want) {
+			t.Errorf("writes %q, want %q", written, want)
+		}
 	})
 }
 
@@ -315,10 +344,55 @@ func TestLastFlushReportsAWriteError(t *testing.T) {
 		r.at(100 * time.Millisecond)
 		r.speed("2")
 		r.at(100 * time.Millisecond)
-		r.err = errors.New("broken")
+		broken := errors.New("broken")
+		r.fail(broken)
 		r.cancel()
-		if err := <-r.ended; err != r.err {
+		if err := <-r.ended; err != broken {
 			t.Errorf("got %v", err)
 		}
 	})
+}
+
+type blockedOutput struct {
+	unblocked chan struct{}
+
+	mu   sync.Mutex
+	text strings.Builder
+}
+
+func (b *blockedOutput) Write(p []byte) (int, error) {
+	<-b.unblocked
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.text.Write(p)
+}
+
+func TestNewestLogLineIsWrittenAfterALongBlock(t *testing.T) {
+	for name, first := range map[string]func(*Outbox){
+		"blocked in a value":    func(o *Outbox) { o.Put(speed("1")) },
+		"blocked in a log line": func(o *Outbox) { o.Log("first") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				out := &blockedOutput{unblocked: make(chan struct{})}
+				box := New(protocol.New(strings.NewReader(""), out))
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				go box.Run(ctx)
+				first(box)
+				synctest.Wait()
+				for i := range 1000 {
+					box.Log(fmt.Sprintf("line %d", i))
+				}
+				close(out.unblocked)
+				time.Sleep(time.Second)
+				out.mu.Lock()
+				defer out.mu.Unlock()
+				text := out.text.String()
+				if !strings.HasSuffix(text, "{\"log\":\"line 999\"}\n") || !strings.Contains(text, fmt.Sprintf("dropped %d log lines", 1000-maxWaitingLogs)) {
+					t.Errorf("last written: %s", text[len(text)-60:])
+				}
+			})
+		})
+	}
 }

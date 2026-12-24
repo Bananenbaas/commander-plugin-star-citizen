@@ -14,7 +14,7 @@ import (
 
 const (
 	ValueGap       = 500 * time.Millisecond
-	maxWaitingLogs = 200
+	maxWaitingLogs = 98
 )
 
 type Writer interface {
