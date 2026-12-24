@@ -88,7 +88,9 @@ the plugin sends the situation signals it needs from the start.
 - No CIG art, icons or logos in the repo or the build. Our own symbols, in
   color where we like.
 - No data leaves the PC. No telemetry is written to disk except short log
-  lines (no passphrase, no player name, no location in the log).
+  lines (no passphrase, no player name, no location in the log). No file path
+  of the PC goes into the log, an error or test output either, since it can
+  hold the Windows user name.
 - Never `v_self_destruct`, `v_eject`, `v_emergency_exit` or any action not
   on the plugin's own allowlist. (Commander's key step with "hold to
   confirm" is the right place for ejecting.)
@@ -181,10 +183,11 @@ built (`devices/`, `media/`, `profiles/`).
 The plugin makes a list of candidates and tries them in this order:
 
 1. `data\passphrase.txt` in the plugin's folder, if present and not empty
-   (trimmed; 1 to 128 printable ASCII characters). It is only needed when
-   the plugin cannot find the passphrase by itself. It lives in `data\`
-   because Commander fingerprints every other file of the plugin; the plugin
-   itself writes nothing outside `data\` either.
+   (trimmed; 1 to 128 printable ASCII characters). It may be UTF-8 or, with a
+   byte order mark, UTF-16, which Windows PowerShell's `>` writes. It is only
+   needed when the plugin cannot find the passphrase by itself. It lives in
+   `data\` because Commander fingerprints every other file of the plugin; the
+   plugin itself writes nothing outside `data\` either.
 2. While the game runs, its player profiles, as StarDeck does: the attribute
    `GameTelemetryPassphrase` in `USER\Client\*\Profiles\*\attributes.xml`
    (folder names in any letter case, at most 1 MiB read) under the channel
@@ -197,14 +200,23 @@ The plugin makes a list of candidates and tries them in this order:
    only, never with more: there is an anti-cheat beside it.
 
 The game's files are left alone as much as possible. While the game does not
-run, only `passphrase.txt` counts, so the game's passphrase is never offered to
-another program on the port either. A profile is opened for reading only,
-for a moment, and in a way that lets the game write, rename or delete it at
-the same time. What it held is remembered, and it is opened again only when
-its time or size has changed, or when it could not be read or had changed
-less than 2 s before. A file that changed less than 500 ms ago stays closed
-for now, since the game may still be saving it; what it held before counts
-until the next look.
+run, only `passphrase.txt` counts, so the passphrase from a profile is never
+offered to another program on the port. The one in `passphrase.txt` still is.
+
+A profile is opened for reading only, for a moment, and in a way that lets the
+game write, rename or delete it at the same time. Go's `os.Open` does not
+allow the renaming, deleting or replacing (`ReplaceFile`), so the plugin opens
+the file itself with all three share modes. Moving another file over an open
+one fails in any case, so the file is read into memory at once and closed
+before it is parsed.
+
+What a profile held is remembered, and it is opened again only when its time
+or size has changed, or when it could not be read or had changed less than 2 s
+before. A file that changed less than 500 ms ago stays closed for now, since
+the game may still be saving it. What it held before counts until the next
+look, also when a changed file cannot be read for a moment. A time in the
+future, from a wrong clock, counts as old enough: waiting for it could take
+forever.
 
 A candidate that the game refuses is skipped for this round, and the next
 one is tried at least 1 s later; so an old `passphrase.txt` never blocks the
@@ -214,8 +226,10 @@ right one in the profile. When all are refused: `Wrong passphrase`, wait
 Nothing found while the game does not run is simply `Offline`. Nothing
 found while the game does run is `No passphrase`, with one log line that
 says to switch on Game Telemetry in the game's options, or, when the game's
-folder is unknown or cannot be read, to put the passphrase in
-`data\passphrase.txt`.
+folder is unknown or it or a profile in it cannot be read, to put the
+passphrase in `data\passphrase.txt`. When `passphrase.txt` is there but cannot
+be read or holds no usable passphrase, one log line says so; a blank file
+counts as none.
 
 The passphrase is never logged, never sent anywhere but `127.0.0.1:2942`.
 Errors from the game are logged by their code only, never by their text,
@@ -273,9 +287,9 @@ A seat without a known role (a passenger seat) has no situation.
 A situation must hold for 500 ms before its signal switches, so that quickly
 cycling a mode does not flicker (StarDeck has the same idea). The 500 ms
 count without a break, and also run out when no new frame comes. When the
-clock goes back they start again from there. The old signal goes off in the
-same moment as the new one goes on. A change to no situation at all is
-immediate.
+clock goes back to before their start, they start again from there. The old
+signal goes off in the same moment as the new one goes on. A change to no
+situation at all is immediate.
 
 **State signals** (for lighting, and later for buttons):
 
@@ -360,12 +374,12 @@ the rounded number that is shown. Buttons without a color keep their own.
 A number that is not finite, or a gauge without a maximum, gives an empty
 text: a gauge that the game did not fill in is all zero.
 
-Percentages are kept between 0 and 100. Other numbers below 0, or above these
-limits, cannot be right or say nothing on a button, and give an empty text
-too: 99:59 for the quantum ETA (a travel takes minutes), 100 °C for the body
-temperature, 999,999,999,999 aUEC, and 9 for the CrimeStat (the game's scale
-ends at 5; the signal is on for any number above 0). The altitude is in km from
-10,000 m on.
+Percentages are kept between 0 and 100. Other numbers that are below 0 or
+above these limits after rounding cannot be right or say nothing on a button,
+and give an empty text too: 99:59 for the quantum ETA (a travel takes
+minutes), 100 °C for the body temperature, 999,999,999,999 aUEC, and 9 for the
+CrimeStat (the game's scale ends at 5; the signal is on for any number above
+0). The altitude is in km from 10,000 m on.
 
 Texts of the game lose control characters, invalid bytes and spaces at both
 ends, and are cut at 64 characters, before they are compared with what was
@@ -571,8 +585,14 @@ build.ps1                    builds dist/star-citizen/
 
 ### SDK watch
 
-A GitHub Actions workflow in this repo, rather than a local scheduled task:
-it needs no PC to be on, and its results land where the code is.
+To generate the Go code, run `go -C tools/sdk run ./genproto -root ../..` in
+the root of the repo. After an error the old files are back, unless the error
+says that undoing failed. A killed run can leave a mix and a folder
+`internal/pb/.genproto-*`: delete that folder and restore the files with git.
+
+The watch is a GitHub Actions workflow in this repo, rather than a local
+scheduled task: it needs no PC to be on, and its results land where the code
+is.
 
 - Runs once a day (cron) and by hand (`workflow_dispatch`), one run at a
   time.
@@ -605,6 +625,10 @@ it needs no PC to be on, and its results land where the code is.
   made by the watch start after a click on "Approve workflows to run".
 
 ### Testing
+
+Passphrases in tests are made up. The test that reads the real process list
+does not report what it found. The race detector needs cgo, which the released
+program does not use, so only that step in CI switches it on.
 
 - Unit tests for `catalog`: frames in, values and signals out, including
   the situation order and the 500 ms hold, missing sub-frames, and the

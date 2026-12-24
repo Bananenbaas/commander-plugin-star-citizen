@@ -2,4 +2,4 @@
 *.png binary
 proto/** -text
 third_party/cig/** -text
-internal/pb/** linguist-generated
+internal/pb/*.pb.go linguist-generated

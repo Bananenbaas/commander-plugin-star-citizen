@@ -13,3 +13,5 @@
 The schemas and the code generated from them are under CIG's Star Citizen
 Developer Terms and Licence, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 They are not under this repo's MIT license.
+Other files in `internal/pb/`, such as `pb_test.go`, are this repo's own and
+under its MIT license.

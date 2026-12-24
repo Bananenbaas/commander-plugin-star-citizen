@@ -19,19 +19,23 @@ jobs:
     env:
       CGO_ENABLED: "0"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out (actions/checkout v7.0.1)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - name: Set up Go (actions/setup-go v7.1.0)
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version-file: go.mod
-      - run: go vet ./...
-      - run: go test ./...
-      # The tools on CIG's schemas are a module of their own.
-      - run: go -C tools/sdk vet ./...
-      - run: go -C tools/sdk test ./...
-      # The race detector needs cgo, which the released program does not use.
-      - name: Race detector (both modules)
+      - name: Vet the plugin
+        run: go vet ./...
+      - name: Test the plugin
+        run: go test ./...
+      - name: Vet tools/sdk (a separate module)
+        run: go -C tools/sdk vet ./...
+      - name: Test tools/sdk (a separate module)
+        run: go -C tools/sdk test ./...
+      - name: Race detector (both modules, needs cgo)
         if: runner.os == 'Linux'
         env:
           CGO_ENABLED: "1"
