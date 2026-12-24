@@ -4,9 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
-	"regexp"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -19,8 +17,6 @@ import (
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/frametest"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
 )
-
-const hold = 500 * time.Millisecond
 
 var situations = []protocol.Entry{
 	{ID: "mining", Name: "Mining"},
@@ -90,204 +86,6 @@ func TestHello(t *testing.T) {
 	if !slices.Equal(h.Values, values) {
 		t.Errorf("values:\n%v\nwant:\n%v", h.Values, values)
 	}
-}
-
-// board shows what Commander knows: the last of every value and signal. It
-// fails the test when a change breaks a rule that always holds.
-type board struct {
-	t       testing.TB
-	c       *catalog.Catalog
-	now     time.Time
-	values  map[string]protocol.Value
-	signals map[string]bool
-}
-
-func newBoard(t testing.TB) *board {
-	return &board{
-		t: t, c: catalog.New(), now: time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC),
-		values: map[string]protocol.Value{}, signals: map[string]bool{},
-	}
-}
-
-func (b *board) frame(f *pb.TelemetryStreamResponse) catalog.Change {
-	b.t.Helper()
-	return b.apply(b.c.Frame(f, b.now))
-}
-
-func (b *board) link(l catalog.Link) catalog.Change {
-	b.t.Helper()
-	return b.apply(b.c.Link(l, b.now))
-}
-
-func (b *board) tick() catalog.Change {
-	b.t.Helper()
-	return b.apply(b.c.Tick(b.now))
-}
-
-func (b *board) wait(d time.Duration) { b.now = b.now.Add(d) }
-
-// settle shows f until its situation is on.
-func (b *board) settle(f *pb.TelemetryStreamResponse) {
-	b.t.Helper()
-	b.frame(f)
-	b.wait(hold)
-	b.frame(f)
-}
-
-func (b *board) apply(ch catalog.Change) catalog.Change {
-	b.t.Helper()
-	first := len(b.values) == 0
-	status := b.values["status"]
-	for _, s := range ch.Signals {
-		if on, known := b.signals[s.ID]; known && on == s.On {
-			b.t.Errorf("signal %s sent again without a change", s.ID)
-		}
-		b.signals[s.ID] = s.On
-	}
-	for _, v := range ch.Values {
-		if old, known := b.values[v.ID]; known && old == v {
-			b.t.Errorf("value %s sent again without a change", v.ID)
-		}
-		b.values[v.ID] = v
-	}
-	if first && (len(ch.Signals) != len(situations)+len(states) || len(ch.Values) != len(values)) {
-		b.t.Errorf("first change has %d signals and %d values", len(ch.Signals), len(ch.Values))
-	}
-	for _, e := range slices.Concat(situations, states) {
-		if _, ok := b.signals[e.ID]; !ok {
-			b.t.Errorf("signal %s was never sent", e.ID)
-		}
-	}
-	for _, e := range values {
-		if _, ok := b.values[e.ID]; !ok {
-			b.t.Errorf("value %s was never sent", e.ID)
-		}
-	}
-	if len(b.signals) != len(situations)+len(states) || len(b.values) != len(values) {
-		b.t.Error("an id that is not in the hello was sent")
-	}
-	if ch.Empty() != (len(ch.Signals)+len(ch.Values) == 0) {
-		b.t.Error("Empty is wrong")
-	}
-	if b.values["status"] != status && !ch.Urgent {
-		b.t.Error("a new status is not urgent")
-	}
-	on := []string{""} // no situation has no name
-	for _, e := range situations {
-		if b.signals[e.ID] {
-			on = append(on, e.Name)
-		}
-	}
-	if len(on) > 2 {
-		b.t.Errorf("more than one situation is on: %q", on)
-	}
-	if got := b.values["situation"].Text; got != on[len(on)-1] {
-		b.t.Errorf("situation = %q while the signals say %q", got, on)
-	}
-	return ch
-}
-
-func (b *board) wantSignals(want map[string]bool) {
-	b.t.Helper()
-	for id, on := range want {
-		if got, known := b.signals[id]; !known || got != on {
-			b.t.Errorf("signal %s = %v (known: %v), want %v", id, got, known, on)
-		}
-	}
-}
-
-func (b *board) wantText(id, want string) {
-	b.t.Helper()
-	if got, known := b.values[id]; !known || got.Text != want {
-		b.t.Errorf("value %s = %q (known: %v), want %q", id, got.Text, known, want)
-	}
-}
-
-func (b *board) wantValue(id, text, color string) {
-	b.t.Helper()
-	if got, want := b.values[id], (protocol.Value{ID: id, Text: text, Color: color}); got != want {
-		b.t.Errorf("value %s = %+v, want %+v", id, got, want)
-	}
-}
-
-// wantOn checks that these signals are on and no other.
-func (b *board) wantOn(want ...string) {
-	b.t.Helper()
-	var got []string
-	for id, on := range b.signals {
-		if on {
-			got = append(got, id)
-		}
-	}
-	slices.Sort(got)
-	slices.Sort(want)
-	if !slices.Equal(got, want) {
-		b.t.Errorf("signals on: %v, want %v", got, want)
-	}
-}
-
-// wantCleared checks that no value but status has a text or a color.
-func (b *board) wantCleared() {
-	b.t.Helper()
-	for id, v := range b.values {
-		if id != "status" && v != (protocol.Value{ID: id}) {
-			b.t.Errorf("value %s = %+v, want it empty", id, v)
-		}
-	}
-}
-
-// Short names for what these tests use most.
-const (
-	seated = pb.ActorLocomotionState_ACTOR_LOCOMOTION_STATE_SEATED
-	onFoot = pb.ActorLocomotionState_ACTOR_LOCOMOTION_STATE_ON_FOOT
-	eva    = pb.ActorLocomotionState_ACTOR_LOCOMOTION_STATE_EVA
-
-	pilot  = pb.ActorCrewRole_ACTOR_CREW_ROLE_PILOT
-	gunner = pb.ActorCrewRole_ACTOR_CREW_ROLE_GUNNER
-	crew   = pb.ActorCrewRole_ACTOR_CREW_ROLE_CREW
-	noRole = pb.ActorCrewRole_ACTOR_CREW_ROLE_UNSPECIFIED
-
-	noMode   = pb.ActorOperatorMode_ACTOR_OPERATOR_MODE_UNSPECIFIED
-	flight   = pb.ActorOperatorMode_ACTOR_OPERATOR_MODE_FLIGHT
-	mining   = pb.ActorOperatorMode_ACTOR_OPERATOR_MODE_MINING
-	salvage  = pb.ActorOperatorMode_ACTOR_OPERATOR_MODE_SALVAGE
-	scanning = pb.ActorOperatorMode_ACTOR_OPERATOR_MODE_SCANNING
-)
-
-func seat(role pb.ActorCrewRole, mode pb.ActorOperatorMode) *pb.TelemetryStreamResponse {
-	f := frametest.Pilot()
-	f.Actor.State.CrewRole = role
-	f.Actor.State.OperatorMode = mode.Enum()
-	return f
-}
-
-// busy is a pilot's frame in which as many rows as possible are on or filled.
-func busy() *pb.TelemetryStreamResponse {
-	f := frametest.Pilot()
-	ship := f.Vehicle.State
-	ship.LightsEnabled = true
-	ship.Doors.LockState = pb.VehicleDoorState_DOOR_LOCK_STATE_LOCKED
-	ship.Annunciators.Pwr = pb.VehicleAnnunciator_ANNUNCIATOR_STATE_MINOR_ON
-	ship.Annunciators.Misl = pb.VehicleAnnunciator_ANNUNCIATOR_STATE_MAJOR_FLASHING
-	ship.Power.Weapons = true
-	ship.Flight.State.Vtol = pb.VehicleComponentDeploymentState_VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED.Enum()
-	ship.Flight.Settings.IfcsCoupled.Active = false
-	ship.Flight.Settings.IfcsCruiseMode.Active = true
-	ship.Flight.Instruments.HydrogenFuel = 0.15
-	ship.Flight.Instruments.Speed = 123
-	ship.Flight.Instruments.RadarAltitude = 850
-	ship.QuantumTravel = &pb.VehicleQuantumTravel{
-		State:              pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_TRAVELING,
-		SpoolRatio:         1,
-		CalibrationRatio:   1,
-		Destination:        &pb.LocationName{Id: "moon", DisplayName: "Test Moon"},
-		EtaSeconds:         proto.Float32(75),
-		RemainingDistanceM: proto.Float64(5e9),
-	}
-	f.Actor.Vitals.Oxygen.Current = 20
-	f.Actor.State.CrimeStat = 2
-	f.Actor.State.Location.ArmisticeZone = true
-	return f
 }
 
 func TestFirstChangeHasEverything(t *testing.T) {
@@ -409,13 +207,15 @@ func TestOutOfPlayIsEmpty(t *testing.T) {
 	for _, state := range []pb.GameState{
 		pb.GameState_GAME_STATE_LOADING, pb.GameState_GAME_STATE_FRONT_END, pb.GameState_GAME_STATE_UNSPECIFIED,
 	} {
-		b := newBoard(t)
-		b.settle(busy())
-		f := busy()
-		f.Game.State = state
-		b.frame(f)
-		b.wantOn()
-		b.wantCleared()
+		t.Run(state.String(), func(t *testing.T) {
+			b := newBoard(t)
+			b.settle(busy())
+			f := busy()
+			f.Game.State = state
+			b.frame(f)
+			b.wantOn()
+			b.wantCleared()
+		})
 	}
 }
 
@@ -628,64 +428,67 @@ func TestVehicleWhileOnFootIsOff(t *testing.T) {
 // Each signal follows its own field and nothing else does.
 func TestStateSignals(t *testing.T) {
 	for _, tt := range []struct {
-		id  string
-		set func(ship *pb.VehicleState, actor *pb.ActorState)
+		name string
+		id   string
+		set  func(ship *pb.VehicleState, actor *pb.ActorState)
 	}{
-		{"shields", func(s *pb.VehicleState, _ *pb.ActorState) { s.Power.ShieldGenerators = true }},
-		{"power", func(s *pb.VehicleState, _ *pb.ActorState) { s.Power.Powerplants = true }},
-		{"engines", func(s *pb.VehicleState, _ *pb.ActorState) { s.Power.Engines = true }},
-		{"weapons_power", func(s *pb.VehicleState, _ *pb.ActorState) { s.Power.Weapons = true }},
-		{"", func(s *pb.VehicleState, _ *pb.ActorState) {
+		{"shields", "shields", func(s *pb.VehicleState, _ *pb.ActorState) { s.Power.ShieldGenerators = true }},
+		{"power", "power", func(s *pb.VehicleState, _ *pb.ActorState) { s.Power.Powerplants = true }},
+		{"engines", "engines", func(s *pb.VehicleState, _ *pb.ActorState) { s.Power.Engines = true }},
+		{"weapons power", "weapons_power", func(s *pb.VehicleState, _ *pb.ActorState) { s.Power.Weapons = true }},
+		{"other power", "", func(s *pb.VehicleState, _ *pb.ActorState) {
 			s.Power.Coolers, s.Power.LifeSupport, s.Power.GravityGenerators = true, true, true
 			s.Power.Sensors, s.Power.ShieldEmitters = true, true
 		}},
-		{"lights", func(s *pb.VehicleState, _ *pb.ActorState) { s.LightsEnabled = true }},
-		{"landed", func(s *pb.VehicleState, _ *pb.ActorState) { s.Flight.State.IsLanded = true }},
-		{"decoupled", func(s *pb.VehicleState, _ *pb.ActorState) {
+		{"lights", "lights", func(s *pb.VehicleState, _ *pb.ActorState) { s.LightsEnabled = true }},
+		{"landed", "landed", func(s *pb.VehicleState, _ *pb.ActorState) { s.Flight.State.IsLanded = true }},
+		{"decoupled", "decoupled", func(s *pb.VehicleState, _ *pb.ActorState) {
 			s.Flight.Settings.IfcsCoupled = &pb.Availability{Enabled: true}
 		}},
-		{"", func(s *pb.VehicleState, _ *pb.ActorState) {
+		{"coupled", "", func(s *pb.VehicleState, _ *pb.ActorState) {
 			s.Flight.Settings.IfcsCoupled = &pb.Availability{Enabled: true, Active: true}
 		}},
-		{"", func(s *pb.VehicleState, _ *pb.ActorState) { s.Flight.Settings.IfcsCoupled = &pb.Availability{} }},
-		{"cruise", func(s *pb.VehicleState, _ *pb.ActorState) {
+		{"coupling not available", "", func(s *pb.VehicleState, _ *pb.ActorState) { s.Flight.Settings.IfcsCoupled = &pb.Availability{} }},
+		{"cruise", "cruise", func(s *pb.VehicleState, _ *pb.ActorState) {
 			s.Flight.Settings.IfcsCruiseMode = &pb.Availability{Enabled: true, Active: true}
 		}},
-		{"", func(s *pb.VehicleState, _ *pb.ActorState) {
+		{"cruise off", "", func(s *pb.VehicleState, _ *pb.ActorState) {
 			s.Flight.Settings.IfcsCruiseMode = &pb.Availability{Enabled: true}
 		}},
-		{"scm", func(s *pb.VehicleState, _ *pb.ActorState) {
+		{"SCM", "scm", func(s *pb.VehicleState, _ *pb.ActorState) {
 			s.MasterMode.Mode = pb.VehicleMasterMode_VEHICLE_MASTER_MODE_SCM
 		}},
-		{"nav", func(s *pb.VehicleState, _ *pb.ActorState) {
+		{"NAV", "nav", func(s *pb.VehicleState, _ *pb.ActorState) {
 			s.MasterMode.Mode = pb.VehicleMasterMode_VEHICLE_MASTER_MODE_NAVIGATION
 		}},
-		{"", func(s *pb.VehicleState, _ *pb.ActorState) {
+		{"stealth", "", func(s *pb.VehicleState, _ *pb.ActorState) {
 			s.MasterMode.Mode = pb.VehicleMasterMode_VEHICLE_MASTER_MODE_STEALTH
 		}},
-		{"doors_locked", func(s *pb.VehicleState, _ *pb.ActorState) {
+		{"doors locked", "doors_locked", func(s *pb.VehicleState, _ *pb.ActorState) {
 			s.Doors.LockState = pb.VehicleDoorState_DOOR_LOCK_STATE_LOCKED
 		}},
-		{"", func(s *pb.VehicleState, _ *pb.ActorState) {
+		{"doors closed but unlocked", "", func(s *pb.VehicleState, _ *pb.ActorState) {
 			s.Doors.LockState = pb.VehicleDoorState_DOOR_LOCK_STATE_UNLOCKED
 			s.Doors.OpenState = pb.VehicleDoorState_DOOR_OPEN_STATE_CLOSED
 		}},
-		{"armistice", func(_ *pb.VehicleState, a *pb.ActorState) { a.Location.ArmisticeZone = true }},
-		{"crimestat", func(_ *pb.VehicleState, a *pb.ActorState) { a.CrimeStat = 1 }},
+		{"armistice", "armistice", func(_ *pb.VehicleState, a *pb.ActorState) { a.Location.ArmisticeZone = true }},
+		{"crimestat", "crimestat", func(_ *pb.VehicleState, a *pb.ActorState) { a.CrimeStat = 1 }},
 	} {
-		f := frametest.Pilot()
-		f.Vehicle.State = &pb.VehicleState{
-			Doors: &pb.VehicleDoorState{}, Power: &pb.VehiclePowerState{}, MasterMode: &pb.VehicleMasterModeState{},
-			Flight: &pb.VehicleFlight{State: &pb.VehicleFlightState{}, Settings: &pb.VehicleFlightSettings{}},
-		}
-		tt.set(f.Vehicle.State, f.Actor.State)
-		b := newBoard(t)
-		b.settle(f)
-		want := []string{"pilot", "in_game"}
-		if tt.id != "" {
-			want = append(want, tt.id)
-		}
-		b.wantOn(want...)
+		t.Run(tt.name, func(t *testing.T) {
+			f := frametest.Pilot()
+			f.Vehicle.State = &pb.VehicleState{
+				Doors: &pb.VehicleDoorState{}, Power: &pb.VehiclePowerState{}, MasterMode: &pb.VehicleMasterModeState{},
+				Flight: &pb.VehicleFlight{State: &pb.VehicleFlightState{}, Settings: &pb.VehicleFlightSettings{}},
+			}
+			tt.set(f.Vehicle.State, f.Actor.State)
+			b := newBoard(t)
+			b.settle(f)
+			want := []string{"pilot", "in_game"}
+			if tt.id != "" {
+				want = append(want, tt.id)
+			}
+			b.wantOn(want...)
+		})
 	}
 }
 
@@ -700,17 +503,19 @@ var deployment = map[pb.VehicleComponentDeploymentState]bool{
 
 func TestGear(t *testing.T) {
 	for state, on := range deployment {
-		f := frametest.Pilot()
-		f.Vehicle.State.Flight.State.Gear = state.Enum()
-		b := newBoard(t)
-		b.frame(f)
-		b.wantSignals(map[string]bool{"gear": on, "vtol": false})
+		t.Run(state.String(), func(t *testing.T) {
+			f := frametest.Pilot()
+			f.Vehicle.State.Flight.State.Gear = state.Enum()
+			b := newBoard(t)
+			b.frame(f)
+			b.wantSignals(map[string]bool{"gear": on, "vtol": false})
 
-		f = frametest.Pilot()
-		f.Vehicle.State.Flight.State.Gear = nil
-		f.Vehicle.State.Flight.State.Vtol = state.Enum()
-		b.frame(f)
-		b.wantSignals(map[string]bool{"gear": false, "vtol": on})
+			f = frametest.Pilot()
+			f.Vehicle.State.Flight.State.Gear = nil
+			f.Vehicle.State.Flight.State.Vtol = state.Enum()
+			b.frame(f)
+			b.wantSignals(map[string]bool{"gear": false, "vtol": on})
+		})
 	}
 }
 
@@ -727,12 +532,14 @@ func TestQuantum(t *testing.T) {
 		pb.QuantumTravelState_QUANTUM_TRAVEL_STATE_COOLDOWN:    {},
 		99: {},
 	} {
-		f := frametest.Pilot()
-		f.Vehicle.State.QuantumTravel = &pb.VehicleQuantumTravel{State: state, EtaSeconds: proto.Float32(75)}
-		b := newBoard(t)
-		b.frame(f)
-		b.wantSignals(map[string]bool{"quantum": want.busy, "quantum_ready": want.ready})
-		b.wantText("quantum_eta", want.eta)
+		t.Run(state.String(), func(t *testing.T) {
+			f := frametest.Pilot()
+			f.Vehicle.State.QuantumTravel = &pb.VehicleQuantumTravel{State: state, EtaSeconds: proto.Float32(75)}
+			b := newBoard(t)
+			b.frame(f)
+			b.wantSignals(map[string]bool{"quantum": want.busy, "quantum_ready": want.ready})
+			b.wantText("quantum_eta", want.eta)
+		})
 	}
 }
 
@@ -749,14 +556,16 @@ func TestWarningAndCaution(t *testing.T) {
 		99: {},
 	} {
 		for i := range panel.Len() {
-			f := frametest.Pilot()
-			f.Vehicle.State.Annunciators.ProtoReflect().Set(panel.Get(i), protoreflect.ValueOfEnum(state.Number()))
-			b := newBoard(t)
-			b.frame(f)
-			b.wantSignals(map[string]bool{
-				"caution":         want.minor,
-				"warning":         want.major,
-				"missile_warning": panel.Get(i).Name() == "misl" && (want.minor || want.major),
+			t.Run(fmt.Sprint(panel.Get(i).Name(), " ", state), func(t *testing.T) {
+				f := frametest.Pilot()
+				f.Vehicle.State.Annunciators.ProtoReflect().Set(panel.Get(i), protoreflect.ValueOfEnum(state.Number()))
+				b := newBoard(t)
+				b.frame(f)
+				b.wantSignals(map[string]bool{
+					"caution":         want.minor,
+					"warning":         want.major,
+					"missile_warning": panel.Get(i).Name() == "misl" && (want.minor || want.major),
+				})
 			})
 		}
 	}
@@ -764,23 +573,26 @@ func TestWarningAndCaution(t *testing.T) {
 
 func TestLowOxygen(t *testing.T) {
 	for _, tt := range []struct {
+		name   string
 		oxygen *pb.Gauge
 		on     bool
 	}{
-		{&pb.Gauge{Current: 98, Max: 100}, false},
-		{&pb.Gauge{Current: 30, Max: 100}, false},
-		{&pb.Gauge{Current: 29.9, Max: 100}, true},
-		{&pb.Gauge{Current: 0, Max: 100}, true},
-		{&pb.Gauge{Current: 15, Max: 50}, false},
-		{&pb.Gauge{Current: 14, Max: 50}, true},
-		{&pb.Gauge{Current: 0, Max: 0}, false},
-		{nil, false},
+		{"98 of 100", &pb.Gauge{Current: 98, Max: 100}, false},
+		{"30 of 100", &pb.Gauge{Current: 30, Max: 100}, false},
+		{"29.9 of 100", &pb.Gauge{Current: 29.9, Max: 100}, true},
+		{"0 of 100", &pb.Gauge{Current: 0, Max: 100}, true},
+		{"15 of 50", &pb.Gauge{Current: 15, Max: 50}, false},
+		{"14 of 50", &pb.Gauge{Current: 14, Max: 50}, true},
+		{"0 of 0", &pb.Gauge{Current: 0, Max: 0}, false},
+		{"no gauge", nil, false},
 	} {
-		f := frametest.OnFoot()
-		f.Actor.Vitals.Oxygen = tt.oxygen
-		b := newBoard(t)
-		b.frame(f)
-		b.wantSignals(map[string]bool{"low_oxygen": tt.on})
+		t.Run(tt.name, func(t *testing.T) {
+			f := frametest.OnFoot()
+			f.Actor.Vitals.Oxygen = tt.oxygen
+			b := newBoard(t)
+			b.frame(f)
+			b.wantSignals(map[string]bool{"low_oxygen": tt.on})
+		})
 	}
 }
 
@@ -830,17 +642,19 @@ func TestLink(t *testing.T) {
 }
 
 func TestLinkForgetsTheSituation(t *testing.T) {
-	for _, l := range []catalog.Link{catalog.LinkOffline, catalog.LinkStale} {
-		b := newBoard(t)
-		b.settle(frametest.Pilot())
-		b.link(l)
-		b.link(catalog.LinkConnected)
-		b.frame(frametest.Pilot())
-		b.wantText("status", "In game")
-		b.wantSignals(map[string]bool{"pilot": false, "gear": true})
-		b.wait(hold)
-		b.tick()
-		b.wantSignals(map[string]bool{"pilot": true})
+	for name, l := range map[string]catalog.Link{"offline": catalog.LinkOffline, "stale": catalog.LinkStale} {
+		t.Run(name, func(t *testing.T) {
+			b := newBoard(t)
+			b.settle(frametest.Pilot())
+			b.link(l)
+			b.link(catalog.LinkConnected)
+			b.frame(frametest.Pilot())
+			b.wantText("status", "In game")
+			b.wantSignals(map[string]bool{"pilot": false, "gear": true})
+			b.wait(hold)
+			b.tick()
+			b.wantSignals(map[string]bool{"pilot": true})
+		})
 	}
 }
 
@@ -848,30 +662,33 @@ func TestLinkForgetsTheSituation(t *testing.T) {
 // connection nothing is sure any more.
 func TestWhatALinkForgets(t *testing.T) {
 	for _, tt := range []struct {
+		name string
 		link catalog.Link
 		kept bool
 	}{
-		{catalog.LinkOffline, false},
-		{catalog.LinkNoPassphrase, false},
-		{catalog.LinkWrongPassphrase, false},
-		{catalog.LinkStale, true},
-		{catalog.LinkConnected, true},
+		{"offline", catalog.LinkOffline, false},
+		{"no passphrase", catalog.LinkNoPassphrase, false},
+		{"wrong passphrase", catalog.LinkWrongPassphrase, false},
+		{"stale", catalog.LinkStale, true},
+		{"connected", catalog.LinkConnected, true},
 	} {
-		b := newBoard(t)
-		b.frame(withEvents(withHealth(frametest.Pilot(), 5), downedEvent))
-		b.link(tt.link)
-		b.link(catalog.LinkConnected)
-		f := withHealth(frametest.Pilot(), 5)
-		f.Actor.State.TrackedContract.Details = nil
-		f.Vehicle.State.Flight.Instruments.HydrogenFuel = 0
-		b.frame(f)
-		b.wantSignals(map[string]bool{"downed": tt.kept, "low_fuel": tt.kept})
-		objective, fuel := "", ""
-		if tt.kept {
-			objective, fuel = "Deliver 3/5 boxes", "0%"
-		}
-		b.wantText("objective", objective)
-		b.wantText("fuel", fuel)
+		t.Run(tt.name, func(t *testing.T) {
+			b := newBoard(t)
+			b.frame(withEvents(withHealth(frametest.Pilot(), 5), downedEvent))
+			b.link(tt.link)
+			b.link(catalog.LinkConnected)
+			f := withHealth(frametest.Pilot(), 5)
+			f.Actor.State.TrackedContract.Details = nil
+			f.Vehicle.State.Flight.Instruments.HydrogenFuel = 0
+			b.frame(f)
+			b.wantSignals(map[string]bool{"downed": tt.kept, "low_fuel": tt.kept})
+			objective, fuel := "", ""
+			if tt.kept {
+				objective, fuel = "Deliver 3/5 boxes", "0%"
+			}
+			b.wantText("objective", objective)
+			b.wantText("fuel", fuel)
+		})
 	}
 }
 
@@ -904,6 +721,7 @@ func TestObjective(t *testing.T) {
 		"no active objective":                {first, {show(&pb.ActorContract{Revision: 2, Details: &pb.ContractDetails{}}), ""}},
 		"never any details":                  {{again, ""}, {next, ""}},
 		"untracked, same revision":           {first, untracked, untracked, {again, "First"}, {again, "First"}},
+		"untracked, back, new revision":      {first, untracked, {again, "First"}, {next, "First"}},
 		"untracked, other revision":          {first, untracked, {next, ""}, {next, ""}, replaced},
 		"untracked, other, then the old one": {first, untracked, {next, ""}, untracked, {again, ""}},
 		"untracked, new details":             {first, untracked, replaced},
@@ -976,341 +794,15 @@ func TestFuel(t *testing.T) {
 		{ship("B", 0), "", false},
 		{ship("B", 0.1), "10%", true},
 		{ship("A", 0), "", false},
+		{ship("", 0.5), "50%", false},
+		{frametest.OnFoot(), "", false},
+		{ship("", 0), "", false},
 	} {
 		b.frame(s.f)
 		if got := b.values["fuel"].Text; got != s.text || b.signals["low_fuel"] != s.low {
 			t.Errorf("step %d: fuel = %q, low = %v, want %q, %v", i+1, got, b.signals["low_fuel"], s.text, s.low)
 		}
 	}
-}
-
-// fields calls do for every field of f and of the messages in it, but not of
-// messages in lists. The path is the names from the top, as in
-// "actor.state.location".
-func fields(f *pb.TelemetryStreamResponse, do func(path string, in protoreflect.Message, field protoreflect.FieldDescriptor)) {
-	var walk func(prefix string, m protoreflect.Message)
-	walk = func(prefix string, m protoreflect.Message) {
-		list := m.Descriptor().Fields()
-		for i := range list.Len() {
-			field := list.Get(i)
-			path := prefix + string(field.Name())
-			if field.Message() != nil && !field.IsList() && m.Has(field) {
-				walk(path+".", m.Get(field).Message())
-			}
-			do(path, m, field)
-		}
-	}
-	walk("", f.ProtoReflect())
-}
-
-// at gives the field at path in f, and the message it is in.
-func at(f *pb.TelemetryStreamResponse, path string) (protoreflect.Message, protoreflect.FieldDescriptor) {
-	m := f.ProtoReflect()
-	names := strings.Split(path, ".")
-	for _, name := range names[:len(names)-1] {
-		m = m.Get(m.Descriptor().Fields().ByName(protoreflect.Name(name))).Message()
-	}
-	return m, m.Descriptor().Fields().ByName(protoreflect.Name(names[len(names)-1]))
-}
-
-// The rows of the catalog by where they come from: s: is a signal, v: a value.
-const (
-	flightStateRows  = "s:gear s:landed s:vtol "
-	settingsRows     = "s:decoupled s:cruise "
-	instrumentRows   = "s:low_fuel v:fuel v:quantum_fuel v:speed v:altitude "
-	annunciatorRows  = "s:missile_warning s:warning s:caution "
-	quantumRows      = "s:quantum v:quantum_eta "
-	flightRows       = flightStateRows + settingsRows + instrumentRows
-	shipRows         = flightRows + annunciatorRows + quantumRows + "s:shields s:power s:engines s:weapons_power s:lights s:scm s:doors_locked v:ship v:shields v:hull "
-	situationRows    = "s:pilot v:situation "
-	vitalsRows       = "s:low_oxygen v:health v:oxygen v:hunger v:thirst v:body_temp "
-	actorStateRows   = situationRows + "s:armistice s:crimestat v:location v:objective v:credits v:crimestat "
-	everythingInPlay = "s:in_game " + shipRows + vitalsRows + actorStateRows
-)
-
-// wantOnlyGone checks that these rows went from on or filled to off or empty
-// between before and after, and that all others stayed as they were.
-func wantOnlyGone(t *testing.T, before, after *board, rows string) {
-	t.Helper()
-	gone := map[string]bool{}
-	for _, row := range strings.Fields(rows) {
-		gone[row] = true
-	}
-	for id, on := range after.signals {
-		if gone["s:"+id] {
-			if !before.signals[id] {
-				t.Errorf("signal %s was not on to begin with", id)
-			}
-			if on {
-				t.Errorf("signal %s is still on", id)
-			}
-		} else if on != before.signals[id] {
-			t.Errorf("signal %s = %v, want it unchanged", id, on)
-		}
-	}
-	for id, v := range after.values {
-		if gone["v:"+id] {
-			if before.values[id].Text == "" {
-				t.Errorf("value %s was empty to begin with", id)
-			}
-			if v != (protocol.Value{ID: id}) {
-				t.Errorf("value %s = %+v, want it empty", id, v)
-			}
-		} else if v != before.values[id] {
-			t.Errorf("value %s = %+v, want %+v", id, v, before.values[id])
-		}
-	}
-}
-
-func TestEveryMissingPart(t *testing.T) {
-	full := newBoard(t)
-	full.settle(busy())
-	want := map[string]string{
-		"vehicle":                                                shipRows,
-		"vehicle.state":                                          shipRows,
-		"vehicle.state.doors":                                    "s:doors_locked",
-		"vehicle.state.annunciators":                             annunciatorRows,
-		"vehicle.state.flight":                                   flightRows,
-		"vehicle.state.flight.state":                             flightStateRows,
-		"vehicle.state.flight.settings":                          settingsRows,
-		"vehicle.state.flight.settings.ifcs_coupled":             "s:decoupled",
-		"vehicle.state.flight.settings.ifcs_cruise_mode":         "s:cruise",
-		"vehicle.state.flight.instruments":                       instrumentRows,
-		"vehicle.state.power":                                    "s:shields s:power s:engines s:weapons_power",
-		"vehicle.state.shields":                                  "v:shields",
-		"vehicle.state.master_mode":                              "s:scm",
-		"vehicle.state.quantum_travel":                           quantumRows,
-		"actor":                                                  everythingInPlay,
-		"actor.vitals":                                           vitalsRows,
-		"actor.vitals.health":                                    "v:health",
-		"actor.vitals.oxygen":                                    "s:low_oxygen v:oxygen",
-		"actor.vitals.hunger":                                    "v:hunger",
-		"actor.vitals.thirst":                                    "v:thirst",
-		"actor.vitals.body_temperature":                          "v:body_temp",
-		"actor.state":                                            shipRows + actorStateRows,
-		"actor.state.location":                                   "s:armistice v:location",
-		"actor.state.location.hierarchy":                         "v:location",
-		"actor.state.tracked_contract":                           "v:objective",
-		"actor.state.tracked_contract.details":                   "v:objective",
-		"actor.state.tracked_contract.details.current_objective": "v:objective",
-		"game": everythingInPlay,
-	}
-	var paths []string
-	fields(busy(), func(path string, in protoreflect.Message, field protoreflect.FieldDescriptor) {
-		if field.Message() != nil && in.Has(field) {
-			paths = append(paths, path)
-		}
-	})
-	for path := range want {
-		if !slices.Contains(paths, path) {
-			t.Errorf("%s is not in the frame", path)
-		}
-	}
-	for _, path := range paths {
-		t.Run(path, func(t *testing.T) {
-			f := busy()
-			in, field := at(f, path)
-			in.Clear(field)
-			b := newBoard(t)
-			b.settle(f)
-			if path == "game" {
-				b.wantText("status", "Connected")
-				b.values["status"] = full.values["status"]
-			}
-			wantOnlyGone(t, full, b, want[path])
-		})
-	}
-}
-
-func TestMissingNumbers(t *testing.T) {
-	f := busy()
-	f.Vehicle.State.Health = nil
-	f.Vehicle.State.Flight.Instruments.QuantumFuel = nil
-	f.Vehicle.State.QuantumTravel.EtaSeconds = nil
-	full, b := newBoard(t), newBoard(t)
-	full.settle(busy())
-	b.settle(f)
-	wantOnlyGone(t, full, b, "v:hull v:quantum_fuel v:quantum_eta")
-}
-
-func TestUnknownEnumNumbers(t *testing.T) {
-	full := newBoard(t)
-	full.settle(busy())
-	want := map[string]string{
-		"vehicle.state.doors.lock_state":     "s:doors_locked",
-		"vehicle.state.annunciators.pwr":     "s:caution",
-		"vehicle.state.annunciators.misl":    "s:missile_warning s:warning",
-		"vehicle.state.flight.state.gear":    "s:gear",
-		"vehicle.state.flight.state.vtol":    "s:vtol",
-		"vehicle.state.master_mode.mode":     "s:scm",
-		"vehicle.state.quantum_travel.state": quantumRows,
-		"actor.state.locomotion":             situationRows + shipRows,
-		"actor.state.crew_role":              situationRows,
-		"game.state":                         everythingInPlay,
-	}
-	tested := 0
-	fields(busy(), func(path string, _ protoreflect.Message, field protoreflect.FieldDescriptor) {
-		if field.Kind() != protoreflect.EnumKind {
-			return
-		}
-		tested++
-		t.Run(path, func(t *testing.T) {
-			f := busy()
-			in, field := at(f, path)
-			in.Set(field, protoreflect.ValueOfEnum(99))
-			b := newBoard(t)
-			b.settle(f)
-			if path == "game.state" {
-				b.wantText("status", "Connected")
-				b.values["status"] = full.values["status"]
-			}
-			wantOnlyGone(t, full, b, want[path])
-		})
-	})
-	if tested < len(want) {
-		t.Errorf("only %d enum fields", tested)
-	}
-}
-
-// What each value may look like, whatever the numbers in a frame are.
-var plausible = map[string]*regexp.Regexp{
-	"shields":      percentage,
-	"hull":         percentage,
-	"fuel":         percentage,
-	"quantum_fuel": percentage,
-	"quantum_eta":  regexp.MustCompile(`^(\d\d?:[0-5]\d)?$`),
-	"speed":        regexp.MustCompile(`^(\d{1,4} m/s|\d{1,3}(,\d{3})? km/s)?$`),
-	"altitude":     regexp.MustCompile(`^(\d{1,4} m|\d{2,4}\.\d km)?$`),
-	"health":       percentage,
-	"oxygen":       percentage,
-	"hunger":       percentage,
-	"thirst":       percentage,
-	"body_temp":    regexp.MustCompile(`^(\d{1,3} °C)?$`),
-	"credits":      regexp.MustCompile(`^(\d{1,3}(,\d{3}){0,3})?$`),
-	"crimestat":    regexp.MustCompile(`^\d?$`),
-}
-
-var percentage = regexp.MustCompile(`^(\d\d?%|100%)?$`)
-
-func (b *board) wantPlausible() {
-	b.t.Helper()
-	for id, form := range plausible {
-		if text := b.values[id].Text; !form.MatchString(text) {
-			b.t.Errorf("value %s = %q", id, text)
-		}
-	}
-}
-
-func TestBadNumbers(t *testing.T) {
-	// The rows that show a number.
-	rows := map[string]string{
-		"vehicle.state.health":                            "v:hull",
-		"vehicle.state.shields.level":                     "v:shields",
-		"vehicle.state.flight.instruments.speed":          "v:speed",
-		"vehicle.state.flight.instruments.hydrogen_fuel":  "v:fuel s:low_fuel",
-		"vehicle.state.flight.instruments.quantum_fuel":   "v:quantum_fuel",
-		"vehicle.state.flight.instruments.radar_altitude": "v:altitude",
-		"vehicle.state.quantum_travel.eta_seconds":        "v:quantum_eta",
-		"actor.vitals.health.current":                     "v:health",
-		"actor.vitals.health.max":                         "v:health",
-		"actor.vitals.oxygen.current":                     "v:oxygen s:low_oxygen",
-		"actor.vitals.oxygen.max":                         "v:oxygen s:low_oxygen",
-		"actor.vitals.hunger.current":                     "v:hunger",
-		"actor.vitals.hunger.max":                         "v:hunger",
-		"actor.vitals.thirst.current":                     "v:thirst",
-		"actor.vitals.thirst.max":                         "v:thirst",
-		"actor.vitals.body_temperature.current":           "v:body_temp",
-		"actor.vitals.body_temperature.max":               "v:body_temp",
-	}
-	full := newBoard(t)
-	full.settle(busy())
-	full.wantPlausible()
-	set := func(path string, number float64) *board {
-		f := busy()
-		in, field := at(f, path)
-		if field.Kind() == protoreflect.DoubleKind {
-			in.Set(field, protoreflect.ValueOfFloat64(number))
-		} else {
-			in.Set(field, protoreflect.ValueOfFloat32(float32(number)))
-		}
-		b := newBoard(t)
-		b.settle(f)
-		b.wantPlausible()
-		return b
-	}
-	tested := 0
-	fields(busy(), func(path string, _ protoreflect.Message, field protoreflect.FieldDescriptor) {
-		if field.IsList() || field.Kind() != protoreflect.FloatKind && field.Kind() != protoreflect.DoubleKind {
-			return
-		}
-		if rows[path] != "" {
-			tested++
-		}
-		for _, number := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
-			t.Run(fmt.Sprint(path, " ", number), func(t *testing.T) {
-				wantOnlyGone(t, full, set(path, number), rows[path])
-			})
-		}
-		for _, number := range []float64{-1, 3.4e38} {
-			set(path, number)
-		}
-		if strings.HasSuffix(path, ".max") {
-			for _, number := range []float64{0, -1} {
-				t.Run(fmt.Sprint(path, " ", number), func(t *testing.T) {
-					wantOnlyGone(t, full, set(path, number), rows[path])
-				})
-			}
-		}
-	})
-	if tested != len(rows) {
-		t.Errorf("%d of %d fields tested", tested, len(rows))
-	}
-
-	for _, number := range []int64{math.MinInt64, -1, math.MaxInt64} {
-		f := busy()
-		f.Actor.State.UecBalance = number
-		b := newBoard(t)
-		b.settle(f)
-		wantOnlyGone(t, full, b, "v:credits")
-	}
-	f := busy()
-	f.Actor.State.CrimeStat = math.MaxUint32
-	b := newBoard(t)
-	b.settle(f)
-	wantOnlyGone(t, full, b, "v:crimestat")
-}
-
-func FuzzFrame(f *testing.F) {
-	noShip, unknown := busy(), busy()
-	noShip.Vehicle = nil
-	unknown.Actor.State.Locomotion = 99
-	for _, seed := range []*pb.TelemetryStreamResponse{
-		frametest.Menu(), frametest.Loading(), frametest.OnFoot(), frametest.Pilot(), busy(), noShip, unknown,
-		seat(gunner, mining), withEvents(withHealth(frametest.OnFoot(), 0), downedEvent, deadEvent),
-	} {
-		data, err := proto.Marshal(seed)
-		if err != nil {
-			f.Fatal(err)
-		}
-		f.Add(data)
-	}
-	f.Fuzz(func(t *testing.T, data []byte) {
-		var frame pb.TelemetryStreamResponse
-		if proto.Unmarshal(data, &frame) != nil {
-			return
-		}
-		// The board checks the ids and that at most one situation is on.
-		b := newBoard(t)
-		b.settle(&frame)
-		b.wantPlausible()
-		b.settle(frametest.Pilot())
-		b.wantSignals(map[string]bool{"pilot": true})
-		b.settle(&frame)
-		b.wantPlausible()
-		b.link(catalog.LinkOffline)
-		b.wantOn()
-		b.wantCleared()
-	})
 }
 
 func BenchmarkUnchangedFrame(b *testing.B) {

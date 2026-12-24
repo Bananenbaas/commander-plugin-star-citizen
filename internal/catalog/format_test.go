@@ -1,6 +1,7 @@
 package catalog_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -106,13 +107,15 @@ func TestFormats(t *testing.T) {
 		{"crimestat", crimeStat, 5, "5", ""},
 		{"crimestat", crimeStat, 10, "", ""},
 	} {
-		f := frametest.Pilot()
-		tt.set(f, tt.number)
-		b := newBoard(t)
-		b.frame(f)
-		if got := b.values[tt.id]; got.Text != tt.text || got.Color != tt.color {
-			t.Errorf("%s of %v = %q %s, want %q %s", tt.id, tt.number, got.Text, got.Color, tt.text, tt.color)
-		}
+		t.Run(fmt.Sprint(tt.id, " ", tt.number), func(t *testing.T) {
+			f := frametest.Pilot()
+			tt.set(f, tt.number)
+			b := newBoard(t)
+			b.frame(f)
+			if got := b.values[tt.id]; got.Text != tt.text || got.Color != tt.color {
+				t.Errorf("%s of %v = %q %s, want %q %s", tt.id, tt.number, got.Text, got.Color, tt.text, tt.color)
+			}
+		})
 	}
 }
 
@@ -137,11 +140,13 @@ func TestHealth(t *testing.T) {
 		{120, 120, "100%", green},
 		{50, 0, "", ""},
 	} {
-		f := frametest.OnFoot()
-		f.Actor.Vitals.Health = &pb.Gauge{Current: tt.current, Max: tt.max}
-		b := newBoard(t)
-		b.frame(f)
-		b.wantValue("health", tt.text, tt.color)
+		t.Run(fmt.Sprintf("%v of %v", tt.current, tt.max), func(t *testing.T) {
+			f := frametest.OnFoot()
+			f.Actor.Vitals.Health = &pb.Gauge{Current: tt.current, Max: tt.max}
+			b := newBoard(t)
+			b.frame(f)
+			b.wantValue("health", tt.text, tt.color)
+		})
 	}
 }
 
@@ -164,13 +169,15 @@ func TestShipName(t *testing.T) {
 		{"", "MISC_Prospector", ""},
 		{"", "", ""},
 	} {
-		f := frametest.Pilot()
-		f.Vehicle.State.Name, f.Vehicle.State.ClassName = tt.name, tt.class
-		b := newBoard(t)
-		b.frame(f)
-		if got := b.values["ship"].Text; got != tt.want {
-			t.Errorf("name %q, class %q: ship = %q, want %q", tt.name, tt.class, got, tt.want)
-		}
+		t.Run(fmt.Sprintf("%q of class %q", tt.name, tt.class), func(t *testing.T) {
+			f := frametest.Pilot()
+			f.Vehicle.State.Name, f.Vehicle.State.ClassName = tt.name, tt.class
+			b := newBoard(t)
+			b.frame(f)
+			if got := b.values["ship"].Text; got != tt.want {
+				t.Errorf("name %q, class %q: ship = %q, want %q", tt.name, tt.class, got, tt.want)
+			}
+		})
 	}
 }
 
@@ -178,29 +185,34 @@ func TestShipName(t *testing.T) {
 // difference nobody can see is not sent.
 func TestGameTexts(t *testing.T) {
 	long := strings.Repeat("é", 64)
-	for _, tt := range []struct{ text, want string }{
-		{"Plain", "Plain"},
-		{"  two  words \r\n", "two  words"},
-		{"a\x00b\tc\x1b[31m\u0085d", "abc[31md"},
-		{"broken \xff\xfe text", "broken  text"},
-		{long, long},
-		{long + "x", long},
-		{"\x01" + long + "x", long},
-		{strings.Repeat("\n", 1000) + "end", "end"},
-		{strings.Repeat("a", 1<<20), strings.Repeat("a", 64)},
+	for _, tt := range []struct{ name, text, want string }{
+		{"plain", "Plain", "Plain"},
+		{"spaces around", "  two  words \r\n", "two  words"},
+		{"control characters", "a\x00b\tc\x1b[31m\u0085d", "abc[31md"},
+		{"invalid bytes", "broken \xff\xfe text", "broken  text"},
+		{"just short enough", long, long},
+		{"one too long", long + "x", long},
+		{"one too long after a control character", "\x01" + long + "x", long},
+		{"only the end is visible", strings.Repeat("\n", 1000) + "end", "end"},
+		{"huge", strings.Repeat("a", 1<<20), strings.Repeat("a", 64)},
 	} {
-		f := frametest.Pilot()
-		f.Vehicle.State.Name = tt.text
-		hierarchy := f.Actor.State.Location.Hierarchy
-		hierarchy[len(hierarchy)-1].DisplayName = tt.text
-		f.Actor.State.TrackedContract.Details.CurrentObjective.Text = tt.text
-		b := newBoard(t)
-		b.frame(f)
-		for _, id := range []string{"ship", "location", "objective"} {
-			b.wantText(id, tt.want)
-		}
+		t.Run(tt.name, func(t *testing.T) {
+			f := frametest.Pilot()
+			f.Vehicle.State.Name = tt.text
+			hierarchy := f.Actor.State.Location.Hierarchy
+			hierarchy[len(hierarchy)-1].DisplayName = tt.text
+			f.Actor.State.TrackedContract.Details.CurrentObjective.Text = tt.text
+			b := newBoard(t)
+			b.frame(f)
+			for _, id := range []string{"ship", "location", "objective"} {
+				b.wantText(id, tt.want)
+			}
+		})
 	}
+}
 
+func TestInvisibleDifferenceIsNotSent(t *testing.T) {
+	long := strings.Repeat("é", 64)
 	b := newBoard(t)
 	f := frametest.OnFoot()
 	hierarchy := f.Actor.State.Location.Hierarchy

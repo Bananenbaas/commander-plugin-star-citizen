@@ -62,6 +62,7 @@ func TestLife(t *testing.T) {
 		"health below 0":                              {{at(-3), true, false}},
 		"no health at all":                            {{noMax, false, false}},
 		"downed, then dead":                           {{at(0, downedEvent), true, false}, {at(0, deadEvent), false, true}, {at(0), false, true}},
+		"downed at 0, downed again when healthy":      {{at(0), true, false}, {at(100, downedEvent), false, false}},
 		"dead, downed, dead":                          {{at(5, deadEvent), false, true}, {at(5, downedEvent), false, true}, {at(5, deadEvent), false, true}},
 		"dead, downed, at 0, recovered":               {{at(5, deadEvent), false, true}, {at(5, downedEvent), false, true}, {at(0), false, true}, {at(100), false, false}},
 		"dead, downed at 0, recovered":                {{at(0, deadEvent), false, true}, {at(0, downedEvent), false, true}, {at(100), false, false}},
