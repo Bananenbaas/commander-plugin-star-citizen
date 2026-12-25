@@ -65,6 +65,7 @@ const (
 	digitsOfALongNumber         = 6
 	longestMakerCode            = 4
 	mostPlacesShown             = 16
+	longestRawName              = 256
 )
 
 var unknownNaN = math.NaN()
@@ -355,6 +356,7 @@ func crimeStatText(crimeStat uint32) string {
 }
 
 func shipName(name, class string) string {
+	name, class = startOfName(name), startOfName(class)
 	number, internal := strings.CutPrefix(name, class)
 	if class == "" || !internal || number != "" && !isNumberSuffix(number) {
 		return name
@@ -369,7 +371,7 @@ func shipName(name, class string) string {
 }
 
 func readableName(name string) string {
-	name = withoutUnseen(name)
+	name = startOfName(name)
 	isTechnical := !strings.Contains(name, " ") && strings.Contains(name, "_") || strings.Trim(name, "0123456789") == ""
 	if !isTechnical {
 		return name
@@ -405,7 +407,7 @@ func isUnseen(r rune) bool {
 
 func clean(s string) string { return cleanUpTo(protocol.MaxText, s) }
 
-func withoutUnseen(s string) string { return cleanUpTo(len(s), s) }
+func startOfName(s string) string { return cleanUpTo(longestRawName, s) }
 
 func cleanUpTo(limit int, s string) string {
 	var b strings.Builder

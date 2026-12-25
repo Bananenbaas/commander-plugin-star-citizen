@@ -254,6 +254,21 @@ func TestTechnicalNamesBecomeReadable(t *testing.T) {
 	}
 }
 
+func TestOnlyTheStartOfARawNameIsRead(t *testing.T) {
+	raw, readable := strings.Repeat("a_", 32), strings.TrimSpace(strings.Repeat("a ", 32))
+	for length, want := range map[int]string{254: raw, 256: readable} {
+		start := strings.Repeat("a_", length/2)
+		f := frametest.Full()
+		f.Vehicle.State.Name, f.Vehicle.State.ClassName = start+"end", start
+		f.Actor.State.SeatName = start + " end"
+		f.Weapons.Weapons[0].Name = start + " end"
+		b := shownFor(t, f)
+		for _, id := range []string{"ship", "seat_name", "weapon_1_name"} {
+			b.wantText(id, want)
+		}
+	}
+}
+
 func TestGameTextsThatAreMadeOfParts(t *testing.T) {
 	places := func(names ...string) func(frame) {
 		return func(f frame) {

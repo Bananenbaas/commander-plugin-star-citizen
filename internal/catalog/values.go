@@ -376,7 +376,7 @@ func everyPlace(t *texts.Texts, l *pb.ActorLocation) string {
 }
 
 func gameMode(v *view) (text, color string) {
-	id := v.game.GetGameMode()
+	id := startOfName(v.game.GetGameMode())
 	if word, known := gameModeWords[id]; known {
 		return v.texts.Words[word], ""
 	}
