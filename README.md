@@ -23,7 +23,7 @@ source.**
 - It doesn't read the game's memory and doesn't change any game file.
 - It doesn't look for data about other players. Texts from the game, such as a
   mission objective, appear as the game writes them.
-- It sends no data away from your PC.
+- It doesn't send data to other computers or over the internet.
 
 ## Switch on telemetry in the game
 
@@ -79,7 +79,12 @@ The built folder's `README.txt` says how to set up buttons and lights.
 | Passphrase | Your game profile (only read), or `data\passphrase.txt` | Sent to port 2942 on your PC | Delete `passphrase.txt`; it's plain text |
 | Log lines: the plugin's version, the connection, the names of the actions that the game offers, actions that didn't work, and faults of the plugin | The plugin | Written to Commander's log, without passphrase, player name or location | With Commander's log |
 
-**Recipients: none.** Nothing leaves your PC.
+This plugin shares data only with the game and Commander, both on the same PC.
+It doesn't send anything to other computers or over the internet.
+
+A button can show your player name, in-game location or shard (the group of
+servers you're playing on) if you set it up that way. Before you stream, or
+share a photo or screenshot, check what your buttons show.
 
 ## Your passphrase
 
@@ -96,6 +101,16 @@ button in the game to copy it, paste it into Notepad, and save the file under
 that name. You also need the file if you set the passphrase in `user.cfg`.
 Never share the file. If someone else may have seen your passphrase, click
 **Regenerate** next to **New Game Telemetry Passphrase**.
+
+If you made `passphrase.txt`, it's in the plugin's `data` folder, which is
+inside Commander's configuration folder. To see where that folder is, open
+**Settings > Logging and files** in Commander.
+
+- If the folder is in OneDrive, OneDrive also uploads `passphrase.txt`.
+- If other people use this PC, the location matters too. If the folder is
+  inside your own user folder (`C:\Users\<username>`), other people's accounts
+  usually can't open the file, unless they're administrators. If it's anywhere
+  else, such as on another drive, they can usually read and change the file.
 
 ## CIG's rules
 

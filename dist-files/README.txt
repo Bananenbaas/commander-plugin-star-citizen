@@ -21,7 +21,7 @@ WHAT THE PLUGIN DOESN'T DO
 - It doesn't read the game's memory and doesn't change any game file.
 - It doesn't look for data about other players. Texts from the game, such as a
   mission objective, appear as the game writes them.
-- It sends no data away from your PC.
+- It doesn't send data to other computers or over the internet.
 
 
 SWITCH ON TELEMETRY IN THE GAME
@@ -84,7 +84,13 @@ Log lines
   faults of the plugin. They hold no passphrase, player name or location.
 
 Recipients
-  None. Nothing leaves your PC.
+  Only the game and Commander, both on the same PC. This plugin doesn't send
+  anything to other computers or over the internet.
+
+On your buttons
+  A button can show your player name, in-game location or shard (the group of
+  servers you're playing on) if you set it up that way. Before you stream, or
+  share a photo or screenshot, check what your buttons show.
 
 
 YOUR PASSPHRASE
@@ -106,6 +112,16 @@ itself, for example because you set it in user.cfg. Then:
 
 Never share this file. If someone else may have seen your passphrase, click
 Regenerate next to New Game Telemetry Passphrase in the game.
+
+If you made passphrase.txt, it's in the plugin's data folder, which is
+inside Commander's configuration folder. To see where that folder is, open
+Settings > Logging and files in Commander.
+
+- If the folder is in OneDrive, OneDrive also uploads passphrase.txt.
+- If other people use this PC, the location matters too. If the folder is
+  inside your own user folder (C:\Users\<username>), other people's accounts
+  usually can't open the file, unless they're administrators. If it's anywhere
+  else, such as on another drive, they can usually read and change the file.
 
 
 READY-MADE BUTTONS AND LIGHTS
