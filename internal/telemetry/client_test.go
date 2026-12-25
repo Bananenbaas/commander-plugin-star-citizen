@@ -91,7 +91,7 @@ func TestStillPictureIsStaleLater(t *testing.T) {
 	}
 }
 
-const hint = "the game runs but does not answer: if it has started, switch on Game Telemetry in the game's options"
+const hint = "the game is running but not responding to the plugin: if it has finished loading, switch on Game Telemetry in the game's options"
 
 func TestHintEndsWhenTheGameCloses(t *testing.T) {
 	inBubble(t, func(t *testing.T, r *rig) {
@@ -152,7 +152,7 @@ func TestEveryGameStartGetsTheTimeToAnswer(t *testing.T) {
 				r.offers(fromProfile("secret"))
 				r.at(200 * time.Second)
 				for _, line := range r.of("log") {
-					if strings.Contains(line, "does not answer") {
+					if strings.Contains(line, "not responding") {
 						t.Errorf("%q, although the game started again", line)
 					}
 				}
@@ -205,7 +205,7 @@ func TestStaleAndBack(t *testing.T) {
 				r.wants("log",
 					"0s "+connectedByFile,
 					"6s no new data from the game",
-					"1m0s data from the game again",
+					"1m0s receiving data from the game again",
 					"1m6s no new data from the game",
 				)
 				r.wantsCalls(telemetrytest.Stream, "0s secret")
@@ -297,8 +297,8 @@ func TestRefusedIsNeverConnected(t *testing.T) {
 		r.wantsCalls(telemetrytest.List, "0s secret", "11s secret", "22s secret", "33s secret")
 		r.wantsCalls(telemetrytest.Stream)
 		r.wants("link", "1s WrongPassphrase")
-		r.wants("log", "1s wrong passphrase: the game refused every one that was found; "+
-			`copy it from the game's options into data\passphrase.txt`)
+		r.wants("log", "1s wrong passphrase: the game rejected every passphrase the plugin found; "+
+			`copy the right one from the game's options into data\passphrase.txt`)
 		r.wants("forget", "1s", "12s", "23s", "34s")
 		r.wants("look", "0s", "1s", "11s", "12s", "22s", "23s", "33s", "34s")
 	})
@@ -312,7 +312,7 @@ func TestRefusedFileFallsBackToProfile(t *testing.T) {
 		r.at(time.Minute)
 		r.wantsCalls(telemetrytest.List, "0s old", "1s new")
 		r.wants("link", "1s Connected")
-		r.wants("log", "1s passphrase.txt is refused; using the game profile's passphrase", "1s "+connectedByProfile)
+		r.wants("log", "1s the game rejected the passphrase in passphrase.txt; using the one from the game's settings files", "1s "+connectedByProfile)
 		r.wants("forget")
 	})
 }

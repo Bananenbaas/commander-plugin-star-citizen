@@ -121,31 +121,31 @@ func lineUnknown(actionID string) string {
 }
 
 func lineAction(name, whatHappened string) string {
-	return `action "` + name + `": ` + whatHappened
+	return `action "` + name + `"` + whatHappened
 }
 
 func lineNeedsConfirm(name string) string {
-	return lineAction(name, "not sent, it needs a Commander and a plugin version that can ask you to confirm it")
+	return lineAction(name, " wasn't sent: this version of Commander or the plugin can't ask you to confirm it")
 }
 
 func lineDropped(name string) string {
-	return lineAction(name, "dropped, the press came too late")
+	return lineAction(name, " wasn't sent: the plugin couldn't handle the button press in time")
 }
 
 func lineAnswer(name string, answer pb.TriggerGameActionStatus, err error) string {
 	switch {
 	case errors.Is(err, telemetry.ErrNotConnected):
-		return lineAction(name, "no answer, the game is not connected")
+		return lineAction(name, " got no response: the game isn't connected")
 	case errors.Is(err, telemetry.ErrNotListed):
-		return lineAction(name, "not available in this game version or with Game Telemetry Actions off")
+		return lineAction(name, " isn't available: this game version doesn't offer it, or Game Telemetry Actions is off")
 	case status.Code(err) == codes.PermissionDenied:
 		return lineActionsOff
 	case err != nil:
-		return lineAction(name, "error "+status.Code(err).String())
+		return lineAction(name, ": error "+status.Code(err).String())
 	case answer == pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_OK:
 		return noLine
 	}
-	return lineAction(name, "the game answered "+strings.TrimPrefix(answer.String(), "TRIGGER_GAME_ACTION_STATUS_"))
+	return lineAction(name, ": the game answered "+strings.TrimPrefix(answer.String(), "TRIGGER_GAME_ACTION_STATUS_"))
 }
 
 const maxActionListLines = 40
@@ -171,7 +171,7 @@ func actionListLines(offered []string) []string {
 	if len(missing) == 0 {
 		missing = []string{"none"}
 	}
-	prefix := fmt.Sprintf("game actions: %d offered; not among them: ", len(offered))
+	prefix := fmt.Sprintf("game actions: the game offers %d; not offered: ", len(offered))
 	for _, names := range packed(missing, protocol.MaxLogText-len(prefix), len(missing)) {
 		lines = append(lines, prefix+names)
 	}

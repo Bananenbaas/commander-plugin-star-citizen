@@ -13,16 +13,17 @@ source.**
 
 - It shows live data from the game on DisplayPad buttons, such as shields,
   fuel and speed.
-- It switches status lights that follow the game, such as landing gear down.
+- It controls status lights that follow the game, such as one that shows when
+  the landing gear is down.
 - It sends a game action when you press a button that you set up for it.
 
 ## What it doesn't do
 
 - It never sends a game action by itself.
-- It can't eject, self-destruct or leave your seat in an emergency.
+- It can't eject you, self-destruct your ship or trigger an emergency exit.
 - It doesn't read the game's memory and doesn't change any game file.
-- It doesn't look for data about other players. Texts from the game, such as a
-  mission objective, appear as the game writes them.
+- It doesn't look for data about other players. Text from the game, such as a
+  mission objective, appears as the game sends it.
 - It doesn't send data to other computers or over the internet.
 
 ## Switch on telemetry in the game
@@ -44,9 +45,8 @@ how to use it and how to use your own icons.
 
 ## Build and install
 
-You need Windows, Commander 0.3.0-beta.1 or newer,
-[Go](https://go.dev/dl/) 1.27 or newer and [Git](https://git-scm.com/). The
-first build downloads the Go
+You need Windows, Commander 0.3.0-beta.1 or newer, [Go](https://go.dev/dl/)
+1.27 or newer and [Git](https://git-scm.com/). The first build downloads the Go
 libraries that the plugin uses.
 
 1. In Commander, open **Settings**, go to **Logging and files**, and click
@@ -65,9 +65,10 @@ libraries that the plugin uses.
 Without `-Install`, the script only builds the folder `dist\star-citizen`.
 
 To update, switch the plugin off in Commander's Settings. Then run `git pull`
-and the build command again, and switch the plugin on. Commander asks for your
-consent again. Commander 0.3.0-beta.2 and older first say that the plugin's
-files changed, and ask when you switch the plugin on a second time.
+and the build command again, and switch the plugin on. Commander asks
+again whether you trust the plugin. In Commander 0.3.0-beta.2 and older, you
+first see a message saying that the plugin's files changed. Switch the plugin
+on once more, and Commander asks.
 
 The built folder's `README.txt` says how to set up buttons and lights.
 
@@ -76,8 +77,8 @@ The built folder's `README.txt` says how to set up buttons and lights.
 | Data | Where it comes from | What happens to it | How to remove it |
 |---|---|---|---|
 | Telemetry: your ship and your character, live | The game | Kept in memory only; values and signals go to Commander on your PC | Gone when the plugin stops |
-| Passphrase | Your game profile (only read), or `data\passphrase.txt` | Sent to port 2942 on your PC | Delete `passphrase.txt`; it's plain text |
-| Log lines: the plugin's version, the connection, the names of the actions that the game offers, actions that didn't work, and faults of the plugin | The plugin | Written to Commander's log, without passphrase, player name or location | With Commander's log |
+| Passphrase | The game's own settings files (the plugin never changes them), or `data\passphrase.txt` | Sent to port 2942 on your PC | Delete `passphrase.txt`; it's plain text |
+| Log lines: the plugin's version, the connection, the names of the actions that the game offers, actions that didn't work, and errors in the plugin | The plugin | Written to Commander's log, without your passphrase, player name or location | Delete Commander's log |
 
 This plugin shares data only with the game and Commander, both on the same PC.
 It doesn't send anything to other computers or over the internet.
@@ -88,19 +89,20 @@ share a photo or screenshot, check what your buttons show.
 
 ## Your passphrase
 
-Whatever program listens on port 2942 of your PC gets the passphrase.
+Any program that listens on port 2942 on your PC gets the passphrase.
 
-Keep the game's option **Local Services Access** on **Local Only**.
+Keep the game's **Local Services Access** option set to **Local Only**.
 **External** opens the game to your network. The connection isn't encrypted,
 so others on the network could read your passphrase and telemetry, and send
 game actions if you allow them.
 
 You only need `data\passphrase.txt` in the plugin's folder when the plugin
 can't find the passphrase by itself. Click the **Game Telemetry Passphrase**
-button in the game to copy it, paste it into Notepad, and save the file under
-that name. You also need the file if you set the passphrase in `user.cfg`.
-Never share the file. If someone else may have seen your passphrase, click
-**Regenerate** next to **New Game Telemetry Passphrase**.
+button in the game to copy it, paste it into Notepad, and save the file as
+`passphrase.txt` in the plugin's `data` folder. You also need the file if you
+set the passphrase in `user.cfg`. Never share the file. If someone else may
+have seen your passphrase, click **Regenerate** next to **New Game Telemetry
+Passphrase**.
 
 If you made `passphrase.txt`, it's in the plugin's `data` folder, which is
 inside Commander's configuration folder. To see where that folder is, open
@@ -125,9 +127,9 @@ your game version offers it and **Game Telemetry Actions** is on.
 
 ## New versions of CIG's SDK
 
-For maintainers: once a day, the workflow **SDK watch** looks for a new release
+For maintainers: once a day, the **SDK watch** workflow looks for a new release
 of CIG's SDK. It opens a pull request with the new telemetry files, and an
-issue when a person is needed. It never merges anything.
+issue when something needs manual work. It never merges anything.
 
 GitHub stops the daily run after 60 days without activity in this repo. To
 start it again, open **Actions > SDK watch** and click **Enable workflow**, or
@@ -137,27 +139,76 @@ run:
 gh workflow enable sdk-watch.yml
 ```
 
-As a backup, follow the releases yourself: on
-[CIG's repo](https://github.com/cig-oss/starcitizen-sdk), choose
-**Watch > Custom > Releases**.
+As a backup, follow the releases yourself: on [CIG's
+repo](https://github.com/cig-oss/starcitizen-sdk), choose **Watch > Custom >
+Releases**.
 
 ## Help, privacy and security
 
-For help and privacy questions, open an issue under [Issues](../../issues).
-Never post a passphrase or personal data there. Report a security problem
-privately through the **Security** tab, see [SECURITY.md](SECURITY.md).
+Check this first:
+
+1. In the game, open **Options > Comms, FOIP, VR & Head Tracking** and scroll
+   to the end of the list. Set **Game Telemetry** to **Yes**. If you want
+   buttons that control the game, such as one for the landing gear, also set
+   **Game Telemetry Actions** to **Yes**.
+2. In Commander, open **Settings > Plugins** and find this plugin. If there's
+   a message below its name and status, read it. It may say what to do.
+
+If that doesn't help, find your problem below.
+
+Most reports go to GitHub, the website that hosts this plugin. On GitHub, a
+report or question is called an issue. To open one, follow the link, click
+**New issue** and describe the problem. You need a free GitHub account, and
+everyone can read what you post.
+
+- **The plugin**: a Star Citizen value on a button is wrong, a Star Citizen
+  button or light doesn't work, or the plugin doesn't start. Open an issue on
+  [the plugin's
+  page](https://github.com/Bananenbaas/commander-plugin-star-citizen/issues).
+  Include the game version, your ship and the last lines about the plugin from
+  Commander's log. To find them, open **Settings > Logging and files** in
+  Commander and click **Open log**. The lines contain `plugin star-citizen`.
+  Don't report it to Cloud Imperium Games (CIG). They don't make or support
+  this plugin.
+- **Commander itself**: a button, light or device doesn't work right in other
+  games either, or the problem has nothing to do with this plugin. Open an
+  issue on [Commander's page](https://github.com/Bananenbaas/commander/issues).
+- **Telemetry in the game**:
+  - **Game Telemetry** isn't in the list from step 1: check that the game is
+    up to date. If it is, report the missing option to CIG.
+  - The game itself shows the same wrong value as your button: report the
+    value to CIG. If the game shows the right value, or you're not sure,
+    follow **The plugin** above.
+
+  Report to CIG in their [Issue
+  Council](https://issue-council.robertsspaceindustries.com/projects/STAR-CITIZEN).
+  Describe only the game's problem and leave this plugin out. Don't mention
+  StarDeck in your report. That's CIG's own Stream Deck plugin, not this one.
+- **A privacy question**: first read [Your data](#your-data) and [Your
+  passphrase](#your-passphrase). If they don't answer it, open an issue on [the
+  plugin's
+  page](https://github.com/Bananenbaas/commander-plugin-star-citizen/issues).
+- **A security problem in the plugin**, such as a way to leak the passphrase:
+  report it privately, not in an issue. Open the **Security** tab at the top of
+  [the plugin's GitHub
+  page](https://github.com/Bananenbaas/commander-plugin-star-citizen) and
+  choose **Report a vulnerability**. See also [SECURITY.md](SECURITY.md).
+
+Before you post log lines, remove personal data from them, such as your name
+in a folder path. Never post your Game Telemetry passphrase or personal data,
+even in a private report.
 
 ## License
 
-The plugin's own code is MIT, see [LICENSE](LICENSE). These files come from
-CIG's Star Citizen SDK and stay under CIG's
-[Star Citizen Developer Terms and Licence](third_party/cig/LICENSE): the
-game's telemetry schemas in `proto/`, the code generated from them in
-`internal/pb/*.pb.go`, and the license and notice in `third_party/cig/`
-([source and version](third_party/cig/README.md)). The built program
-contains them, so as a whole it is free of charge, non-commercial and only
-for Star Citizen. The licenses of Go and of the other libraries in the program
-are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The test program in
+The plugin's own code is under the MIT License. See [LICENSE](LICENSE). These
+files come from CIG's Star Citizen SDK and stay under CIG's [Star Citizen
+Developer Terms and Licence](third_party/cig/LICENSE): the game's telemetry
+schemas in `proto/`, the code generated from them in `internal/pb/*.pb.go`, and
+the license and notice in `third_party/cig/` ([source and
+version](third_party/cig/README.md)). The built program contains them, so it
+must stay free of charge and non-commercial, and you may use it only with Star
+Citizen. The licenses of Go and of the other libraries in the program are in
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The test program in
 `tools/plughost` uses Commander's code, so that folder is under the
 [GPL](tools/plughost/LICENSE); it isn't part of the plugin.
 

@@ -10,17 +10,18 @@ WHAT THE PLUGIN DOES
 
 - It shows live data from the game on DisplayPad buttons, such as shields,
   fuel and speed.
-- It switches status lights that follow the game, such as landing gear down.
+- It controls status lights that follow the game, such as one that shows when
+  the landing gear is down.
 - It sends a game action when you press a button that you set up for it.
 
 
 WHAT THE PLUGIN DOESN'T DO
 
 - It never sends a game action by itself. One button press is one action.
-- It can't eject, self-destruct or leave your seat in an emergency.
+- It can't eject you, self-destruct your ship or trigger an emergency exit.
 - It doesn't read the game's memory and doesn't change any game file.
-- It doesn't look for data about other players. Texts from the game, such as a
-  mission objective, appear as the game writes them.
+- It doesn't look for data about other players. Text from the game, such as a
+  mission objective, appears as the game sends it.
 - It doesn't send data to other computers or over the internet.
 
 
@@ -40,7 +41,7 @@ You need Commander 0.3.0-beta.1 or newer.
 
 1. In Commander, open Settings, go to Logging and files, and click Open next
    to the configuration folder.
-2. Open the plugins folder there. Make it if it isn't there.
+2. Open the plugins folder there. If it isn't there, create it.
 3. Copy this whole folder into it. The folder's name must be star-citizen.
 4. Switch the plugin on in Commander's Settings. Commander asks whether you
    trust the plugin.
@@ -51,19 +52,20 @@ UPDATE THE PLUGIN
 1. Switch the plugin off in Commander's Settings.
 2. In plugins\star-citizen, delete everything except the data folder.
 3. Copy the new files into plugins\star-citizen.
-4. Switch the plugin on in Commander's Settings. Commander asks for your
-   consent again.
+4. Switch the plugin on in Commander's Settings. Commander asks again
+   whether you trust the plugin.
 
-Commander 0.3.0-beta.2 and older first say that the plugin's files changed,
-and ask for your consent when you switch the plugin on a second time.
+In Commander 0.3.0-beta.2 and older, you first see a message saying that the
+plugin's files changed. Switch the plugin on once more, and Commander asks
+whether you trust it.
 
 
 SET UP BUTTONS AND LIGHTS
 
 - For a game action, add the step "Plugin action" to a KB7 or DisplayPad
   button.
-- For live data, set a DisplayPad button to show a plugin value. The KB7 shows
-  no plugin values.
+- For live data, set a DisplayPad button to show a plugin value. The KB7 can't
+  show plugin values.
 - For lights, pick one of the plugin's signals in Commander's lighting editor.
 
 
@@ -74,14 +76,16 @@ Telemetry
   it in memory only. It hands the values and signals to Commander on your PC.
 
 Passphrase
-  The plugin reads it from your game profile, or from data\passphrase.txt if
-  you made that file. The file is plain text. Delete the file to remove it.
-  The plugin only reads your game profile and never changes it.
+  The plugin reads it from the game's own settings files, or from
+  data\passphrase.txt if you made that file. The file is plain text. Delete the
+  file to remove it. The plugin only reads the game's settings files and never
+  changes them.
 
 Log lines
   Short lines in Commander's log: the plugin's version, the connection, the
   names of the actions that the game offers, actions that didn't work, and
-  faults of the plugin. They hold no passphrase, player name or location.
+  errors in the plugin. They never include your passphrase, player name or
+  location.
 
 Recipients
   Only the game and Commander, both on the same PC. This plugin doesn't send
@@ -95,13 +99,13 @@ On your buttons
 
 YOUR PASSPHRASE
 
-The plugin sends the passphrase to port 2942 on your PC. Whatever program
-listens on that port gets the passphrase.
+The plugin sends the passphrase to port 2942 on your PC. Any program that
+listens on that port gets it.
 
-Keep the game's option Local Services Access on Local Only. External opens the
-game to your network. The connection isn't encrypted, so others on the network
-could read your passphrase and telemetry, and send game actions if you allow
-them.
+Keep the game's Local Services Access option set to Local Only. External opens
+the game to your network. The connection isn't encrypted, so others on the
+network could read your passphrase and telemetry, and send game actions if you
+allow them.
 
 You only need data\passphrase.txt when the plugin can't find the passphrase by
 itself, for example because you set it in user.cfg. Then:
@@ -149,22 +153,72 @@ LIMITS
 
 HELP, PRIVACY AND SECURITY
 
-For help and privacy questions, open an issue:
-https://github.com/Bananenbaas/commander-plugin-star-citizen/issues
-Never post a passphrase or personal data there.
+Check this first:
 
-Report a security problem privately: open the Security tab of the same page
-and choose Report a vulnerability.
+1. In the game, open Options > Comms, FOIP, VR & Head Tracking and scroll to
+   the end of the list. Set Game Telemetry to Yes. If you want buttons that
+   control the game, such as one for the landing gear, also set Game Telemetry
+   Actions to Yes.
+2. In Commander, open Settings > Plugins and find this plugin. If there's a
+   message below its name and status, read it. It may say what to do.
+
+If that doesn't help, find your problem below.
+
+Most reports go to GitHub, the website that hosts this plugin. On GitHub, a
+report or question is called an issue. To open one, go to the address, click
+New issue and describe the problem. You need a free GitHub account, and
+everyone can read what you post.
+
+The plugin
+  A Star Citizen value on a button is wrong, a Star Citizen button or light
+  doesn't work, or the plugin doesn't start. Open an issue:
+  https://github.com/Bananenbaas/commander-plugin-star-citizen/issues
+  Include the game version, your ship and the last lines about the plugin
+  from Commander's log. To find them, open Settings > Logging and files in
+  Commander and click Open log. The lines contain "plugin star-citizen".
+  Don't report it to Cloud Imperium Games (CIG). They don't make or support
+  this plugin.
+
+Commander itself
+  A button, light or device doesn't work right in other games either, or the
+  problem has nothing to do with this plugin. Open an issue:
+  https://github.com/Bananenbaas/commander/issues
+
+Telemetry in the game
+  - Game Telemetry isn't in the list from step 1: check that the game is up to
+    date. If it is, report the missing option to CIG.
+  - The game itself shows the same wrong value as your button: report the
+    value to CIG. If the game shows the right value, or you're not sure,
+    follow "The plugin" above.
+  Report to CIG in their Issue Council:
+  https://issue-council.robertsspaceindustries.com/projects/STAR-CITIZEN
+  Describe only the game's problem and leave this plugin out. Don't mention
+  StarDeck in your report. That's CIG's own Stream Deck plugin, not this one.
+
+A privacy question
+  First read YOUR DATA and YOUR PASSPHRASE in this file. If they don't answer
+  it, open an issue:
+  https://github.com/Bananenbaas/commander-plugin-star-citizen/issues
+
+A security problem in the plugin
+  For example, a way to leak the passphrase. Report it privately, not in an
+  issue. On the plugin's GitHub page, open the Security tab and choose Report
+  a vulnerability:
+  https://github.com/Bananenbaas/commander-plugin-star-citizen
+
+Before you post log lines, remove personal data from them, such as your name
+in a folder path. Never post your Game Telemetry passphrase or personal data,
+even in a private report.
 
 
 LICENSES
 
-The plugin's own code is under the MIT license, see LICENSE.txt. Parts come
+The plugin's own code is under the MIT License. See LICENSE.txt. Parts come
 from CIG's Star Citizen SDK and stay under CIG's Star Citizen Developer Terms
-and Licence, see LICENSE-CIG.txt and NOTICE-CIG.txt. The built program as a
-whole is free, non-commercial and only for Star Citizen.
-THIRD-PARTY-NOTICES.txt holds the licenses of Go and of the other libraries in
-the program.
+and Licence. See LICENSE-CIG.txt and NOTICE-CIG.txt. Because the built program
+contains those parts, it must stay free of charge and non-commercial, and you
+may use it only with Star Citizen. THIRD-PARTY-NOTICES.txt holds the licenses
+of Go and of the other libraries in the program.
 
 Star Citizen, Roberts Space Industries, Cloud Imperium and related names and
 logos are trademarks of Cloud Imperium Games.

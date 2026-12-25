@@ -33,15 +33,15 @@ func TestFaultNamesThePlaceInThePlugin(t *testing.T) {
 		l.tick()
 	}
 	wantsMatches(t, *logged,
-		`fault in a frame: runtime\.errorString at internal/catalog\.\(\*Catalog\)\.Frame:\d+`,
-		`fault in a frame: runtime\.errorString at internal/catalog\.\(\*\w+\)\.\w+:\d+`)
+		`error in a frame: runtime\.errorString at internal/catalog\.\(\*Catalog\)\.Frame:\d+`,
+		`error in a frame: runtime\.errorString at internal/catalog\.\(\*\w+\)\.\w+:\d+`)
 }
 
 func TestFaultInALibraryNamesItsCaller(t *testing.T) {
 	f, logged := recordedFaults()
 	f.contain(func() { reflect.ValueOf(1).Len() })
 	wantsMatches(t, *logged,
-		`fault in a frame: \*reflect\.ValueError at cmd/sc-plugin\.TestFaultInALibraryNamesItsCaller\.func1:\d+`)
+		`error in a frame: \*reflect\.ValueError at cmd/sc-plugin\.TestFaultInALibraryNamesItsCaller\.func1:\d+`)
 }
 
 func TestSameTypeAtAnotherLineIsAnotherFault(t *testing.T) {

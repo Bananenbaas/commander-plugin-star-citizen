@@ -21,7 +21,7 @@ import (
 
 const (
 	connectedByFile    = "connected to the game (passphrase from passphrase.txt)"
-	connectedByProfile = "connected to the game (passphrase from game profile)"
+	connectedByProfile = "connected to the game (passphrase from the game's settings files)"
 )
 
 var linkNames = map[catalog.Link]string{

@@ -78,7 +78,7 @@ func TestStateWords(t *testing.T) {
 			"|Spawned|Died|Entered seat|Left seat|Respawned|Downed|"},
 		{"pause_menu", func(f frame, n int32) { f.Game.MenuOpen = n == 1 }, "Closed|Open"},
 		{"armistice", func(f frame, n int32) { f.Actor.State.Location.ArmisticeZone = n == 1 }, "No|Yes"},
-		{"gimbals", func(f frame, n int32) { f.Weapons.Settings.GimbalsLocked = n == 1 }, "Unlocked|Locked"},
+		{"gimbals", func(f frame, n int32) { f.Weapons.Settings.GimbalsLocked = n == 1 }, "Off|On"},
 		{"boost_critical", func(f frame, n int32) { flight(f).Instruments.Boost.Critical = n == 1 }, "No|Yes"},
 		{"light_amplification", func(f frame, n int32) { flight(f).Settings.FlightLightAmplification = n == 1 }, "Off|On"},
 		{"light_amplification", func(f frame, n int32) {

@@ -54,7 +54,7 @@ type Source string
 
 const (
 	SourceFile    Source = "passphrase.txt"
-	SourceProfile Source = "game profile"
+	SourceProfile Source = "the game's settings files"
 )
 
 type Candidate struct {

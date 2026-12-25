@@ -47,7 +47,7 @@ func TestPanicInAnActionIsContained(t *testing.T) {
 		if want := []string{"v_toggle_landing_system", "v_toggle_landing_system", "v_lights"}; !slices.Equal(sent, want) {
 			t.Errorf("sent %q", sent)
 		}
-		wantsMatches(t, logged, `fault in an action: \*errors\.errorString at cmd/sc-plugin\.TestPanicInAnActionIsContained\.[\w.]+:\d+`)
+		wantsMatches(t, logged, `error in an action: \*errors\.errorString at cmd/sc-plugin\.TestPanicInAnActionIsContained\.[\w.]+:\d+`)
 	})
 }
 
@@ -68,7 +68,7 @@ func TestOnlyAValidActionIDIsRepeatedInTheLog(t *testing.T) {
 }
 
 func TestDangerousActionNeedsACommanderThatCanConfirm(t *testing.T) {
-	const refused = `1s action "Self-destruct": not sent, it needs a Commander and a plugin version that can ask you to confirm it`
+	const refused = `1s action "Self-destruct" wasn't sent: this version of Commander or the plugin can't ask you to confirm it`
 	for name, tt := range map[string]struct {
 		features     []string
 		sent, logged []string

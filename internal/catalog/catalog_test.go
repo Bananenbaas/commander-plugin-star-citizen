@@ -31,15 +31,15 @@ var situations = []protocol.Entry{
 }
 
 var states = []protocol.Entry{
-	{ID: "in_game", Name: "In the game"},
+	{ID: "in_game", Name: "In game"},
 	{ID: "gear", Name: "Landing gear down"},
 	{ID: "shields", Name: "Shields on"},
-	{ID: "quantum", Name: "Quantum drive busy"},
+	{ID: "quantum", Name: "Quantum drive in use"},
 	{ID: "quantum_ready", Name: "Quantum drive ready"},
 	{ID: "lights", Name: "Ship lights on"},
 	{ID: "power", Name: "Ship power on"},
-	{ID: "engines", Name: "Engines on"},
-	{ID: "weapons_power", Name: "Weapons powered"},
+	{ID: "engines", Name: "Thrusters on"},
+	{ID: "weapons_power", Name: "Weapon power on"},
 	{ID: "landed", Name: "Landed"},
 	{ID: "vtol", Name: "VTOL on"},
 	{ID: "decoupled", Name: "Decoupled"},

@@ -275,7 +275,7 @@ issues() {
   fi
   list=$(reasons)
   if [[ -z $list && $(outcome_of compare) != 0 ]]; then
-    list='the changes need a person'
+    list='the changes need manual work'
   fi
   if [[ $PULL != success ]]; then
     list+=${list:+$'\n'}'the pull request could not be made'

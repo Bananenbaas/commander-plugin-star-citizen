@@ -32,7 +32,7 @@ func (f *faults) contain(do func()) {
 			return
 		}
 		f.known[what] = true
-		f.log("fault in " + f.place + ": " + what)
+		f.log("error in " + f.place + ": " + what)
 	}()
 	do()
 }

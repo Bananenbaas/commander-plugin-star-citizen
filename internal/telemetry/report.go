@@ -22,12 +22,12 @@ const (
 	lineNoPassphrase    = "no passphrase found: switch on Game Telemetry in the game's options"
 	lineNoGameFolder    = lineNoPassphrase + `, or put the passphrase in data\passphrase.txt`
 	lineNoPassphraseYet = "the game has no passphrase yet: switch on Game Telemetry in the game's options"
-	lineWrongPassphrase = "wrong passphrase: the game refused every one that was found; " + lineCopyPassphrase
-	lineCopyPassphrase  = `copy it from the game's options into data\passphrase.txt`
-	lineNotAnswering    = "the game runs but does not answer: if it has started, switch on Game Telemetry in the game's options"
-	lineFileRefused     = "passphrase.txt is refused; using the game profile's passphrase"
+	lineWrongPassphrase = "wrong passphrase: the game rejected every passphrase the plugin found; " + lineCopyPassphrase
+	lineCopyPassphrase  = `copy the right one from the game's options into data\passphrase.txt`
+	lineNotAnswering    = "the game is running but not responding to the plugin: if it has finished loading, switch on Game Telemetry in the game's options"
+	lineFileRefused     = "the game rejected the passphrase in passphrase.txt; using the one from the game's settings files"
 	lineStale           = "no new data from the game"
-	lineFresh           = "data from the game again"
+	lineFresh           = "receiving data from the game again"
 )
 
 func lineConnected(from passphrase.Source) string {

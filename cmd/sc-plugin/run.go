@@ -23,7 +23,7 @@ const (
 	endLimit  = 250 * time.Millisecond
 )
 
-const lineFileIgnored = "passphrase.txt is ignored: it must hold one line of 1 to 128 plain characters"
+const lineFileIgnored = "passphrase.txt is ignored: it must contain one line of up to 128 characters, with only English letters, digits, spaces or common symbols"
 
 type deps struct {
 	candidates  func() ([]passphrase.Candidate, error)

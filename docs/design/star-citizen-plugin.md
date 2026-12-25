@@ -271,7 +271,7 @@ since that text comes from outside.
 - The passphrase may stay in the game's profile when Game Telemetry is off, and the
   plugin only looks there while the game runs. When the game does not answer such
   a passphrase for 2 minutes in a row, the log says to switch on Game Telemetry
-  if the game has started. The line ends when the game closes. A passphrase from
+  if the game has finished loading. The line ends when the game closes. A passphrase from
   `passphrase.txt` says nothing about whether the game runs, so with that file
   there is no such line.
 - When a press makes the plugin ask for the action list again and the list is
@@ -350,15 +350,15 @@ situation at all is immediate.
 
 | Id | Name | On when |
 |---|---|---|
-| `in_game` | In the game | in game with an `actor` |
+| `in_game` | In game | in game with an `actor` |
 | `gear` | Landing gear down | `vehicle…flight.state.gear` DEPLOYED or DEPLOYING |
 | `shields` | Shields on | `vehicle…power.shield_generators` |
-| `quantum` | Quantum drive busy | `quantum_travel.state` ALIGNING or TRAVELING |
+| `quantum` | Quantum drive in use | `quantum_travel.state` ALIGNING or TRAVELING |
 | `quantum_ready` | Quantum drive ready | `quantum_travel.state` IDLE |
 | `lights` | Ship lights on | `vehicle.state.lights_enabled` |
 | `power` | Ship power on | `power.powerplants` |
-| `engines` | Engines on | `power.engines` |
-| `weapons_power` | Weapons powered | `power.weapons` |
+| `engines` | Thrusters on | `power.engines` |
+| `weapons_power` | Weapon power on | `power.weapons` |
 | `landed` | Landed | `flight.state.is_landed` |
 | `vtol` | VTOL on | `flight.state.vtol` DEPLOYED or DEPLOYING |
 | `decoupled` | Decoupled | `settings.ifcs_coupled.active` false while enabled |
@@ -516,7 +516,7 @@ once when it starts, empty ones too.
 id, game action name, group and set. When one runs, the plugin checks that the
 game lists it (`ListTriggerableActions`; asked again, at most every 10 s, when it
 is missing). If not, it logs once:
-`action "<name>": not available in this game version or with Game Telemetry Actions off`.
+`action "<name>" isn't available: this game version doesn't offer it, or Game Telemetry Actions is off`.
 When the game did not answer that question, its error counts for those 10 s
 instead. Every line about what happened to a press has this form, with the
 action's name in quotes.
@@ -596,8 +596,8 @@ connected, disconnected, where the passphrase came from (never the
 passphrase), refused, action not available, and the game's action list once
 per program run. At most a few per minute in normal play. The list takes at most
 40 lines, since another program on the port could send any number of names; a
-last part says how many the game offers and which of the plugin's own are
-not among them. An empty list does not count as the one for this run: the player
+last part says how many the game offers and which of the plugin's own it
+doesn't offer. An empty list does not count as the one for this run: the player
 may still have to switch on Game Telemetry Actions. The line that says
 `connected` comes after the list, because Commander's Settings show the last
 line. The libraries' own log output is switched off, since standard error ends

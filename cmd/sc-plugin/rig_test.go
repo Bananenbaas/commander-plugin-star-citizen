@@ -267,7 +267,7 @@ func (r *rig) wants(kind, id string, want ...string) {
 
 func (r *rig) wantsLogsAfterConnecting(want ...string) {
 	r.t.Helper()
-	first := []string{"0s SC Link dev", "0s connected to the game (passphrase from game profile)"}
+	first := []string{"0s SC Link dev", "0s connected to the game (passphrase from the game's settings files)"}
 	r.same("log", r.logs(), append(first, want...))
 }
 

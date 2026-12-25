@@ -207,7 +207,7 @@ func TestQueueIsBounded(t *testing.T) {
 
 		dropped := make(map[string]int)
 		for _, l := range r.logs() {
-			if name, ok := strings.CutSuffix(l, `": dropped, the press came too late`); ok {
+			if name, ok := strings.CutSuffix(l, `" wasn't sent: the plugin couldn't handle the button press in time`); ok {
 				_, name, _ = strings.Cut(name, `"`)
 				dropped[name]++
 			}
@@ -231,7 +231,7 @@ func TestEightPressesCanWait(t *testing.T) {
 		}
 		r.press(waiting...)
 		r.at(1800 * time.Millisecond)
-		r.wantsLogsAfterConnecting(`1.8s action "` + nameOf(catalog.Actions[9]) + `": dropped, the press came too late`)
+		r.wantsLogsAfterConnecting(`1.8s action "` + nameOf(catalog.Actions[9]) + `" wasn't sent: the plugin couldn't handle the button press in time`)
 		r.game.AnswerTrigger(pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_OK, nil)
 		r.at(time.Minute)
 		var want []string
@@ -254,7 +254,7 @@ func TestOldPressIsDropped(t *testing.T) {
 		r.game.AnswerTrigger(pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_OK, nil)
 		r.at(time.Minute)
 		r.wantsTriggered("v_toggle_landing_system", "v_power_toggle")
-		r.wantsLogsAfterConnecting(`2s action "Landing gear: toggle": error DeadlineExceeded`, `2s action "Ship lights: toggle": dropped, the press came too late`)
+		r.wantsLogsAfterConnecting(`2s action "Landing gear: toggle": error DeadlineExceeded`, `2s action "Ship lights: toggle" wasn't sent: the plugin couldn't handle the button press in time`)
 	})
 }
 
@@ -272,7 +272,7 @@ func TestNoRetry(t *testing.T) {
 		}, `1s action "Landing gear: toggle": the game answered FILTERED`},
 		"unknown status": {func(r *rig) { r.game.AnswerTrigger(4711, nil) }, `1s action "Landing gear: toggle": the game answered 4711`},
 		"unavailable": {func(r *rig) { r.game.AnswerTrigger(0, status.Error(codes.Unavailable, "text")) },
-			`1s action "Landing gear: toggle": no answer, the game is not connected`},
+			`1s action "Landing gear: toggle" got no response: the game isn't connected`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			connected(t, func(t *testing.T, r *rig) {
@@ -310,8 +310,8 @@ func TestActionThatIsNotOffered(t *testing.T) {
 		r.at(time.Second)
 		r.wantsTriggered()
 		r.wantsLogsAfterConnecting(
-			`1s action "Landing gear: toggle": not available in this game version or with Game Telemetry Actions off`,
-			`1s action "VTOL: toggle": not available in this game version or with Game Telemetry Actions off`)
+			`1s action "Landing gear: toggle" isn't available: this game version doesn't offer it, or Game Telemetry Actions is off`,
+			`1s action "VTOL: toggle" isn't available: this game version doesn't offer it, or Game Telemetry Actions is off`)
 	})
 }
 
@@ -352,7 +352,7 @@ func TestActionWhileOffline(t *testing.T) {
 		r.same("log", r.logs(), []string{
 			"0s SC Link dev",
 			"0s waiting for the game (Unavailable)",
-			`1s action "Landing gear: toggle": no answer, the game is not connected`,
+			`1s action "Landing gear: toggle" got no response: the game isn't connected`,
 		})
 		r.game.Start()
 		for i := range 60 {
@@ -582,8 +582,8 @@ func TestActionListFits(t *testing.T) {
 				lists++
 				listed = append(listed, strings.Split(rest, ", ")...)
 			case prefix == "game actions":
-				offered, theirs, _ := strings.Cut(rest, "; not among them: ")
-				if offered != "200 offered" {
+				offered, theirs, _ := strings.Cut(rest, "; not offered: ")
+				if offered != "the game offers 200" {
 					t.Errorf("%q", l.state)
 				}
 				missing = append(missing, strings.Split(theirs, ", ")...)
@@ -609,11 +609,11 @@ func TestActionList(t *testing.T) {
 	}
 	lines := actionListLines(many)
 	if len(lines) > 90 || !strings.HasPrefix(lines[39], "game actions 40/40: v_") ||
-		!strings.HasPrefix(lines[40], "game actions: 200000 offered; not among them: v_toggle_landing_system, ") {
+		!strings.HasPrefix(lines[40], "game actions: the game offers 200000; not offered: v_toggle_landing_system, ") {
 		t.Errorf("%d lines: %q", len(lines), lines)
 	}
 	complete := actionListLines(ourGameActions())
-	if last := complete[len(complete)-1]; last != "game actions: 193 offered; not among them: none" {
+	if last := complete[len(complete)-1]; last != "game actions: the game offers 193; not offered: none" {
 		t.Errorf("last line %q", last)
 	}
 }
@@ -647,7 +647,7 @@ func TestIgnoredPassphraseFileIsLogged(t *testing.T) {
 		r.run()
 		r.hello()
 		r.at(time.Hour)
-		const ignored = "passphrase.txt is ignored: it must hold one line of 1 to 128 plain characters"
+		const ignored = "passphrase.txt is ignored: it must contain one line of up to 128 characters, with only English letters, digits, spaces or common symbols"
 		r.same("log", r.logs(), []string{
 			"0s SC Link dev", "0s waiting for the game", "10s " + ignored, "1m5s " + ignored,
 		})
@@ -710,7 +710,7 @@ func TestPanicIsContained(t *testing.T) {
 		r.send(frametest.Pilot())
 		r.wants("signal", "gear", "0s false", "2s true")
 		logs := r.logs()
-		if len(logs) != 3 || !regexp.MustCompile(`^1s fault in a frame: \*errors\.errorString at cmd/sc-plugin\.TestPanicIsContained\.[\w.]+:\d+$`).MatchString(logs[2]) {
+		if len(logs) != 3 || !regexp.MustCompile(`^1s error in a frame: \*errors\.errorString at cmd/sc-plugin\.TestPanicIsContained\.[\w.]+:\d+$`).MatchString(logs[2]) {
 			t.Errorf("log %q", logs)
 		}
 	})
