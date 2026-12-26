@@ -154,14 +154,14 @@ func TestRealCommanderLoadsTemplates(t *testing.T) {
 	t.Run("a missing picture is named", func(t *testing.T) {
 		folder := madeUpFolder(t)
 		copyInto(t, ready, folder)
-		remove(t, folder, "media/pictures/sc_gear.png")
-		c.refuses(t, folder, padFile, "sc_gear.png")
+		remove(t, folder, "media/pictures/star-citizen/gear.png")
+		c.refuses(t, folder, padFile, "gear.png")
 	})
 }
 
 func wantsBuiltFiles(t *testing.T, templates string) {
 	t.Helper()
-	for _, name := range []string{profileFile, padFile, keyboardFile, "media/pictures/sc_gear.png", "media/symbols/sc_shields.png"} {
+	for _, name := range []string{profileFile, padFile, keyboardFile, "media/pictures/star-citizen/gear.png", "media/symbols/star-citizen/shields.png"} {
 		if _, err := fs.Stat(os.DirFS(filepath.Join(templates, "ready")), name); err != nil {
 			t.Error(err)
 		}

@@ -10,6 +10,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/catalog"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 const repoRoot = "../.."
@@ -110,7 +113,7 @@ func wantsNothingElse(t *testing.T, paths []string) {
 	}
 }
 
-func TestEveryDrawingHasItsName(t *testing.T) {
+func TestEveryIconHasTheNameThatCommanderLooksFor(t *testing.T) {
 	drawn, err := drawings()
 	if err != nil {
 		t.Fatal(err)
@@ -119,18 +122,19 @@ func TestEveryDrawingHasItsName(t *testing.T) {
 	for _, d := range drawn {
 		got = append(got, d.path)
 	}
-	actionIDs := []string{"gear", "lights", "flight_ready", "quantum_mode", "mining_mode", "salvage_mode"}
-	valueIDs := []string{"shields", "hull", "fuel", "quantum_fuel", "speed", "quantum_eta", "altitude", "status", "situation"}
+	hello := catalog.New(texts.English()).Hello([]string{catalog.FeatureConfirm})
 	var want []string
-	for _, id := range actionIDs {
-		want = append(want, "assets/pictures/sc_"+id+".png")
+	for _, a := range hello.Actions {
+		want = append(want, "assets/pictures/"+a.ID+".png")
 	}
-	for _, id := range slices.Concat(actionIDs, valueIDs) {
-		want = append(want, "assets/symbols/sc_"+id+".png")
+	for _, offered := range slices.Concat(hello.Actions, hello.Values) {
+		if path := "assets/symbols/" + offered.ID + ".png"; !slices.Contains(want, path) {
+			want = append(want, path)
+		}
 	}
-	slices.Sort(got)
-	slices.Sort(want)
-	if !slices.Equal(got, want) {
-		t.Errorf("drawn: %q\nwant:  %q", got, want)
+	for _, path := range got {
+		if !slices.Contains(want, path) {
+			t.Errorf("%s belongs to no value or action", path)
+		}
 	}
 }

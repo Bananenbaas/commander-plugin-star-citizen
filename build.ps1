@@ -159,7 +159,7 @@ function New-DistFolder {
     foreach ($kind in 'pictures', 'symbols') {
         $drawings = Join-Path $repo "assets\$kind"
         Copy-Tree $drawings (Join-Path $dist $kind) '.png'
-        Copy-Tree $drawings (Join-Path $dist "templates\ready\media\$kind") '.png'
+        Copy-Tree $drawings (Join-Path $dist "templates\ready\media\$kind\star-citizen") '.png'
     }
 }
 

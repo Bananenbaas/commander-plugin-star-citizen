@@ -640,8 +640,9 @@ tables to a profile that is there already.
     picture with its word. The plugin sends the color of a level itself.
   - `devices/kb7/profiles/star-citizen.toml`: all keys white, with the status
     lights on top. It has no screen buttons.
-  - `media/pictures/` and `media/symbols/` are not in the repo: the build
-    copies them from `assets/`.
+  - `media/pictures/star-citizen/` and `media/symbols/star-citizen/` are not in
+    the repo: the build copies them from `assets/`. They have a folder of their
+    own, because names such as `gear.png` could replace a file of the player.
 - `parts/displaypad-buttons.toml` and `parts/kb7-status-lights.toml`: the
   same buttons and status lights, to add to a profile that is there already.
   The lights are N (`star-citizen.gear`), O (`star-citizen.shields`), B
@@ -658,8 +659,17 @@ configuration folder, and one missing file stops the whole DisplayPad
 configuration. So the templates use `media/`, and the files are copied there;
 removing the plugin then never takes the buttons away.
 
+An icon has the id of a value or an action as its name, since that is how
+Commander finds it: `symbols/<id>.png` and, for actions only,
+`pictures/<id>.png`. A value and an action with the same id share their icon. A
+symbol is a square PNG, white on transparent, without text or a frame: Commander
+gives it the color that the user chose for the button and draws the frame. A
+picture keeps its own colors, so new icons are symbols. Not every value and action
+has one yet; a test keeps out files that belong to nothing.
+
 `tools/symbols/` draws the pictures and the symbols into `assets/`, and a
-test keeps the committed files the same as what it draws. The word on a picture
+test keeps the committed files the same as what it draws. All of them are our own
+drawings. The word on a picture
 is set in Barlow Condensed SemiBold; the font and its license, the SIL Open
 Font License, are beside the tool. The font is only in the tool, not in the
 plugin. Commander tints a button's `symbol`, so a colored drawing can only be

@@ -131,8 +131,8 @@ func TestDisplayPadButtons(t *testing.T) {
 				t.Errorf("position %d runs %q", b.Position, step)
 			}
 		}
-		wantsAsset(t, b.Position, b.Picture, "media/pictures/", "assets/pictures")
-		wantsAsset(t, b.Position, b.Symbol, "media/symbols/", "assets/symbols")
+		wantsAsset(t, b.Position, b.Picture, "media/pictures/star-citizen/", "assets/pictures")
+		wantsAsset(t, b.Position, b.Symbol, "media/symbols/star-citizen/", "assets/symbols")
 	}
 	slices.Sort(positions)
 	if want := []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}; !slices.Equal(positions, want) {
@@ -158,10 +158,10 @@ func wantsAsset(t *testing.T, position int, named, folder, assets string) {
 func TestDisplayPadShowsWhatIsWanted(t *testing.T) {
 	type key struct{ shows, text, symbol, picture, action string }
 	value := func(id, text, symbol string) key {
-		return key{shows: id, text: text, symbol: "media/symbols/sc_" + symbol + ".png"}
+		return key{shows: id, text: text, symbol: "media/symbols/star-citizen/" + symbol + ".png"}
 	}
 	press := func(id string) key {
-		return key{picture: "media/pictures/sc_" + id + ".png", action: "plugin " + pluginID + " " + id}
+		return key{picture: "media/pictures/star-citizen/" + id + ".png", action: "plugin " + pluginID + " " + id}
 	}
 	want := map[int]key{
 		0: value("shields", "Shields {value}", "shields"),

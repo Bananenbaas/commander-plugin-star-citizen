@@ -31,7 +31,7 @@ func drawings() ([]drawing, error) {
 		if err != nil {
 			return nil, err
 		}
-		all = append(all, drawing{pictureFolder + "/sc_" + a.id + ".png", picture}, symbol(a.id, a.mark))
+		all = append(all, drawing{pictureFolder + "/" + a.id + ".png", picture}, symbol(a.id, a.mark))
 	}
 	for _, v := range values() {
 		all = append(all, symbol(v.id, v.mark))
@@ -40,7 +40,7 @@ func drawings() ([]drawing, error) {
 }
 
 func symbol(id string, m mark) drawing {
-	return drawing{symbolFolder + "/sc_" + id + ".png", paint(m, oneColor, 1, 0, 0)}
+	return drawing{symbolFolder + "/" + id + ".png", paint(m, oneColor, 1, 0, 0)}
 }
 
 func drawWordedPicture(a action) (image.Image, error) {
