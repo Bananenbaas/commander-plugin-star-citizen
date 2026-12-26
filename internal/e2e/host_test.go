@@ -82,6 +82,10 @@ func newConfiguration(t *testing.T, secret string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	symbols := os.DirFS(filepath.Join(repoRoot, "assets", "symbols"))
+	if err := os.CopyFS(filepath.Join(folder, "plugins", pluginID, "symbols"), symbols); err != nil {
+		t.Fatal(err)
+	}
 	write(t, string(manifest), folder, "plugins", pluginID, "plugin.toml")
 	write(t, secret, folder, "plugins", pluginID, "data", "passphrase.txt")
 	return folder
