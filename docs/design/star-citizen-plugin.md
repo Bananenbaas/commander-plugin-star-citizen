@@ -665,8 +665,15 @@ Commander finds it: `symbols/<id>.png` and, for actions only,
 `pictures/<id>.png`. A value and an action with the same id share their icon. A
 symbol is a square PNG, white on transparent, without text or a frame: Commander
 gives it the color that the user chose for the button and draws the frame. A
-picture keeps its own colors, so new icons are symbols. Not every value and action
-has one yet; a test keeps out files that belong to nothing.
+picture keeps its own colors, so new icons are symbols. Every value and action has
+one, and a test keeps that complete. A symbol has no word in it and has to be clear
+on a button without a title. Actions of one set share a drawing, with a small sign
+in the corner: an arrow, a check mark, a cross, a plus or a minus.
+
+`assets/states/` holds a white symbol per state of a value, such as
+`gear-deployed.png` and `gear-retracted.png`. They aren't in the built plugin yet:
+Commander can take another picture with each value, but colors only the button's
+own symbol.
 
 `tools/symbols/` draws the pictures and the symbols into `assets/`, and a
 test keeps the committed files the same as what it draws. All of them are our own

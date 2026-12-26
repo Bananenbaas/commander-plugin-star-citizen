@@ -128,6 +128,17 @@ function Copy-Tree([string]$Source, [string]$Target, [string[]]$Extensions) {
     }
 }
 
+function Copy-UsedDrawings([string]$Kind, [string]$Ready) {
+    $buttons = Get-Content -Raw -LiteralPath (Join-Path $Ready 'devices\displaypad\profiles\star-citizen.toml')
+    $target = Join-Path $Ready "media\$Kind\star-citizen"
+    New-Item -ItemType Directory -Force -Path $target | Out-Null
+    foreach ($file in Get-TrackedFiles (Join-Path $repo "assets\$Kind")) {
+        if ($buttons.Contains("media/$Kind/star-citizen/$($file.Name)")) {
+            Copy-Item -LiteralPath $file.FullName -Destination $target
+        }
+    }
+}
+
 function New-DistFolder {
     Assert-NoLink (Split-Path -Parent $dist)
     Assert-NoLink $dist
@@ -159,7 +170,7 @@ function New-DistFolder {
     foreach ($kind in 'pictures', 'symbols') {
         $drawings = Join-Path $repo "assets\$kind"
         Copy-Tree $drawings (Join-Path $dist $kind) '.png'
-        Copy-Tree $drawings (Join-Path $dist "templates\ready\media\$kind\star-citizen") '.png'
+        Copy-UsedDrawings $kind (Join-Path $dist 'templates\ready')
     }
 }
 

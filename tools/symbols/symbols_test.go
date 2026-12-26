@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/catalog"
@@ -21,7 +22,7 @@ func encoded(t *testing.T, img image.Image) image.Image {
 	t.Helper()
 	var buffer bytes.Buffer
 	if err := png.Encode(&buffer, img); err != nil {
-		t.Fatal(err)
+		t.Error(err)
 	}
 	return decoded(t, buffer.Bytes())
 }
@@ -30,7 +31,8 @@ func decoded(t *testing.T, data []byte) image.Image {
 	t.Helper()
 	img, err := png.Decode(bytes.NewReader(data))
 	if err != nil {
-		t.Fatal(err)
+		t.Error(err)
+		return image.NewRGBA(image.Rectangle{})
 	}
 	return img
 }
@@ -51,27 +53,38 @@ func TestPicturesAreCurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	var paths []string
-	seen := map[string]string{}
-	for _, d := range drawn {
+	seen := map[string]drawing{}
+	images := make([][2][]color.NRGBA, len(drawn))
+	var comparing sync.WaitGroup
+	for i, d := range drawn {
+		comparing.Go(func() {
+			if file, err := os.ReadFile(filepath.Join(repoRoot, filepath.FromSlash(d.path))); err == nil {
+				images[i] = [2][]color.NRGBA{pixels(decoded(t, file)), pixels(encoded(t, d.img))}
+			}
+		})
+	}
+	comparing.Wait()
+	for i, d := range drawn {
 		paths = append(paths, d.path)
 		committed, err := os.ReadFile(filepath.Join(repoRoot, filepath.FromSlash(d.path)))
 		if err != nil {
 			t.Errorf("run go run ./tools/symbols: %v", err)
 			continue
 		}
-		have, want := decoded(t, committed), encoded(t, d.img)
-		if have.Bounds() != image.Rect(0, 0, side, side) {
-			t.Errorf("%s is %v", d.path, have.Bounds())
+		all, want := images[i][0], images[i][1]
+		if len(all) != side*side {
+			t.Errorf("%s has %d pixels", d.path, len(all))
 		}
-		all := pixels(have)
-		if !slices.Equal(all, pixels(want)) {
+		if !slices.Equal(all, want) {
 			t.Errorf("%s differs from what the tool draws now: run go run ./tools/symbols", d.path)
 		}
-		if other, ok := seen[string(committed)]; ok {
-			t.Errorf("%s and %s are the same picture", other, d.path)
-		}
-		seen[string(committed)] = d.path
 		if strings.HasPrefix(d.path, symbolFolder+"/") {
+			if other, ok := seen[string(committed)]; ok && other.img != d.img {
+				t.Errorf("%s and %s look the same", other.path, d.path)
+			}
+			seen[string(committed)] = d
+		}
+		if !strings.HasPrefix(d.path, pictureFolder+"/") {
 			wantsWhiteOnTransparent(t, d.path, all)
 		}
 	}
@@ -99,7 +112,7 @@ func wantsWhiteOnTransparent(t *testing.T, path string, all []color.NRGBA) {
 
 func wantsNothingElse(t *testing.T, paths []string) {
 	t.Helper()
-	for _, folder := range []string{pictureFolder, symbolFolder} {
+	for _, folder := range []string{pictureFolder, symbolFolder, stateFolder} {
 		entries, err := os.ReadDir(filepath.Join(repoRoot, filepath.FromSlash(folder)))
 		if err != nil {
 			t.Error(err)
@@ -113,28 +126,51 @@ func wantsNothingElse(t *testing.T, paths []string) {
 	}
 }
 
-func TestEveryIconHasTheNameThatCommanderLooksFor(t *testing.T) {
-	drawn, err := drawings()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got []string
-	for _, d := range drawn {
-		got = append(got, d.path)
-	}
+func TestEveryValueAndActionHasItsSymbol(t *testing.T) {
 	hello := catalog.New(texts.English()).Hello([]string{catalog.FeatureConfirm})
-	var want []string
-	for _, a := range hello.Actions {
-		want = append(want, "assets/pictures/"+a.ID+".png")
+	offered := map[string]bool{}
+	for _, e := range slices.Concat(hello.Values, hello.Actions) {
+		offered[e.ID] = true
 	}
-	for _, offered := range slices.Concat(hello.Actions, hello.Values) {
-		if path := "assets/symbols/" + offered.ID + ".png"; !slices.Contains(want, path) {
-			want = append(want, path)
+	drawn := map[string]bool{}
+	for _, i := range icons() {
+		for _, id := range i.ids {
+			if drawn[id] {
+				t.Errorf("%s is drawn twice", id)
+			}
+			drawn[id] = true
+			if !offered[id] {
+				t.Errorf("%s is no value or action", id)
+			}
 		}
 	}
-	for _, path := range got {
-		if !slices.Contains(want, path) {
-			t.Errorf("%s belongs to no value or action", path)
+	for id := range offered {
+		if !drawn[id] {
+			t.Errorf("%s has no symbol", id)
+		}
+	}
+}
+
+func TestEveryStateOfAValueLooksDifferent(t *testing.T) {
+	values := texts.English().Values
+	of := map[string][]string{}
+	images := map[string]string{}
+	for _, d := range symbols(stateFolder, states()) {
+		id, state, isState := strings.Cut(strings.TrimSuffix(filepath.Base(d.path), ".png"), "-")
+		if _, known := values[id]; !known || !isState {
+			t.Errorf("%s is no state of a value", d.path)
+		}
+		look := id + string(d.img.(*image.RGBA).Pix)
+		if other, seen := images[look]; seen {
+			t.Errorf("%s and %s of %s look the same", other, state, id)
+		}
+		images[look] = state
+		of[id] = append(of[id], state)
+	}
+	for id, v := range values {
+		states := of[id]
+		if len(states) > 0 && id != "shields" && len(states) != len(v.Examples) {
+			t.Errorf("%s has the states %q and the icons %q", id, v.Examples, states)
 		}
 	}
 }

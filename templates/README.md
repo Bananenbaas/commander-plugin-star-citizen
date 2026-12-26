@@ -125,6 +125,6 @@ A button can use a PNG file in two ways:
   a transparent background. Commander colors it with the button's color and
   adds your title or value below it.
 
-The plugin comes with its own icons. Its `symbols` folder has white symbols, and
-its `pictures` folder has colored pictures. Each file has the id of its value or
+The plugin comes with its own icons. Its `symbols` folder has a white symbol for
+every value and action, and its `pictures` folder has a few colored pictures. Each file has the id of its value or
 action as its name, such as `shields.png` or `gear.png`.

@@ -7,11 +7,13 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sync"
 )
 
 const (
 	pictureFolder = "assets/pictures"
 	symbolFolder  = "assets/symbols"
+	stateFolder   = "assets/states"
 
 	markScale = 0.7
 	markLeft  = 15
@@ -31,16 +33,25 @@ func drawings() ([]drawing, error) {
 		if err != nil {
 			return nil, err
 		}
-		all = append(all, drawing{pictureFolder + "/" + a.id + ".png", picture}, symbol(a.id, a.mark))
+		all = append(all, drawing{pictureFolder + "/" + a.id + ".png", picture})
 	}
-	for _, v := range values() {
-		all = append(all, symbol(v.id, v.mark))
-	}
-	return all, nil
+	return append(append(all, symbols(symbolFolder, icons())...), symbols(stateFolder, states())...), nil
 }
 
-func symbol(id string, m mark) drawing {
-	return drawing{symbolFolder + "/" + id + ".png", paint(m, oneColor, 1, 0, 0)}
+func symbols(folder string, list []icon) []drawing {
+	images := make([]image.Image, len(list))
+	var painting sync.WaitGroup
+	for i := range list {
+		painting.Go(func() { images[i] = paint(list[i].mark, oneColor, 1, 0, 0) })
+	}
+	painting.Wait()
+	var all []drawing
+	for i, drawn := range list {
+		for _, id := range drawn.ids {
+			all = append(all, drawing{folder + "/" + id + ".png", images[i]})
+		}
+	}
+	return all
 }
 
 func drawWordedPicture(a action) (image.Image, error) {

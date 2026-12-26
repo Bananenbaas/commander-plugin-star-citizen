@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"image/draw"
+	"math"
 
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
@@ -43,15 +44,31 @@ func threeColors(key color.NRGBA) func(tone) color.NRGBA {
 }
 
 func coverage(s shape) *image.Alpha {
+	const block = 8
+	const farFromTheEdge = (block/2*math.Sqrt2 + 1) * unit
 	mask := image.NewAlpha(image.Rect(0, 0, side, side))
-	for py := range side {
-		for px := range side {
-			distance := s((float64(px)+0.5)*unit, (float64(py)+0.5)*unit)
-			share := max(0, min(1, 0.5-distance/unit))
-			mask.Pix[py*mask.Stride+px] = uint8(share*255 + 0.5)
+	for top := 0; top < side; top += block {
+		for left := 0; left < side; left += block {
+			middle := s((float64(left)+block/2)*unit, (float64(top)+block/2)*unit)
+			if middle > farFromTheEdge {
+				continue
+			}
+			for py := top; py < top+block; py++ {
+				for px := left; px < left+block; px++ {
+					mask.Pix[py*mask.Stride+px] = share(s, px, py, middle < -farFromTheEdge)
+				}
+			}
 		}
 	}
 	return mask
+}
+
+func share(s shape, px, py int, isInside bool) uint8 {
+	if isInside {
+		return 255
+	}
+	distance := s((float64(px)+0.5)*unit, (float64(py)+0.5)*unit)
+	return uint8(max(0, min(1, 0.5-distance/unit))*255 + 0.5)
 }
 
 func erase(dst *image.RGBA, mask *image.Alpha) {
@@ -70,6 +87,10 @@ func paint(m mark, colors func(tone) color.NRGBA, scale, left, top float64) *ima
 		s := placed(p.shape, scale, left, top)
 		if p.gap > 0 {
 			erase(dst, coverage(grown(s, p.gap*scale)))
+		}
+		if p.tone == toneCut {
+			erase(dst, coverage(s))
+			continue
 		}
 		draw.DrawMask(dst, dst.Bounds(), image.NewUniform(colors(p.tone)), image.Point{}, coverage(s), image.Point{}, draw.Over)
 	}

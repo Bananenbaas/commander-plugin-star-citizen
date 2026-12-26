@@ -8,6 +8,7 @@ const (
 	toneKey tone = iota
 	toneLight
 	toneDeep
+	toneCut
 )
 
 type part struct {
@@ -23,11 +24,6 @@ type action struct {
 	word  string
 	color color.NRGBA
 	mark  mark
-}
-
-type value struct {
-	id   string
-	mark mark
 }
 
 var (
@@ -47,20 +43,6 @@ func actions() []action {
 		{"quantum_mode", "QUANTUM", purple, quantumMark()},
 		{"mining_mode", "MINING", orange, miningMark()},
 		{"salvage_mode", "SALVAGE", teal, salvageMark()},
-	}
-}
-
-func values() []value {
-	return []value{
-		{"shields", shieldMark()},
-		{"hull", hullMark()},
-		{"fuel", fuelMark()},
-		{"quantum_fuel", quantumFuelMark()},
-		{"speed", speedMark()},
-		{"quantum_eta", etaMark()},
-		{"altitude", altitudeMark()},
-		{"status", statusMark()},
-		{"situation", situationMark()},
 	}
 }
 
