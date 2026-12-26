@@ -97,3 +97,48 @@ var gameModeWords = map[string]texts.Word{
 	"SC_Default": texts.PersistentUniverse,
 	"EA_Duel":    texts.Duel,
 }
+
+var stateNames = map[texts.Word]string{
+	texts.On:                "on",
+	texts.Off:               "off",
+	texts.GimbalsLocked:     "on",
+	texts.GimbalsUnlocked:   "off",
+	texts.Deployed:          "deployed",
+	texts.Deploying:         "deploying",
+	texts.Retracted:         "retracted",
+	texts.Retracting:        "retracting",
+	texts.Landed:            "landed",
+	texts.Flying:            "flying",
+	texts.DoorsOpen:         "open",
+	texts.DoorsClosed:       "closed",
+	texts.DoorLocksLocked:   "locked",
+	texts.DoorLocksUnlocked: "unlocked",
+	texts.SCM:               "scm",
+	texts.NAV:               "nav",
+	texts.Stealth:           "stealth",
+	texts.OperatorModeOff:   "off",
+	texts.Flight:            "flight",
+	texts.Guns:              "guns",
+	texts.Turret:            "turret",
+	texts.Missiles:          "missiles",
+	texts.Scanning:          "scanning",
+	texts.Mining:            "mining",
+	texts.Quantum:           "quantum",
+	texts.Refuel:            "refuel",
+	texts.Salvage:           "salvage",
+	texts.QuantumDriveOff:   "off",
+	texts.QuantumDriveReady: "ready",
+	texts.Aligning:          "aligning",
+	texts.Traveling:         "traveling",
+	texts.Cooldown:          "cooldown",
+	texts.OnFoot:            "on_foot",
+	texts.EVA:               "eva",
+	texts.Seated:            "seated",
+}
+
+func symbolOf(id, state string) string {
+	if state == "" {
+		return ""
+	}
+	return id + "-" + state
+}

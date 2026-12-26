@@ -254,27 +254,27 @@
   5337 {"value":{"id":"heading","text":"270°"}}
   5337 {"value":{"id":"g_force","text":"1.0 G"}}
   5337 {"value":{"id":"g_force_peak","text":"3.0 G"}}
-  5337 {"value":{"id":"shields","text":"82%"}}
+  5337 {"value":{"id":"shields","text":"82%","symbol":"shields-high"}}
   5337 {"value":{"id":"hull","text":"97%"}}
   5337 {"value":{"id":"fuel","text":"74%"}}
   5337 {"value":{"id":"quantum_fuel","text":"61%"}}
   5337 {"value":{"id":"boost_reserves","text":"100%"}}
   5337 {"value":{"id":"boost_critical","text":"No"}}
-  5337 {"value":{"id":"boost","text":"Off"}}
+  5337 {"value":{"id":"boost","text":"Off","symbol":"boost-off"}}
   5337 {"value":{"id":"boost_output","text":"0%"}}
-  5337 {"value":{"id":"quantum_travel","text":"Ready"}}
+  5337 {"value":{"id":"quantum_travel","text":"Ready","symbol":"quantum_travel-ready"}}
   5337 {"value":{"id":"quantum_spool","text":"0%"}}
   5337 {"value":{"id":"quantum_calibration","text":"0%"}}
-  5337 {"value":{"id":"master_mode","text":"SCM"}}
+  5337 {"value":{"id":"master_mode","text":"SCM","symbol":"master_mode-scm"}}
   5337 {"value":{"id":"master_mode_spool","text":"Ready"}}
-  5337 {"value":{"id":"decoupled","text":"Off"}}
+  5337 {"value":{"id":"decoupled","text":"Off","symbol":"decoupled-off"}}
   5337 {"value":{"id":"crew_role","text":"Crew"}}
   5337 {"value":{"id":"seat_name","text":"Side Turret"}}
-  5337 {"value":{"id":"movement","text":"Seated"}}
-  5337 {"value":{"id":"advanced_hud_scm","text":"Off"}}
-  5337 {"value":{"id":"advanced_hud_nav","text":"Off"}}
-  5337 {"value":{"id":"advanced_hud_labels","text":"Off"}}
-  5337 {"value":{"id":"course_prediction","text":"Off"}}
+  5337 {"value":{"id":"movement","text":"Seated","symbol":"movement-seated"}}
+  5337 {"value":{"id":"advanced_hud_scm","text":"Off","symbol":"advanced_hud_scm-off"}}
+  5337 {"value":{"id":"advanced_hud_nav","text":"Off","symbol":"advanced_hud_nav-off"}}
+  5337 {"value":{"id":"advanced_hud_labels","text":"Off","symbol":"advanced_hud_labels-off"}}
+  5337 {"value":{"id":"course_prediction","text":"Off","symbol":"course_prediction-off"}}
   5337 {"value":{"id":"missile_warning","text":"None"}}
   5337 {"value":{"id":"hit_warning","text":"None"}}
   5337 {"value":{"id":"proximity_warning","text":"None"}}
@@ -285,13 +285,13 @@
   5337 {"value":{"id":"cooling_warning","text":"None"}}
   5337 {"value":{"id":"quantum_drive_warning","text":"None"}}
   5337 {"value":{"id":"radar_warning","text":"None"}}
-  5337 {"value":{"id":"gear","text":"Retracted"}}
-  5337 {"value":{"id":"landed","text":"Flying"}}
-  5337 {"value":{"id":"lights","text":"Off"}}
-  5337 {"value":{"id":"doors","text":"Closed"}}
-  5337 {"value":{"id":"door_locks","text":"Unlocked"}}
-  5337 {"value":{"id":"vtol","text":"Retracted"}}
-  5337 {"value":{"id":"light_amplification","text":"Off"}}
+  5337 {"value":{"id":"gear","text":"Retracted","symbol":"gear-retracted"}}
+  5337 {"value":{"id":"landed","text":"Flying","symbol":"landed-flying"}}
+  5337 {"value":{"id":"lights","text":"Off","symbol":"lights-off"}}
+  5337 {"value":{"id":"doors","text":"Closed","symbol":"doors-closed"}}
+  5337 {"value":{"id":"door_locks","text":"Unlocked","symbol":"door_locks-unlocked"}}
+  5337 {"value":{"id":"vtol","text":"Retracted","symbol":"vtol-retracted"}}
+  5337 {"value":{"id":"light_amplification","text":"Off","symbol":"light_amplification-off"}}
   5337 {"value":{"id":"ship","text":"MOLE"}}
   5337 {"value":{"id":"ship_manufacturer","text":"Test Maker"}}
   5337 {"value":{"id":"vehicle_type","text":"Spaceship"}}
@@ -314,25 +314,25 @@
   5337 {"value":{"id":"heart_rate","text":"72 BPM"}}
   5337 {"value":{"id":"body_temp","text":"37 °C"}}
   5337 {"value":{"id":"intoxication","text":"Sober"}}
-  5337 {"value":{"id":"cruise","text":"Off"}}
-  5337 {"value":{"id":"speed_limiter","text":"Off"}}
-  5337 {"value":{"id":"g_safe","text":"On"}}
+  5337 {"value":{"id":"cruise","text":"Off","symbol":"cruise-off"}}
+  5337 {"value":{"id":"speed_limiter","text":"Off","symbol":"speed_limiter-off"}}
+  5337 {"value":{"id":"g_safe","text":"On","symbol":"g_safe-on"}}
   5337 {"value":{"id":"g_safe_disabled_by_boost","text":"No"}}
   5337 {"value":{"id":"spacebrake_boost","text":"No"}}
-  5337 {"value":{"id":"esp","text":"On"}}
-  5337 {"value":{"id":"proximity_assist","text":"Off"}}
-  5337 {"value":{"id":"stability_assist","text":"On"}}
-  5337 {"value":{"id":"gravity_compensation","text":"On"}}
-  5337 {"value":{"id":"ifcs_core","text":"On"}}
-  5337 {"value":{"id":"power","text":"On"}}
-  5337 {"value":{"id":"engines","text":"On"}}
-  5337 {"value":{"id":"weapons_power","text":"Off"}}
-  5337 {"value":{"id":"shield_generators","text":"On"}}
-  5337 {"value":{"id":"shield_emitters","text":"On"}}
-  5337 {"value":{"id":"coolers","text":"On"}}
-  5337 {"value":{"id":"sensors","text":"On"}}
-  5337 {"value":{"id":"life_support","text":"On"}}
-  5337 {"value":{"id":"gravity_generators","text":"On"}}
+  5337 {"value":{"id":"esp","text":"On","symbol":"esp-on"}}
+  5337 {"value":{"id":"proximity_assist","text":"Off","symbol":"proximity_assist-off"}}
+  5337 {"value":{"id":"stability_assist","text":"On","symbol":"stability_assist-on"}}
+  5337 {"value":{"id":"gravity_compensation","text":"On","symbol":"gravity_compensation-on"}}
+  5337 {"value":{"id":"ifcs_core","text":"On","symbol":"ifcs_core-on"}}
+  5337 {"value":{"id":"power","text":"On","symbol":"power-on"}}
+  5337 {"value":{"id":"engines","text":"On","symbol":"engines-on"}}
+  5337 {"value":{"id":"weapons_power","text":"Off","symbol":"weapons_power-off"}}
+  5337 {"value":{"id":"shield_generators","text":"On","symbol":"shield_generators-on"}}
+  5337 {"value":{"id":"shield_emitters","text":"On","symbol":"shield_emitters-on"}}
+  5337 {"value":{"id":"coolers","text":"On","symbol":"coolers-on"}}
+  5337 {"value":{"id":"sensors","text":"On","symbol":"sensors-on"}}
+  5337 {"value":{"id":"life_support","text":"On","symbol":"life_support-on"}}
+  5337 {"value":{"id":"gravity_generators","text":"On","symbol":"gravity_generators-on"}}
   5337 {"value":{"id":"status","text":"In game"}}
   5337 {"value":{"id":"player_name","text":"InventedMiner"}}
   5337 {"value":{"id":"game_mode","text":"Persistent Universe"}}
@@ -340,8 +340,8 @@
   5900 {"signal":{"id":"crew","on":true}}
   5900 {"value":{"id":"situation","text":"Crew seat"}}
   6257 {"signal":{"id":"weapons_power","on":true}}
-  6400 {"value":{"id":"operator_mode","text":"Mining"}}
-  6400 {"value":{"id":"weapons_power","text":"On"}}
+  6400 {"value":{"id":"operator_mode","text":"Mining","symbol":"operator_mode-mining"}}
+  6400 {"value":{"id":"weapons_power","text":"On","symbol":"weapons_power-on"}}
   7177 {"signal":{"id":"caution","on":true}}
   7177 {"value":{"id":"cooling_warning","text":"Minor"}}
   7300 {"signal":{"id":"mining","on":true}}
@@ -351,10 +351,10 @@
   7867 {"signal":{"id":"warning","on":true}}
   8177 {"value":{"id":"missile_warning","text":"Major"}}
   8177 {"value":{"id":"shield_warning","text":"Major"}}
-  8177 {"value":{"id":"shields","text":"30%","color":"#FF9000"}}
+  8177 {"value":{"id":"shields","text":"30%","symbol":"shields-half","color":"#FF9000"}}
   8177 {"value":{"id":"hull","text":"62%"}}
   8177 {"value":{"id":"health","text":"58%"}}
-  8677 {"value":{"id":"shields","text":"0%","color":"#FF2020"}}
+  8677 {"value":{"id":"shields","text":"0%","symbol":"shields-low","color":"#FF2020"}}
   8677 {"value":{"id":"hull","text":"6%","color":"#FF2020"}}
   8677 {"value":{"id":"health","text":"14%","color":"#FF2020"}}
   8787 {"signal":{"id":"shields","on":false}}
@@ -392,7 +392,7 @@
   9177 {"value":{"id":"decoupled","text":""}}
   9177 {"value":{"id":"crew_role","text":""}}
   9177 {"value":{"id":"seat_name","text":""}}
-  9177 {"value":{"id":"movement","text":"On foot"}}
+  9177 {"value":{"id":"movement","text":"On foot","symbol":"movement-on_foot"}}
   9177 {"value":{"id":"player_event","text":"Downed"}}
   9177 {"value":{"id":"advanced_hud_scm","text":""}}
   9177 {"value":{"id":"advanced_hud_nav","text":""}}
@@ -475,7 +475,7 @@
   9937 {"value":{"id":"pause_menu","text":""}}
  10167 {"signal":{"id":"in_game","on":true}}
  10167 {"signal":{"id":"dead","on":false}}
- 10167 {"value":{"id":"movement","text":"On foot"}}
+ 10167 {"value":{"id":"movement","text":"On foot","symbol":"movement-on_foot"}}
  10167 {"value":{"id":"player_event","text":"Respawned"}}
  10167 {"value":{"id":"location","text":"Orison"}}
  10167 {"value":{"id":"location_path","text":"Stanton, Crusader, Orison"}}

@@ -54,7 +54,7 @@ var values = inOrder(
 	valueGroup{id: "quantum_travel", values: []value{
 		{id: "quantum_travel", show: state(quantumTravel, (*pb.VehicleQuantumTravel).GetState, quantumTravelWords)},
 		{id: "quantum_destination", show: gameText(quantumTravel, func(q *pb.VehicleQuantumTravel) string { return q.GetDestination().GetDisplayName() })},
-		{id: "quantum_eta", show: func(v *view) (string, string) { return etaText(v.texts, quantumSecondsLeft(v)), "" }},
+		{id: "quantum_eta", show: func(v *view) shown { return shown{text: etaText(v.texts, quantumSecondsLeft(v))} }},
 		{id: "quantum_distance", show: measured(numberIfSent(quantumTravel, func(q *pb.VehicleQuantumTravel) *float64 { return q.RemainingDistanceM }), distanceText)},
 		{id: "quantum_spool", show: percentage(number(quantumTravel, (*pb.VehicleQuantumTravel).GetSpoolRatio))},
 		{id: "quantum_calibration", show: percentage(number(quantumTravel, (*pb.VehicleQuantumTravel).GetCalibrationRatio))},
@@ -64,16 +64,16 @@ var values = inOrder(
 		{id: "master_mode_spool", show: oneOfTwo(masterMode, (*pb.VehicleMasterModeState).GetSpooled, texts.MasterModeReady, texts.Spooling)},
 		{id: "operator_mode", show: state(occupiedSeat, (*pb.ActorState).GetOperatorMode, operatorModeWords)},
 		{id: "decoupled", show: oneOfTwo(switchableSetting((*pb.VehicleFlightSettings).GetIfcsCoupled), (*pb.Availability).GetActive, texts.Off, texts.On)},
-		{id: "situation", show: func(v *view) (string, string) {
+		{id: "situation", show: func(v *view) shown {
 			if v.situation == nil {
-				return "", ""
+				return shown{}
 			}
-			return v.texts.Signals[v.situation.id], ""
+			return shown{text: v.texts.Signals[v.situation.id]}
 		}},
 		{id: "crew_role", show: state(occupiedSeat, (*pb.ActorState).GetCrewRole, crewRoleWords)},
 		{id: "seat_name", show: gameText(occupiedSeat, func(a *pb.ActorState) string { return readableName(a.GetSeatName()) })},
 		{id: "movement", show: state(actor, (*pb.ActorState).GetLocomotion, movementWords)},
-		{id: "player_event", show: func(v *view) (string, string) { return v.texts.Words[v.kept.lastEvent], "" }},
+		{id: "player_event", show: func(v *view) shown { return inState(v, v.kept.lastEvent) }},
 	}},
 	valueGroup{id: "weapons_and_countermeasures", values: []value{
 		{id: "weapon_preset", show: gameText(weapons, (*pb.WeaponsFrame).GetPresetName)},
@@ -137,7 +137,7 @@ var values = inOrder(
 		{id: "radiation", show: measured(number(environment, (*pb.ActorEnvironment).GetAmbientRadiationRate), radiationText)},
 	}},
 	valueGroup{id: "contracts_and_money", values: []value{
-		{id: "credits", show: func(v *view) (string, string) { return creditsText(v.texts, v.actor.GetUecBalance()), "" }},
+		{id: "credits", show: func(v *view) shown { return shown{text: creditsText(v.texts, v.actor.GetUecBalance())} }},
 		{id: "objective", show: gameText(trackedContract, func(c *contractTexts) string { return c.objective })},
 		{id: "objectives_completed", show: composedText(trackedContract, objectivesCompleted)},
 		{id: "contract_time_left", show: contractTimeLeft},
@@ -180,15 +180,15 @@ var values = inOrder(
 		{id: "gravity_generators", show: onOrOff(power, (*pb.VehiclePowerState).GetGravityGenerators)},
 	}},
 	valueGroup{id: "game_session", values: []value{
-		{id: statusID, show: func(v *view) (string, string) { return v.texts.Words[v.status], "" }},
+		{id: statusID, show: func(v *view) shown { return inState(v, v.status) }},
 		{id: "player_name", show: gameText(actor, (*pb.ActorState).GetPlayerName)},
 		{id: "game_mode", show: gameMode},
 		{id: "pause_menu", show: oneOfTwo(pausableGame, (*pb.GameFrame).GetMenuOpen, texts.PauseMenuOpen, texts.PauseMenuClosed)},
-		{id: "universe_time", show: func(v *view) (string, string) {
-			return dateAndTimeText(v.texts, debug(v).GetUniverseTimeUnixMs()), ""
+		{id: "universe_time", show: func(v *view) shown {
+			return shown{text: dateAndTimeText(v.texts, debug(v).GetUniverseTimeUnixMs())}
 		}},
-		{id: "server_time", show: func(v *view) (string, string) {
-			return serverTimeText(v.texts, header(v).GetGameTimeUnixMs()), ""
+		{id: "server_time", show: func(v *view) shown {
+			return shown{text: serverTimeText(v.texts, header(v).GetGameTimeUnixMs())}
 		}},
 		{id: "shard", show: gameText(debug, shard)},
 	}},
@@ -252,17 +252,17 @@ func weaponValues() []value {
 }
 
 func weaponStatus(from func(*view) *pb.WeaponState) show {
-	return func(v *view) (string, string) {
+	return func(v *view) shown {
 		w := from(v)
 		switch {
 		case w == nil:
-			return "", ""
+			return shown{}
 		case !w.GetIsPowered():
-			return v.texts.Words[texts.NoPower], ""
+			return inState(v, texts.NoPower)
 		case !w.GetReadyToFire():
-			return v.texts.Words[texts.WeaponNotReady], ""
+			return inState(v, texts.WeaponNotReady)
 		}
-		return v.texts.Words[texts.WeaponReady], ""
+		return inState(v, texts.WeaponReady)
 	}
 }
 
@@ -304,24 +304,24 @@ func chargesOf(kind pb.Countermeasures_CountermeasureType) func(*pb.WeaponsFrame
 }
 
 func shieldLevel(get func(*pb.VehicleShields) (part float32, present bool)) show {
-	return func(v *view) (string, string) {
+	return func(v *view) shown {
 		shields := v.ship.GetShields()
 		if shields == nil {
-			return "", ""
+			return shown{}
 		}
 		part, present := get(shields)
 		switch {
 		case !present:
-			return "", ""
+			return shown{}
 		case masterMode(v).GetMode() == pb.VehicleMasterMode_VEHICLE_MASTER_MODE_NAVIGATION:
-			return v.texts.Words[texts.ShieldsOff], colorSwitchedOff
+			return shown{v.texts.Words[texts.ShieldsOff], colorSwitchedOff, stateOff}
 		}
 		return level(v.texts, finite(float64(part)))
 	}
 }
 
 func shieldFace(index int, layoutsWithIt ...int) show {
-	return shieldLevel(func(s *pb.VehicleShields) (float32, bool) {
+	return withoutState(shieldLevel(func(s *pb.VehicleShields) (float32, bool) {
 		faces := s.GetFaces()
 		for _, count := range layoutsWithIt {
 			if len(faces) == count {
@@ -329,7 +329,7 @@ func shieldFace(index int, layoutsWithIt ...int) show {
 			}
 		}
 		return 0, false
-	})
+	}))
 }
 
 var (
@@ -337,7 +337,7 @@ var (
 	shipNightVision   = onOrOff(flightSettings, (*pb.VehicleFlightSettings).GetFlightLightAmplification)
 )
 
-func nightVision(v *view) (text, color string) {
+func nightVision(v *view) shown {
 	if v.turret != nil {
 		return turretNightVision(v)
 	}
@@ -375,12 +375,12 @@ func everyPlace(t *texts.Texts, l *pb.ActorLocation) string {
 	return path
 }
 
-func gameMode(v *view) (text, color string) {
+func gameMode(v *view) shown {
 	id := startOfName(v.game.GetGameMode())
 	if word, known := gameModeWords[id]; known {
-		return v.texts.Words[word], ""
+		return inState(v, word)
 	}
-	return clean(strings.ReplaceAll(id, "_", " ")), ""
+	return shown{text: clean(strings.ReplaceAll(id, "_", " "))}
 }
 
 func shard(d *pb.GameDebugInfo) string {
@@ -392,11 +392,11 @@ func shard(d *pb.GameDebugInfo) string {
 
 var speed = number(instruments, (*pb.VehicleFlightInstruments).GetSpeed)
 
-func speedOrQuantumTimeLeft(v *view) (text, color string) {
+func speedOrQuantumTimeLeft(v *view) shown {
 	if left := quantumSecondsLeft(v); isShownAsETA(left) {
-		return v.texts.Fill(texts.QuantumTimeLeft, etaText(v.texts, left)), ""
+		return shown{text: v.texts.Fill(texts.QuantumTimeLeft, etaText(v.texts, left))}
 	}
-	return speedText(v.texts, speed(v)), ""
+	return shown{text: speedText(v.texts, speed(v))}
 }
 
 func quantumSecondsLeft(v *view) float64 {

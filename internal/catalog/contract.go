@@ -61,10 +61,10 @@ func objectivesCompleted(t *texts.Texts, c *contractTexts) string {
 	return t.Fill(texts.PartOfTotal, strconv.Itoa(int(c.completed)), strconv.Itoa(int(c.total)))
 }
 
-func contractTimeLeft(v *view) (text, color string) {
+func contractTimeLeft(v *view) shown {
 	c, now := trackedContract(v), v.header.GetGameTimeUnixMs()
 	if c == nil || c.endsAtUnixMs <= 0 || now <= 0 {
-		return "", ""
+		return shown{}
 	}
-	return timeLeftText(v.texts, c.endsAtUnixMs-now), ""
+	return shown{text: timeLeftText(v.texts, c.endsAtUnixMs-now)}
 }

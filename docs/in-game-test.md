@@ -74,6 +74,19 @@ Fill in **Result** with `ok`, `skipped`, or what you saw instead.
 | 26 | Switch on scan mode | Activity: `Scanning` | |
 | 27 | Sit in a mining or salvage seat of a ship with more seats, such as a MOLE or a Reclaimer | Write down which activity shows | |
 
+## Icons that change
+
+This needs a version of Commander newer than v0.3.0-beta.3. Give each value a
+button with the plugin's icon, and switch off **Show the value as text**.
+
+| # | Do this | You see | Result |
+|---|---|---|---|
+| I1 | Lower and raise the landing gear | Wheels down, an arrow while it moves, and wheels up | |
+| I2 | Open and close the doors, then lock and unlock them | The door and the padlock change | |
+| I3 | Switch the ship's lights off and on | The icon has a line through it while they're off | |
+| I4 | Switch from SCM to NAV | The shield icon has a line through it and is gray | |
+| I5 | Leave the ship | Every button shows its own icon again | |
+
 ## Actions
 
 There are 193 actions, or 190 in Commander v0.3.0-beta.3 and older, so test the

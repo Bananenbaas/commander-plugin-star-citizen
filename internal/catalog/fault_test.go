@@ -13,7 +13,7 @@ func panicsWhileShown(t *testing.T, c *Catalog, f *pb.TelemetryStreamResponse, n
 	t.Helper()
 	last := &values[len(values)-1]
 	show := last.show
-	last.show = func(*view) (string, string) { panic("halfway") }
+	last.show = func(*view) shown { panic("halfway") }
 	defer func() {
 		last.show = show
 		if recover() == nil {

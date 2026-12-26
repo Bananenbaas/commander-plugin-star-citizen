@@ -21,6 +21,11 @@ const (
 
 	colorSwitchedOff = "#8A93A0"
 
+	stateHigh = "high"
+	stateHalf = "half"
+	stateLow  = "low"
+	stateOff  = "off"
+
 	lowBelowPercent = 50
 	badBelowPercent = 25
 )
@@ -111,17 +116,19 @@ func percentText(t *texts.Texts, part float64) string {
 	return ""
 }
 
-func level(t *texts.Texts, part float64) (text, color string) {
+func level(t *texts.Texts, part float64) shown {
 	p, ok := percent(part)
-	switch {
-	case !ok:
-		return "", ""
-	case p < badBelowPercent:
-		color = colorBad
-	case p < lowBelowPercent:
-		color = colorLow
+	if !ok {
+		return shown{}
 	}
-	return percentText(t, part), color
+	l := shown{text: percentText(t, part), state: stateHigh}
+	switch {
+	case p < badBelowPercent:
+		l.color, l.state = colorBad, stateLow
+	case p < lowBelowPercent:
+		l.color, l.state = colorLow, stateHalf
+	}
+	return l
 }
 
 func coarsePercentText(t *texts.Texts, part float64) string {

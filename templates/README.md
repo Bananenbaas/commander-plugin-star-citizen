@@ -128,3 +128,7 @@ A button can use a PNG file in two ways:
 The plugin comes with its own icons. Its `symbols` folder has a white symbol for
 every value and action, and its `pictures` folder has a few colored pictures. Each file has the id of its value or
 action as its name, such as `shields.png` or `gear.png`.
+
+When a button shows a value and has the plugin's icon for it, many icons change
+with the value. For example, the landing gear icon shows whether the gear is up or
+down. This needs a version of Commander newer than 0.3.0-beta.3.

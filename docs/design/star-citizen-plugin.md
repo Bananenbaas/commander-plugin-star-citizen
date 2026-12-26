@@ -670,10 +670,17 @@ one, and a test keeps that complete. A symbol has no word in it and has to be cl
 on a button without a title. Actions of one set share a drawing, with a small sign
 in the corner: an arrow, a check mark, a cross, a plus or a minus.
 
-`assets/states/` holds a white symbol per state of a value, such as
-`gear-deployed.png` and `gear-retracted.png`. They aren't in the built plugin yet:
-Commander can take another picture with each value, but colors only the button's
-own symbol.
+A value with a state sends `symbol` with its text: `gear-deployed` stands for
+`symbols/gear-deployed.png`. Commander then draws that symbol in place of the
+button's own one, in the button's color and frame, as long as the button has an
+icon of this plugin. The name is the id of the value, a dash and the state. It
+comes from the state itself, never from the shown text. The plugin sends it with
+every message about such a value, since a message without it brings the button's
+own symbol back. Without a state (no ship, or a state that the plugin doesn't
+know) it sends none. The symbol of `shields` follows the same limits as its
+color: high, half below 50 %, low below 25 %, and off. Warnings, yes-or-no values
+and the other levels have no symbols of their own. A test compares the files with
+what is sent, both ways. Commander v0.3.0-beta.3 and older skip the field.
 
 `tools/symbols/` draws the pictures and the symbols into `assets/`, and a
 test keeps the committed files the same as what it draws. All of them are our own

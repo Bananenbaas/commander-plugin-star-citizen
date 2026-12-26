@@ -161,6 +161,15 @@ func TestRealCommanderLoadsTemplates(t *testing.T) {
 
 func wantsBuiltFiles(t *testing.T, templates string) {
 	t.Helper()
+	drawn, err := filepath.Glob(filepath.Join(repoRoot, "assets", "symbols", "*.png"))
+	if err != nil || len(drawn) == 0 {
+		t.Fatalf("no symbols: %v", err)
+	}
+	for _, file := range drawn {
+		if _, err := os.Stat(filepath.Join(templates, "..", "symbols", filepath.Base(file))); err != nil {
+			t.Error(err)
+		}
+	}
 	for _, name := range []string{profileFile, padFile, keyboardFile, "media/pictures/star-citizen/gear.png", "media/symbols/star-citizen/shields.png"} {
 		if _, err := fs.Stat(os.DirFS(filepath.Join(templates, "ready")), name); err != nil {
 			t.Error(err)

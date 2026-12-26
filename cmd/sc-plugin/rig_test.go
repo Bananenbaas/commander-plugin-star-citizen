@@ -25,12 +25,13 @@ import (
 const commanderHello = `{"hello":{"commander":"0.3.0","protocol":1}}`
 
 type line struct {
-	at    time.Duration
-	kind  string
-	id    string
-	state string
-	color string
-	raw   string
+	at     time.Duration
+	kind   string
+	id     string
+	state  string
+	color  string
+	symbol string
+	raw    string
 }
 
 type rig struct {
@@ -139,7 +140,7 @@ func parseLine(t testing.TB, at time.Duration, raw string) line {
 	var m struct {
 		Hello  json.RawMessage
 		Log    string
-		Value  *struct{ ID, Text, Color string }
+		Value  *struct{ ID, Text, Color, Symbol string }
 		Signal *struct {
 			ID string
 			On bool
@@ -153,7 +154,7 @@ func parseLine(t testing.TB, at time.Duration, raw string) line {
 	case m.Hello != nil:
 		l.kind = "hello"
 	case m.Value != nil:
-		l.kind, l.id, l.color = "value", m.Value.ID, m.Value.Color
+		l.kind, l.id, l.color, l.symbol = "value", m.Value.ID, m.Value.Color, m.Value.Symbol
 		l.state = m.Value.Text + m.Value.Color
 	case m.Signal != nil:
 		l.kind, l.id, l.state = "signal", m.Signal.ID, fmt.Sprint(m.Signal.On)

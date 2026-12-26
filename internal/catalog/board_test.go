@@ -129,8 +129,8 @@ func (b *board) wantText(id, want string) {
 
 func (b *board) wantValue(id, text, color string) {
 	b.t.Helper()
-	if got, want := b.values[id], (protocol.Value{ID: id, Text: text, Color: color}); got != want {
-		b.t.Errorf("value %s = %+v, want %+v", id, got, want)
+	if got := b.values[id]; got.ID != id || got.Text != text || got.Color != color {
+		b.t.Errorf("value %s = %+v, want %q %s", id, got, text, color)
 	}
 }
 

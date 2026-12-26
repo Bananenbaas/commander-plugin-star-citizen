@@ -121,7 +121,7 @@ func TestOnlyDifferencesAreSent(t *testing.T) {
 	f.Vehicle.State.Flight.Instruments.Speed = 12
 	ch := b.frame(f)
 	if !slices.Equal(ch.Signals, []protocol.Signal{{ID: "lights", On: true}}) ||
-		!slices.Equal(ch.Values, []protocol.Value{{ID: "speed", Text: "12 m/s"}, {ID: "speed_or_eta", Text: "12 m/s"}, {ID: "lights", Text: "On"}}) || ch.Urgent {
+		!slices.Equal(ch.Values, []protocol.Value{{ID: "speed", Text: "12 m/s"}, {ID: "speed_or_eta", Text: "12 m/s"}, {ID: "lights", Text: "On", Symbol: "lights-on"}}) || ch.Urgent {
 		t.Errorf("change = %+v, want lights and speed, not urgent", ch)
 	}
 }

@@ -199,8 +199,8 @@ func read(v *view) *snapshot {
 		s.signals = append(s.signals, protocol.Signal{ID: e.id, On: e.on(v)})
 	}
 	for _, e := range values {
-		text, color := e.show(v)
-		s.values = append(s.values, protocol.Value{ID: e.id, Text: text, Color: color})
+		now := e.show(v)
+		s.values = append(s.values, protocol.Value{ID: e.id, Text: now.text, Color: now.color, Symbol: symbolOf(e.id, now.state)})
 	}
 	return s
 }

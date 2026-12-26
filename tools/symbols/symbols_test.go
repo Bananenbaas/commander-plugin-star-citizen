@@ -78,7 +78,8 @@ func TestPicturesAreCurrent(t *testing.T) {
 		if !slices.Equal(all, want) {
 			t.Errorf("%s differs from what the tool draws now: run go run ./tools/symbols", d.path)
 		}
-		if strings.HasPrefix(d.path, symbolFolder+"/") {
+		isState := strings.Contains(d.path, "-")
+		if strings.HasPrefix(d.path, symbolFolder+"/") && !isState {
 			if other, ok := seen[string(committed)]; ok && other.img != d.img {
 				t.Errorf("%s and %s look the same", other.path, d.path)
 			}
@@ -112,7 +113,7 @@ func wantsWhiteOnTransparent(t *testing.T, path string, all []color.NRGBA) {
 
 func wantsNothingElse(t *testing.T, paths []string) {
 	t.Helper()
-	for _, folder := range []string{pictureFolder, symbolFolder, stateFolder} {
+	for _, folder := range []string{pictureFolder, symbolFolder} {
 		entries, err := os.ReadDir(filepath.Join(repoRoot, filepath.FromSlash(folder)))
 		if err != nil {
 			t.Error(err)
@@ -155,7 +156,7 @@ func TestEveryStateOfAValueLooksDifferent(t *testing.T) {
 	values := texts.English().Values
 	of := map[string][]string{}
 	images := map[string]string{}
-	for _, d := range symbols(stateFolder, states()) {
+	for _, d := range symbols(symbolFolder, states()) {
 		id, state, isState := strings.Cut(strings.TrimSuffix(filepath.Base(d.path), ".png"), "-")
 		if _, known := values[id]; !known || !isState {
 			t.Errorf("%s is no state of a value", d.path)

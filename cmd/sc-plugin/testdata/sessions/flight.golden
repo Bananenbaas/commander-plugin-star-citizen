@@ -245,7 +245,7 @@
   5797 {"value":{"id":"status","text":"Loading"}}
   6027 {"signal":{"id":"in_game","on":true}}
   6027 {"signal":{"id":"armistice","on":true}}
-  6027 {"value":{"id":"movement","text":"On foot"}}
+  6027 {"value":{"id":"movement","text":"On foot","symbol":"movement-on_foot"}}
   6027 {"value":{"id":"location","text":"Area18"}}
   6027 {"value":{"id":"location_path","text":"Stanton, ArcCorp, Area18"}}
   6027 {"value":{"id":"star_system","text":"Stanton"}}
@@ -286,25 +286,25 @@
   7100 {"value":{"id":"heading","text":"270°"}}
   7100 {"value":{"id":"g_force","text":"1.0 G"}}
   7100 {"value":{"id":"g_force_peak","text":"3.0 G"}}
-  7100 {"value":{"id":"shields","text":"0%","color":"#FF2020"}}
+  7100 {"value":{"id":"shields","text":"0%","symbol":"shields-low","color":"#FF2020"}}
   7100 {"value":{"id":"hull","text":"97%"}}
   7100 {"value":{"id":"fuel","text":"74%"}}
   7100 {"value":{"id":"quantum_fuel","text":"61%"}}
   7100 {"value":{"id":"boost_reserves","text":"100%"}}
   7100 {"value":{"id":"boost_critical","text":"No"}}
-  7100 {"value":{"id":"boost","text":"Off"}}
+  7100 {"value":{"id":"boost","text":"Off","symbol":"boost-off"}}
   7100 {"value":{"id":"boost_output","text":"0%"}}
-  7100 {"value":{"id":"master_mode","text":"SCM"}}
+  7100 {"value":{"id":"master_mode","text":"SCM","symbol":"master_mode-scm"}}
   7100 {"value":{"id":"master_mode_spool","text":"Ready"}}
-  7100 {"value":{"id":"operator_mode","text":"Flight"}}
-  7100 {"value":{"id":"decoupled","text":"Off"}}
+  7100 {"value":{"id":"operator_mode","text":"Flight","symbol":"operator_mode-flight"}}
+  7100 {"value":{"id":"decoupled","text":"Off","symbol":"decoupled-off"}}
   7100 {"value":{"id":"crew_role","text":"Pilot"}}
   7100 {"value":{"id":"seat_name","text":"Pilot Seat"}}
-  7100 {"value":{"id":"movement","text":"Seated"}}
-  7100 {"value":{"id":"advanced_hud_scm","text":"Off"}}
-  7100 {"value":{"id":"advanced_hud_nav","text":"Off"}}
-  7100 {"value":{"id":"advanced_hud_labels","text":"Off"}}
-  7100 {"value":{"id":"course_prediction","text":"Off"}}
+  7100 {"value":{"id":"movement","text":"Seated","symbol":"movement-seated"}}
+  7100 {"value":{"id":"advanced_hud_scm","text":"Off","symbol":"advanced_hud_scm-off"}}
+  7100 {"value":{"id":"advanced_hud_nav","text":"Off","symbol":"advanced_hud_nav-off"}}
+  7100 {"value":{"id":"advanced_hud_labels","text":"Off","symbol":"advanced_hud_labels-off"}}
+  7100 {"value":{"id":"course_prediction","text":"Off","symbol":"course_prediction-off"}}
   7100 {"value":{"id":"missile_warning","text":"None"}}
   7100 {"value":{"id":"hit_warning","text":"None"}}
   7100 {"value":{"id":"proximity_warning","text":"None"}}
@@ -315,67 +315,67 @@
   7100 {"value":{"id":"cooling_warning","text":"None"}}
   7100 {"value":{"id":"quantum_drive_warning","text":"None"}}
   7100 {"value":{"id":"radar_warning","text":"None"}}
-  7100 {"value":{"id":"gear","text":"Deployed"}}
-  7100 {"value":{"id":"landed","text":"Landed"}}
-  7100 {"value":{"id":"lights","text":"Off"}}
-  7100 {"value":{"id":"doors","text":"Closed"}}
-  7100 {"value":{"id":"door_locks","text":"Unlocked"}}
-  7100 {"value":{"id":"vtol","text":"Retracted"}}
-  7100 {"value":{"id":"light_amplification","text":"Off"}}
+  7100 {"value":{"id":"gear","text":"Deployed","symbol":"gear-deployed"}}
+  7100 {"value":{"id":"landed","text":"Landed","symbol":"landed-landed"}}
+  7100 {"value":{"id":"lights","text":"Off","symbol":"lights-off"}}
+  7100 {"value":{"id":"doors","text":"Closed","symbol":"doors-closed"}}
+  7100 {"value":{"id":"door_locks","text":"Unlocked","symbol":"door_locks-unlocked"}}
+  7100 {"value":{"id":"vtol","text":"Retracted","symbol":"vtol-retracted"}}
+  7100 {"value":{"id":"light_amplification","text":"Off","symbol":"light_amplification-off"}}
   7100 {"value":{"id":"ship","text":"Avenger Titan"}}
   7100 {"value":{"id":"ship_manufacturer","text":"Test Maker"}}
   7100 {"value":{"id":"vehicle_type","text":"Spaceship"}}
   7100 {"value":{"id":"atmospheric_density","text":"1.200 kg/m³"}}
-  7100 {"value":{"id":"cruise","text":"Off"}}
-  7100 {"value":{"id":"speed_limiter","text":"Off"}}
-  7100 {"value":{"id":"g_safe","text":"On"}}
+  7100 {"value":{"id":"cruise","text":"Off","symbol":"cruise-off"}}
+  7100 {"value":{"id":"speed_limiter","text":"Off","symbol":"speed_limiter-off"}}
+  7100 {"value":{"id":"g_safe","text":"On","symbol":"g_safe-on"}}
   7100 {"value":{"id":"g_safe_disabled_by_boost","text":"No"}}
   7100 {"value":{"id":"spacebrake_boost","text":"No"}}
-  7100 {"value":{"id":"esp","text":"On"}}
-  7100 {"value":{"id":"proximity_assist","text":"Off"}}
-  7100 {"value":{"id":"stability_assist","text":"On"}}
-  7100 {"value":{"id":"gravity_compensation","text":"On"}}
-  7100 {"value":{"id":"ifcs_core","text":"On"}}
-  7100 {"value":{"id":"power","text":"Off"}}
-  7100 {"value":{"id":"engines","text":"Off"}}
-  7100 {"value":{"id":"weapons_power","text":"Off"}}
-  7100 {"value":{"id":"shield_generators","text":"Off"}}
-  7100 {"value":{"id":"shield_emitters","text":"Off"}}
-  7100 {"value":{"id":"coolers","text":"Off"}}
-  7100 {"value":{"id":"sensors","text":"Off"}}
-  7100 {"value":{"id":"life_support","text":"Off"}}
-  7100 {"value":{"id":"gravity_generators","text":"Off"}}
+  7100 {"value":{"id":"esp","text":"On","symbol":"esp-on"}}
+  7100 {"value":{"id":"proximity_assist","text":"Off","symbol":"proximity_assist-off"}}
+  7100 {"value":{"id":"stability_assist","text":"On","symbol":"stability_assist-on"}}
+  7100 {"value":{"id":"gravity_compensation","text":"On","symbol":"gravity_compensation-on"}}
+  7100 {"value":{"id":"ifcs_core","text":"On","symbol":"ifcs_core-on"}}
+  7100 {"value":{"id":"power","text":"Off","symbol":"power-off"}}
+  7100 {"value":{"id":"engines","text":"Off","symbol":"engines-off"}}
+  7100 {"value":{"id":"weapons_power","text":"Off","symbol":"weapons_power-off"}}
+  7100 {"value":{"id":"shield_generators","text":"Off","symbol":"shield_generators-off"}}
+  7100 {"value":{"id":"shield_emitters","text":"Off","symbol":"shield_emitters-off"}}
+  7100 {"value":{"id":"coolers","text":"Off","symbol":"coolers-off"}}
+  7100 {"value":{"id":"sensors","text":"Off","symbol":"sensors-off"}}
+  7100 {"value":{"id":"life_support","text":"Off","symbol":"life_support-off"}}
+  7100 {"value":{"id":"gravity_generators","text":"Off","symbol":"gravity_generators-off"}}
   7407 {"signal":{"id":"power","on":true}}
   7500 {"signal":{"id":"pilot","on":true}}
   7500 {"signal":{"id":"on_foot","on":false}}
-  7600 {"value":{"id":"power","text":"On"}}
-  7600 {"value":{"id":"life_support","text":"On"}}
+  7600 {"value":{"id":"power","text":"On","symbol":"power-on"}}
+  7600 {"value":{"id":"life_support","text":"On","symbol":"life_support-on"}}
   7600 {"value":{"id":"situation","text":"Pilot seat"}}
   7637 {"signal":{"id":"shields","on":true}}
   7637 {"signal":{"id":"quantum_ready","on":true}}
   7637 {"signal":{"id":"lights","on":true}}
   7637 {"signal":{"id":"engines","on":true}}
   7867 {"signal":{"id":"landed","on":false}}
-  8100 {"value":{"id":"quantum_travel","text":"Ready"}}
+  8100 {"value":{"id":"quantum_travel","text":"Ready","symbol":"quantum_travel-ready"}}
   8100 {"value":{"id":"quantum_spool","text":"0%"}}
   8100 {"value":{"id":"quantum_calibration","text":"0%"}}
-  8100 {"value":{"id":"lights","text":"On"}}
-  8100 {"value":{"id":"engines","text":"On"}}
-  8100 {"value":{"id":"shield_generators","text":"On"}}
-  8100 {"value":{"id":"landed","text":"Flying"}}
+  8100 {"value":{"id":"lights","text":"On","symbol":"lights-on"}}
+  8100 {"value":{"id":"engines","text":"On","symbol":"engines-on"}}
+  8100 {"value":{"id":"shield_generators","text":"On","symbol":"shield_generators-on"}}
+  8100 {"value":{"id":"landed","text":"Flying","symbol":"landed-flying"}}
   8100 {"value":{"id":"speed","text":"39 m/s"}}
   8100 {"value":{"id":"speed_or_eta","text":"39 m/s"}}
   8100 {"value":{"id":"altitude","text":"152 m"}}
-  8100 {"value":{"id":"shields","text":"55%"}}
+  8100 {"value":{"id":"shields","text":"55%","symbol":"shields-high"}}
   8327 {"signal":{"id":"gear","on":false}}
   8327 {"signal":{"id":"armistice","on":false}}
-  8600 {"value":{"id":"gear","text":"Retracted"}}
+  8600 {"value":{"id":"gear","text":"Retracted","symbol":"gear-retracted"}}
   8600 {"value":{"id":"armistice","text":"No"}}
   8600 {"value":{"id":"speed","text":"101 m/s"}}
   8600 {"value":{"id":"speed_or_eta","text":"101 m/s"}}
   8600 {"value":{"id":"altitude","text":"1272 m"}}
-  8600 {"value":{"id":"shields","text":"85%"}}
-  9100 {"value":{"id":"shields","text":"100%"}}
+  8600 {"value":{"id":"shields","text":"85%","symbol":"shields-high"}}
+  9100 {"value":{"id":"shields","text":"100%","symbol":"shields-high"}}
   9100 {"value":{"id":"speed","text":"163 m/s"}}
   9100 {"value":{"id":"speed_or_eta","text":"163 m/s"}}
   9100 {"value":{"id":"altitude","text":"3512 m"}}
@@ -387,16 +387,16 @@
   9600 {"value":{"id":"speed","text":"412 m/s"}}
   9600 {"value":{"id":"speed_or_eta","text":"412 m/s"}}
   9600 {"value":{"id":"altitude","text":"38.0 km"}}
-  9600 {"value":{"id":"shields","text":"off","color":"#8A93A0"}}
-  9600 {"value":{"id":"master_mode","text":"NAV"}}
+  9600 {"value":{"id":"shields","text":"off","symbol":"shields-off","color":"#8A93A0"}}
+  9600 {"value":{"id":"master_mode","text":"NAV","symbol":"master_mode-nav"}}
   9600 {"value":{"id":"location","text":"ArcCorp"}}
   9600 {"value":{"id":"location_path","text":"Stanton, ArcCorp"}}
-  9600 {"value":{"id":"shield_generators","text":"Off"}}
-  9600 {"value":{"id":"quantum_travel","text":"Aligning"}}
+  9600 {"value":{"id":"shield_generators","text":"Off","symbol":"shield_generators-off"}}
+  9600 {"value":{"id":"quantum_travel","text":"Aligning","symbol":"quantum_travel-aligning"}}
  10100 {"value":{"id":"speed","text":"3,000 km/s"}}
  10100 {"value":{"id":"speed_or_eta","text":"QT 1:05"}}
  10100 {"value":{"id":"altitude","text":""}}
- 10100 {"value":{"id":"quantum_travel","text":"Traveling"}}
+ 10100 {"value":{"id":"quantum_travel","text":"Traveling","symbol":"quantum_travel-traveling"}}
  10100 {"value":{"id":"quantum_eta","text":"1:05"}}
  10100 {"value":{"id":"location","text":"Stanton"}}
  10100 {"value":{"id":"location_path","text":"Stanton"}}
@@ -418,23 +418,23 @@
  12007 {"signal":{"id":"scm","on":true}}
  12007 {"signal":{"id":"nav","on":false}}
  12100 {"value":{"id":"fuel","text":"49%","color":"#FF9000"}}
- 12100 {"value":{"id":"quantum_travel","text":"Ready"}}
+ 12100 {"value":{"id":"quantum_travel","text":"Ready","symbol":"quantum_travel-ready"}}
  12100 {"value":{"id":"quantum_eta","text":""}}
  12100 {"value":{"id":"location","text":"Port Tressler"}}
  12100 {"value":{"id":"location_path","text":"Stanton, microTech, Port Tressler"}}
  12100 {"value":{"id":"speed","text":"60 m/s"}}
  12100 {"value":{"id":"speed_or_eta","text":"60 m/s"}}
  12100 {"value":{"id":"altitude","text":"300 m"}}
- 12100 {"value":{"id":"shields","text":"100%"}}
- 12100 {"value":{"id":"master_mode","text":"SCM"}}
- 12100 {"value":{"id":"shield_generators","text":"On"}}
+ 12100 {"value":{"id":"shields","text":"100%","symbol":"shields-high"}}
+ 12100 {"value":{"id":"master_mode","text":"SCM","symbol":"master_mode-scm"}}
+ 12100 {"value":{"id":"shield_generators","text":"On","symbol":"shield_generators-on"}}
  12237 {"signal":{"id":"gear","on":true}}
  12237 {"signal":{"id":"armistice","on":true}}
  12600 {"value":{"id":"armistice","text":"Yes"}}
  12600 {"value":{"id":"speed","text":"2 m/s"}}
  12600 {"value":{"id":"speed_or_eta","text":"2 m/s"}}
  12600 {"value":{"id":"altitude","text":"5 m"}}
- 12600 {"value":{"id":"gear","text":"Deployed"}}
+ 12600 {"value":{"id":"gear","text":"Deployed","symbol":"gear-deployed"}}
  12697 {"signal":{"id":"landed","on":true}}
  12927 {"signal":{"id":"shields","on":false}}
  12927 {"signal":{"id":"quantum_ready","on":false}}
@@ -444,15 +444,15 @@
  13100 {"value":{"id":"speed","text":"0 m/s"}}
  13100 {"value":{"id":"speed_or_eta","text":"0 m/s"}}
  13100 {"value":{"id":"altitude","text":"3 m"}}
- 13100 {"value":{"id":"landed","text":"Landed"}}
+ 13100 {"value":{"id":"landed","text":"Landed","symbol":"landed-landed"}}
  13100 {"value":{"id":"quantum_travel","text":""}}
  13100 {"value":{"id":"quantum_spool","text":""}}
  13100 {"value":{"id":"quantum_calibration","text":""}}
- 13100 {"value":{"id":"lights","text":"Off"}}
- 13100 {"value":{"id":"power","text":"Off"}}
- 13100 {"value":{"id":"engines","text":"Off"}}
- 13100 {"value":{"id":"shield_generators","text":"Off"}}
- 13100 {"value":{"id":"life_support","text":"Off"}}
+ 13100 {"value":{"id":"lights","text":"Off","symbol":"lights-off"}}
+ 13100 {"value":{"id":"power","text":"Off","symbol":"power-off"}}
+ 13100 {"value":{"id":"engines","text":"Off","symbol":"engines-off"}}
+ 13100 {"value":{"id":"shield_generators","text":"Off","symbol":"shield_generators-off"}}
+ 13100 {"value":{"id":"life_support","text":"Off","symbol":"life_support-off"}}
  13157 {"signal":{"id":"gear","on":false}}
  13157 {"signal":{"id":"landed","on":false}}
  13157 {"signal":{"id":"scm","on":false}}
@@ -478,7 +478,7 @@
  13600 {"value":{"id":"decoupled","text":""}}
  13600 {"value":{"id":"crew_role","text":""}}
  13600 {"value":{"id":"seat_name","text":""}}
- 13600 {"value":{"id":"movement","text":"On foot"}}
+ 13600 {"value":{"id":"movement","text":"On foot","symbol":"movement-on_foot"}}
  13600 {"value":{"id":"advanced_hud_scm","text":""}}
  13600 {"value":{"id":"advanced_hud_nav","text":""}}
  13600 {"value":{"id":"advanced_hud_labels","text":""}}

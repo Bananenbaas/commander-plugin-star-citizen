@@ -6,9 +6,15 @@ import (
 )
 
 type (
-	show    func(*view) (text, color string)
+	show    func(*view) shown
 	reading func(*view) float64
 )
+
+type shown struct{ text, color, state string }
+
+func inState(v *view, word texts.Word) shown {
+	return shown{text: v.texts.Words[word], state: stateNames[word]}
+}
 
 type realNumber interface {
 	~int64 | ~uint32 | ~float32 | ~float64
@@ -35,19 +41,19 @@ func numberIfSent[Part any, N realNumber](from func(*view) *Part, get func(*Part
 }
 
 func percentage(read reading) show {
-	return func(v *view) (string, string) { return percentText(v.texts, read(v)), "" }
+	return func(v *view) shown { return shown{text: percentText(v.texts, read(v))} }
 }
 
 func coloredLevel(read reading) show {
-	return func(v *view) (string, string) { return level(v.texts, read(v)) }
+	return withoutState(func(v *view) shown { return level(v.texts, read(v)) })
 }
 
 func coarsePercentage(read reading) show {
-	return func(v *view) (string, string) { return coarsePercentText(v.texts, read(v)), "" }
+	return func(v *view) shown { return shown{text: coarsePercentText(v.texts, read(v))} }
 }
 
 func measured(read reading, write func(*texts.Texts, float64) string) show {
-	return func(v *view) (string, string) { return write(v.texts, read(v)), "" }
+	return func(v *view) shown { return shown{text: write(v.texts, read(v))} }
 }
 
 func gameText[Part any](from func(*view) *Part, get func(*Part) string) show {
@@ -55,25 +61,25 @@ func gameText[Part any](from func(*view) *Part, get func(*Part) string) show {
 }
 
 func composedText[Part any](from func(*view) *Part, compose func(*texts.Texts, *Part) string) show {
-	return func(v *view) (string, string) {
+	return func(v *view) shown {
 		p := from(v)
 		if p == nil {
-			return "", ""
+			return shown{}
 		}
-		return clean(compose(v.texts, p)), ""
+		return shown{text: clean(compose(v.texts, p))}
 	}
 }
 
 func oneOfTwo[Part any](from func(*view) *Part, get func(*Part) bool, whenTrue, whenFalse texts.Word) show {
-	return func(v *view) (string, string) {
+	return func(v *view) shown {
 		p := from(v)
 		switch {
 		case p == nil:
-			return "", ""
+			return shown{}
 		case get(p):
-			return v.texts.Words[whenTrue], ""
+			return inState(v, whenTrue)
 		}
-		return v.texts.Words[whenFalse], ""
+		return inState(v, whenFalse)
 	}
 }
 
@@ -99,11 +105,19 @@ func switchableSetting(get func(*pb.VehicleFlightSettings) *pb.Availability) fun
 }
 
 func state[Part any, State comparable](from func(*view) *Part, get func(*Part) State, words map[State]texts.Word) show {
-	return func(v *view) (string, string) {
+	return func(v *view) shown {
 		p := from(v)
 		if p == nil {
-			return "", ""
+			return shown{}
 		}
-		return v.texts.Words[words[get(p)]], ""
+		return inState(v, words[get(p)])
+	}
+}
+
+func withoutState(all show) show {
+	return func(v *view) shown {
+		one := all(v)
+		one.state = ""
+		return one
 	}
 }

@@ -13,7 +13,6 @@ import (
 const (
 	pictureFolder = "assets/pictures"
 	symbolFolder  = "assets/symbols"
-	stateFolder   = "assets/states"
 
 	markScale = 0.7
 	markLeft  = 15
@@ -35,7 +34,7 @@ func drawings() ([]drawing, error) {
 		}
 		all = append(all, drawing{pictureFolder + "/" + a.id + ".png", picture})
 	}
-	return append(append(all, symbols(symbolFolder, icons())...), symbols(stateFolder, states())...), nil
+	return append(append(all, symbols(symbolFolder, icons())...), symbols(symbolFolder, states())...), nil
 }
 
 func symbols(folder string, list []icon) []drawing {

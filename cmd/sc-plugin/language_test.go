@@ -60,7 +60,7 @@ func whatHappens(t *testing.T, session []telemetrytest.Moment, language *texts.T
 		for _, l := range r.seen() {
 			switch l.kind {
 			case "value":
-				changes = append(changes, fmt.Sprintf("%v value %s %s empty=%v", l.at, l.id, l.color, l.state == ""))
+				changes = append(changes, fmt.Sprintf("%v value %s %s %s empty=%v", l.at, l.id, l.color, l.symbol, l.state == ""))
 				texts = append(texts, l.state)
 			case "signal":
 				changes = append(changes, fmt.Sprintf("%v signal %s %s", l.at, l.id, l.state))
