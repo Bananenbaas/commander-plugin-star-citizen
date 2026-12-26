@@ -423,6 +423,8 @@ examples, for an action its group, set and choice, `relative` for a choice that
 steps (next, previous, increase, decrease), and `confirm` with a warning for the
 three dangerous actions. A field with nothing in it is left out. An example is a
 list: every state that the value can show, or one text such as `163 m/s`.
+A value and the actions with its name, such as "Decoupled mode", are in the same
+group: only then does Commander add the action to a button that shows the value.
 Signals have only an id and a name. The name of an action is always complete
 ("Landing gear: toggle"), since a Commander that doesn't know sets shows nothing
 else. Such a Commander skips the fields. The `hello` takes about 39 KiB. A test

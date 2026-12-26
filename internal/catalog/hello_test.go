@@ -44,7 +44,7 @@ func TestHelloFillsCommandersMenu(t *testing.T) {
 		`{"id":"missile_warning","name":"Incoming missile warning","group":"Warnings and faults","example":["None","Minor","Major","No power"]}`,
 		`{"id":"location_path","name":"Full location","group":"Location and environment","example":["Stanton, Hurston, Lorville"]}`,
 		`{"id":"gear","name":"Landing gear: toggle","group":"Ship","set":"Landing gear","choice":"Toggle"}`,
-		`{"id":"operator_mode_next","name":"Operator mode: next","group":"Modes","set":"Operator mode","choice":"Next","relative":true}`,
+		`{"id":"operator_mode_next","name":"Operator mode: next","group":"Modes and activity","set":"Operator mode","choice":"Next","relative":true}`,
 		`{"id":"ping","name":"` + texts.English().Actions["ping"].Name + `","group":"Scanning"}`,
 		`{"id":"eject","name":"Eject","group":"Danger zone","confirm":true,"warning":"One press throws you out of your ship, and you can lose the ship."}`,
 		`{"id":"jettison","name":"Jettison volatile cargo","group":"Danger zone"}`,
@@ -142,5 +142,16 @@ func TestOnlyDangerousActionsAskForConfirmation(t *testing.T) {
 	}
 	if line := helloLine(t); bytes.Contains(line, []byte(`"confirm":`)) || bytes.Contains(line, []byte(`"warning":`)) {
 		t.Error("a Commander that can't confirm gets a dangerous action")
+	}
+}
+
+func TestAValueIsInTheGroupOfTheActionsWithItsName(t *testing.T) {
+	h := helloFor("confirm")
+	for _, v := range h.Values {
+		for _, a := range h.Actions {
+			if (a.Name == v.Name || a.Set == v.Name) && a.Group != v.Group {
+				t.Errorf("%q is in %q as a value, and %s in %q", v.Name, v.Group, a.ID, a.Group)
+			}
+		}
 	}
 }
