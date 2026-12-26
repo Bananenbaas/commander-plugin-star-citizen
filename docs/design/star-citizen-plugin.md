@@ -423,11 +423,26 @@ examples, for an action its group, set and choice, `relative` for a choice that
 steps (next, previous, increase, decrease), and `confirm` with a warning for the
 three dangerous actions. A field with nothing in it is left out. An example is a
 list: every state that the value can show, or one text such as `163 m/s`.
-A value and the actions with its name, such as "Decoupled mode", are in the same
-group: only then does Commander add the action to a button that shows the value.
-Signals have only an id and a name. The name of an action is always complete
-("Landing gear: toggle"), since a Commander that doesn't know sets shows nothing
-else. Such a Commander skips the fields. The `hello` takes about 39 KiB. A test
+A value and the actions that change it are in the same group, and the value has
+the name of their set, such as "Landing gear". An action without a set has the
+name of the value itself: "Quantum drive" and "Enhanced Stick Precision (ESP)".
+Commander then makes one line of them, for a button that shows the value and
+runs the action. A test holds the list of pairs. Some that look like a pair have
+names of their own:
+
+- "Power plant" and "All power": the actions switch every system, and the value
+  is about the power plants only.
+- "Advanced HUD (SCM)", "Advanced HUD (NAV)" and "Advanced HUD": one set of
+  actions for two values, and the game doesn't say which of the two changes.
+- "Single pip mode" and "Pip mode": the actions change this value, but no single
+  name fits both. "Pip mode" says nothing with `On` or `Off` below it, and
+  the in-game test has to show which choice makes the value `On`.
+- "Peak G-force" and "Reset peak G-force": the action only clears the value, and
+  the two are in different groups.
+
+Signals have only an id and a name. The name of an action in a set is always
+complete ("Landing gear: toggle"), since a Commander that doesn't know sets shows
+nothing else. Such a Commander skips the fields. The `hello` takes about 39 KiB. A test
 keeps it below 56 KiB, since Commander takes no line above 64 KiB. The numbers
 behind values and the list of what is in view aren't used yet.
 

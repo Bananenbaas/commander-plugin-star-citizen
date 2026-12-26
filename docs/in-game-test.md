@@ -133,7 +133,7 @@ CIG's documents don't answer these. Write down what you see.
 | 42 | Use a stick or fly hard, with a button on **Stick shaker (force feedback)** | Whether it ever shows more than `0%` | |
 | 43 | Press **Component port locks: toggle all** | What it locks | |
 | 44 | Press **Doors: toggle all** and **Door locks: toggle all** | Whether they work, or the log says `FAILED` | |
-| 45 | Press **Quantum drive: engage or disengage** once, with a target set | Whether one short press starts the travel | |
+| 45 | Press the action **Quantum drive** once, with a target set, and press it again during the travel | Whether one short press starts the travel, and whether the second one ends it | |
 | 46 | Press **Mining laser beam: switch between high and low** and **Mining laser: switch between fracture and extraction** | What each one changes | |
 | 47 | Press **Request docking** twice | Whether the second press cancels the request | |
 | 48 | Press **Scanning angle: increase**, **Speed limiter: increase**, **VOIP push to talk** and **FOIP selfie cam** once each | What one short press does | |

@@ -144,14 +144,3 @@ func TestOnlyDangerousActionsAskForConfirmation(t *testing.T) {
 		t.Error("a Commander that can't confirm gets a dangerous action")
 	}
 }
-
-func TestAValueIsInTheGroupOfTheActionsWithItsName(t *testing.T) {
-	h := helloFor("confirm")
-	for _, v := range h.Values {
-		for _, a := range h.Actions {
-			if (a.Name == v.Name || a.Set == v.Name) && a.Group != v.Group {
-				t.Errorf("%q is in %q as a value, and %s in %q", v.Name, v.Group, a.ID, a.Group)
-			}
-		}
-	}
-}
