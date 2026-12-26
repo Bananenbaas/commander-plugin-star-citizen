@@ -27,8 +27,13 @@ func TestTheFileAndTheCodeHaveTheSameIDs(t *testing.T) {
 	ofGroups, ofSets := map[string]bool{}, map[string]bool{}
 	for _, v := range values {
 		ofValues[v.id], ofGroups[v.group] = true, true
-		if file.Values[v.id].Example == "" {
+		examples := file.Values[v.id].Examples
+		if len(examples) == 0 {
 			t.Errorf("value %s has no example", v.id)
+		}
+		isOneTextWithCommas := v.id == "location_path" || v.id == "universe_time"
+		if strings.Contains(strings.Join(examples, ""), ", ") && !isOneTextWithCommas {
+			t.Errorf("value %s has several examples in one text: %q", v.id, examples)
 		}
 	}
 	for _, a := range Actions {

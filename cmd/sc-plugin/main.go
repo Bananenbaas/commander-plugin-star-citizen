@@ -48,7 +48,6 @@ func shipped(search *passphraseSearch) deps {
 		fileIgnored: search.fileIgnored,
 		waits:       telemetry.DefaultWaits,
 		texts:       texts.English(),
-		features:    nil,
 	}
 }
 

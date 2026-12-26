@@ -16,11 +16,13 @@ source.**
 - It controls status lights that follow the game, such as one that shows when
   the landing gear is down.
 - It sends a game action when you press a button that you set up for it.
+- **Self-destruct**, **Eject** and **Emergency exit** need a version of
+  Commander newer than 0.3.0-beta.3. You have to hold the button to run them,
+  unless you switch that off for the button.
 
 ## What it doesn't do
 
 - It never sends a game action by itself.
-- It can't eject you, self-destruct your ship or trigger an emergency exit.
 - It doesn't read the game's memory and doesn't change any game file.
 - It doesn't look for data about other players. Text from the game, such as a
   mission objective, appears as the game sends it.

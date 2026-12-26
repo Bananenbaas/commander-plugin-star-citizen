@@ -33,7 +33,6 @@ type deps struct {
 	waits       telemetry.Waits
 	onFrame     func(*pb.TelemetryStreamResponse)
 	texts       *texts.Texts
-	features    []string
 }
 
 func run(ctx context.Context, in io.Reader, out io.Writer, d deps) error {
@@ -42,8 +41,9 @@ func run(ctx context.Context, in io.Reader, out io.Writer, d deps) error {
 	conn := protocol.New(in, out)
 	commander := newInput(conn)
 	go commander.read(ctx)
+	var features []string
 	select {
-	case <-commander.hello:
+	case features = <-commander.features:
 	case err := <-commander.ended:
 		return err
 	case <-ctx.Done():
@@ -62,11 +62,11 @@ func run(ctx context.Context, in io.Reader, out io.Writer, d deps) error {
 		Log:        box.Log,
 		Waits:      d.waits,
 	})
-	worker := newWorker(client.Trigger, d.texts, d.features, box.Log)
+	worker := newWorker(client.Trigger, d.texts, features, box.Log)
 	outputEnded := make(chan error, 1)
 
 	var running sync.WaitGroup
-	hello := board.Hello(d.features)
+	hello := board.Hello(features)
 	running.Go(func() { outputEnded <- write(ctx, conn, hello, box) })
 	box.Put(board.Link(catalog.LinkOffline, time.Now()))
 	box.Log("SC Link " + version)
@@ -139,18 +139,18 @@ func loggingFirstList(log func(string)) func([]string) {
 }
 
 type input struct {
-	conn    *protocol.Conn
-	hello   chan struct{}
-	presses chan press
-	ended   chan error
+	conn     *protocol.Conn
+	features chan []string
+	presses  chan press
+	ended    chan error
 }
 
 func newInput(conn *protocol.Conn) *input {
 	return &input{
-		conn:    conn,
-		hello:   make(chan struct{}),
-		presses: make(chan press),
-		ended:   make(chan error, 1),
+		conn:     conn,
+		features: make(chan []string, 1),
+		presses:  make(chan press),
+		ended:    make(chan error, 1),
 	}
 }
 
@@ -168,7 +168,7 @@ func (i *input) read(ctx context.Context) {
 			return
 		case m.Hello != nil && !greeted:
 			greeted = true
-			close(i.hello)
+			i.features <- m.Hello.Features
 		case m.Action != nil && greeted:
 			handOver(ctx, i.presses, press{m.Action.ID, time.Now()})
 		}

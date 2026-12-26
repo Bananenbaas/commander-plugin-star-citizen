@@ -85,6 +85,10 @@ func TestNoTextIsEmpty(t *testing.T) {
 			for key, inside := range node {
 				look(path+"/"+key, inside)
 			}
+		case []any:
+			for i, inside := range node {
+				look(path+"/"+strconv.Itoa(i), inside)
+			}
 		case string:
 			if node == "" || node != strings.TrimSpace(node) {
 				t.Errorf("%s is %q", path, node)
@@ -101,6 +105,15 @@ func TestNoIDComesTwice(t *testing.T) {
 		token, err := decoder.Token()
 		if err != nil {
 			t.Fatal(err)
+		}
+		if token == json.Delim('[') {
+			for decoder.More() {
+				look(path)
+			}
+			if _, err := decoder.Token(); err != nil {
+				t.Fatal(err)
+			}
+			return
 		}
 		if token != json.Delim('{') {
 			return

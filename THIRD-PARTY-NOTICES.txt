@@ -65,7 +65,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 ================================================================================
-## github.com/Bananenbaas/commander-plugins v0.2.1
+## github.com/Bananenbaas/commander-plugins v0.3.0
 
 ---------------- LICENSE ----------------
 

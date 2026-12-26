@@ -2,10 +2,13 @@ package e2e
 
 import (
 	"os/exec"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Bananenbaas/commander-plugins/protocol"
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/catalog"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/frametest"
@@ -95,6 +98,7 @@ func TestRealCommander(t *testing.T) {
 	c.mustDo("action", pluginID, "gear")
 	c.wantsPressedOnce(g, "v_toggle_landing_system")
 	c.wantsCalmFlight(g)
+	c.wantsEjectOnlyAfterHolding(g)
 
 	c.wantsCleanEnd()
 	write(t, "a note", folder, "plugins", pluginID, "data", "note.txt")
@@ -105,15 +109,14 @@ func TestRealCommander(t *testing.T) {
 	c.wantsCleanEnd()
 	started := c.countLogs(": started ")
 	write(t, "a note", folder, "plugins", pluginID, "note.txt")
-	c.mustDo("on", pluginID)
-	c.waitUntil("kept off after a new file beside the program", func(a answer) bool {
-		return strings.HasPrefix(a.Plugin.Status, "Off. The plugin's files changed")
-	})
+	if a := c.tell("on", pluginID); !strings.Contains(a.Error, "asks for consent again") {
+		t.Errorf("after a new file beside the program: %q", a.Error)
+	}
 	if got := c.countLogs(": started "); got != started {
 		t.Errorf("started %d times, want %d", got, started)
 	}
 
-	for _, word := range []string{"ignored", "left out", "refused", "dropped", "error output", "not in its hello", "did not end within"} {
+	for _, word := range []string{"ignored", "left out", "refused", "dropped", "error output", "did not end within"} {
 		if c.countLogs(word) != 0 {
 			t.Errorf("Commander's log says %q", word)
 		}
@@ -142,25 +145,63 @@ func (c *commander) wantsWholeOffer() {
 	if p.Name != displayName {
 		c.t.Errorf("name %q", p.Name)
 	}
-	if len(p.Values) != 180 || len(p.Signals) != 32 || len(p.Actions) != 190 {
-		c.t.Errorf("%d values, %d signals, %d actions; want 180, 32, 190", len(p.Values), len(p.Signals), len(p.Actions))
+	c.canConfirm = slices.ContainsFunc(p.Actions, func(a protocol.Entry) bool { return a.Group != "" })
+	c.t.Logf("Commander knows groups and confirmations: %v", c.canConfirm)
+	want := catalog.New(texts.English()).Hello(nil)
+	if c.canConfirm {
+		want = catalog.New(texts.English()).Hello([]string{"confirm"})
 	}
-	hello := catalog.New(texts.English()).Hello(nil)
-	for i, a := range hello.Actions {
-		if i < len(p.Actions) && p.Actions[i] != (entry{a.ID, a.Name}) {
-			c.t.Errorf("action %+v, want %+v", p.Actions[i], a)
+	c.wantsEntries("values", p.Values, want.Values)
+	c.wantsEntries("actions", p.Actions, want.Actions)
+	c.wantsEntries("signals", p.Signals, want.Signals)
+}
+
+func (c *commander) wantsEntries(kind string, got, want []protocol.Entry) {
+	c.t.Helper()
+	if len(got) != len(want) {
+		c.t.Errorf("%d %s, want %d", len(got), kind, len(want))
+		return
+	}
+	for i, w := range want {
+		if !c.canConfirm {
+			w = protocol.Entry{ID: w.ID, Name: w.Name}
+		}
+		if !reflect.DeepEqual(got[i], w) {
+			c.t.Errorf("%s: %+v, want %+v", kind, got[i], w)
 		}
 	}
 }
 
-func (c *commander) wantsPressedOnce(g *game, action string) {
+func (c *commander) wantsEjectOnlyAfterHolding(g *game) {
 	c.t.Helper()
-	for deadline := time.Now().Add(patience); len(g.Triggered()) == 0 && time.Now().Before(deadline); {
+	before := g.Triggered()
+	answered := c.tell("action", pluginID, "eject")
+	if !c.canConfirm {
+		c.waitUntil("refused by the plugin", func(answer) bool {
+			return c.countLogs(`action "Eject" wasn't sent`) == 1
+		})
+	} else if answered.Error == "" {
+		c.t.Error("Commander sent Eject after a tap")
+	}
+	time.Sleep(time.Second)
+	if got := g.Triggered(); !slices.Equal(got, before) {
+		c.t.Errorf("a tap on Eject: the game got %q, want %q", got, before)
+	}
+	if !c.canConfirm {
+		return
+	}
+	c.mustDo("held", pluginID, "eject")
+	c.wantsPressedOnce(g, append(before, "v_eject")...)
+}
+
+func (c *commander) wantsPressedOnce(g *game, actions ...string) {
+	c.t.Helper()
+	for deadline := time.Now().Add(patience); len(g.Triggered()) < len(actions) && time.Now().Before(deadline); {
 		time.Sleep(10 * time.Millisecond)
 	}
 	time.Sleep(time.Second)
-	if got := g.Triggered(); !slices.Equal(got, []string{action}) {
-		c.t.Errorf("the game got %q, want once %s", got, action)
+	if got := g.Triggered(); !slices.Equal(got, actions) {
+		c.t.Errorf("the game got %q, want %q", got, actions)
 	}
 }
 

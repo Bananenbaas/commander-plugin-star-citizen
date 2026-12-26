@@ -125,7 +125,7 @@ func lineAction(name, whatHappened string) string {
 }
 
 func lineNeedsConfirm(name string) string {
-	return lineAction(name, " wasn't sent: this version of Commander or the plugin can't ask you to confirm it")
+	return lineAction(name, " wasn't sent: this version of Commander can't make you hold the button; update Commander to use it")
 }
 
 func lineDropped(name string) string {

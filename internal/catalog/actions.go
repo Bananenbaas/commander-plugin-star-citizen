@@ -9,6 +9,7 @@ type Action struct {
 	Game         string
 	Group        string
 	Set          string
+	IsStep       bool
 	NeedsConfirm bool
 }
 
@@ -51,7 +52,7 @@ var Actions = []Action{
 	{ID: "night_vision_on", Game: "v_light_amplification_on", Group: "ship", Set: "night_vision"},
 	{ID: "night_vision_off", Game: "v_light_amplification_off", Group: "ship", Set: "night_vision"},
 	{ID: "quantum_drive", Game: "v_toggle_qdrive_engagement", Group: "quantum_travel"},
-	{ID: "master_mode", Game: "v_master_mode_cycle", Group: "modes", Set: "master_mode"},
+	{ID: "master_mode", Game: "v_master_mode_cycle", Group: "modes", Set: "master_mode", IsStep: true},
 	{ID: "master_mode_scm", Game: "v_master_mode_set_scm", Group: "modes", Set: "master_mode"},
 	{ID: "master_mode_nav", Game: "v_master_mode_set_nav", Group: "modes", Set: "master_mode"},
 	{ID: "flight_mode", Game: "v_set_flight_mode", Group: "modes", Set: "operator_mode"},
@@ -61,8 +62,8 @@ var Actions = []Action{
 	{ID: "mining_mode", Game: "v_set_mining_mode", Group: "modes", Set: "operator_mode"},
 	{ID: "salvage_mode", Game: "v_set_salvage_mode", Group: "modes", Set: "operator_mode"},
 	{ID: "refuel_mode", Game: "v_set_refuel_mode", Group: "modes", Set: "operator_mode"},
-	{ID: "operator_mode_next", Game: "v_operator_mode_cycle_forward", Group: "modes", Set: "operator_mode"},
-	{ID: "operator_mode_previous", Game: "v_operator_mode_cycle_back", Group: "modes", Set: "operator_mode"},
+	{ID: "operator_mode_next", Game: "v_operator_mode_cycle_forward", Group: "modes", Set: "operator_mode", IsStep: true},
+	{ID: "operator_mode_previous", Game: "v_operator_mode_cycle_back", Group: "modes", Set: "operator_mode", IsStep: true},
 	{ID: "decoupled", Game: "v_ifcs_vector_decoupling_toggle", Group: "modes", Set: "decoupled_mode"},
 	{ID: "decoupled_on", Game: "v_ifcs_vector_decoupling_on", Group: "modes", Set: "decoupled_mode"},
 	{ID: "decoupled_off", Game: "v_ifcs_vector_decoupling_off", Group: "modes", Set: "decoupled_mode"},
@@ -89,8 +90,8 @@ var Actions = []Action{
 	{ID: "speed_limiter", Game: "v_ifcs_speed_limiter_toggle", Group: "flight_settings", Set: "speed_limiter"},
 	{ID: "speed_limiter_on", Game: "v_ifcs_speed_limiter_on", Group: "flight_settings", Set: "speed_limiter"},
 	{ID: "speed_limiter_off", Game: "v_ifcs_speed_limiter_off", Group: "flight_settings", Set: "speed_limiter"},
-	{ID: "speed_limiter_increase", Game: "v_ifcs_speed_limiter_up", Group: "flight_settings", Set: "speed_limiter"},
-	{ID: "speed_limiter_decrease", Game: "v_ifcs_speed_limiter_down", Group: "flight_settings", Set: "speed_limiter"},
+	{ID: "speed_limiter_increase", Game: "v_ifcs_speed_limiter_up", Group: "flight_settings", Set: "speed_limiter", IsStep: true},
+	{ID: "speed_limiter_decrease", Game: "v_ifcs_speed_limiter_down", Group: "flight_settings", Set: "speed_limiter", IsStep: true},
 	{ID: "g_safe", Game: "v_ifcs_toggle_gforce_safety", Group: "flight_settings", Set: "g_safe"},
 	{ID: "g_safe_on", Game: "v_ifcs_gsafe_on", Group: "flight_settings", Set: "g_safe"},
 	{ID: "g_safe_off", Game: "v_ifcs_gsafe_off", Group: "flight_settings", Set: "g_safe"},
@@ -140,8 +141,8 @@ var Actions = []Action{
 	{ID: "magnified_weapon_ui_off", Game: "v_weapon_ui_scale_off", Group: "hud_and_aiming", Set: "magnified_weapon_ui"},
 	{ID: "scan", Game: "v_scanning_trigger_scan", Group: "scanning"},
 	{ID: "ping", Game: "v_invoke_ping", Group: "scanning"},
-	{ID: "scan_angle_increase", Game: "v_inc_scan_focus_level", Group: "scanning", Set: "scanning_angle"},
-	{ID: "scan_angle_decrease", Game: "v_dec_scan_focus_level", Group: "scanning", Set: "scanning_angle"},
+	{ID: "scan_angle_increase", Game: "v_inc_scan_focus_level", Group: "scanning", Set: "scanning_angle", IsStep: true},
+	{ID: "scan_angle_decrease", Game: "v_dec_scan_focus_level", Group: "scanning", Set: "scanning_angle", IsStep: true},
 	{ID: "mining_laser_type", Game: "v_toggle_mining_laser_type", Group: "mining"},
 	{ID: "mining_module_1", Game: "v_mining_use_consumable1", Group: "mining"},
 	{ID: "mining_module_2", Game: "v_mining_use_consumable2", Group: "mining"},
@@ -156,13 +157,13 @@ var Actions = []Action{
 	{ID: "salvage_modifier_left", Game: "v_salvage_cycle_modifiers_left", Group: "salvage_and_tractor_beam"},
 	{ID: "salvage_modifier_right", Game: "v_salvage_cycle_modifiers_right", Group: "salvage_and_tractor_beam"},
 	{ID: "salvage_modifier_structural", Game: "v_salvage_cycle_modifiers_structural", Group: "salvage_and_tractor_beam"},
-	{ID: "salvage_beam_spacing_increase", Game: "v_salvage_increase_beam_spacing", Group: "salvage_and_tractor_beam", Set: "salvage_beam_spacing"},
-	{ID: "salvage_beam_spacing_decrease", Game: "v_salvage_decrease_beam_spacing", Group: "salvage_and_tractor_beam", Set: "salvage_beam_spacing"},
+	{ID: "salvage_beam_spacing_increase", Game: "v_salvage_increase_beam_spacing", Group: "salvage_and_tractor_beam", Set: "salvage_beam_spacing", IsStep: true},
+	{ID: "salvage_beam_spacing_decrease", Game: "v_salvage_decrease_beam_spacing", Group: "salvage_and_tractor_beam", Set: "salvage_beam_spacing", IsStep: true},
 	{ID: "salvage_beam_axis", Game: "v_salvage_toggle_beam_spacing_axis", Group: "salvage_and_tractor_beam"},
 	{ID: "salvage_gimbal", Game: "v_salvage_toggle_gimbal_mode", Group: "salvage_and_tractor_beam"},
 	{ID: "salvage_gimbal_reset", Game: "v_salvage_reset_gimbal", Group: "salvage_and_tractor_beam"},
-	{ID: "tractor_beam_distance_increase", Game: "tractor_beam_vehicle_increase_distance", Group: "salvage_and_tractor_beam", Set: "vehicle_tractor_beam_distance"},
-	{ID: "tractor_beam_distance_decrease", Game: "tractor_beam_vehicle_decrease_distance", Group: "salvage_and_tractor_beam", Set: "vehicle_tractor_beam_distance"},
+	{ID: "tractor_beam_distance_increase", Game: "tractor_beam_vehicle_increase_distance", Group: "salvage_and_tractor_beam", Set: "vehicle_tractor_beam_distance", IsStep: true},
+	{ID: "tractor_beam_distance_decrease", Game: "tractor_beam_vehicle_decrease_distance", Group: "salvage_and_tractor_beam", Set: "vehicle_tractor_beam_distance", IsStep: true},
 	{ID: "mobiglas", Game: "mobiglas", Group: "player"},
 	{ID: "starmap", Game: "v_starmap", Group: "player"},
 	{ID: "inventory", Game: "pc_pit_inventory", Group: "player"},

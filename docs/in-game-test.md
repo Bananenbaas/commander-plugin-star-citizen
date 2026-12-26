@@ -76,12 +76,14 @@ Fill in **Result** with `ok`, `skipped`, or what you saw instead.
 
 ## Actions
 
-There are 190 actions, so test the ones that fit your ship, and first the ones
-under "Open questions". Press each once with a button that has the step **Plugin
+There are 193 actions, or 190 in Commander v0.3.0-beta.3 and older, so test the
+ones that fit your ship, and first the ones under "Open questions". Press each once with a button that has the step **Plugin
 action**, in a place where it does no harm. **Jettison volatile cargo** throws cargo away:
 test it with an empty hold or skip it. The log only names actions that the game
 refuses, so write down each one that does nothing. **Self-destruct**, **Eject**
-and **Emergency exit** are missing on purpose for now.
+and **Emergency exit** can cost you your ship: test them in a ship that you can
+lose, or skip them. Hold the button for them; a short press does nothing. They're
+missing in Commander v0.3.0-beta.3 and older.
 
 | # | Do this | You see | Result |
 |---|---|---|---|

@@ -12,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/Bananenbaas/commander-plugins/protocol"
 )
 
 const (
@@ -46,19 +48,18 @@ type plugin struct {
 	Asked   bool
 	Status  string
 	Log     string
-	Values  []entry
-	Actions []entry
-	Signals []entry
+	Values  []protocol.Entry
+	Actions []protocol.Entry
+	Signals []protocol.Entry
 }
 
-type entry struct{ ID, Name string }
-
 type commander struct {
-	t       *testing.T
-	folder  string
-	stdin   io.WriteCloser
-	answers chan answer
-	ended   chan struct{}
+	t          *testing.T
+	folder     string
+	stdin      io.WriteCloser
+	answers    chan answer
+	canConfirm bool
+	ended      chan struct{}
 
 	mu     sync.Mutex
 	events []event

@@ -31,14 +31,8 @@ func TestEveryValueLooksLikeItsExample(t *testing.T) {
 	b := shownFor(t, frametest.FullWithEightWeapons())
 	b.values["weapons_ready"] = shownFor(t, frametest.Full()).values["weapons_ready"]
 	for id, text := range texts.English().Values {
-		got := b.values[id].Text
-		alternatives := strings.FieldsFunc(text.Example, func(r rune) bool { return r == ',' })
-		for i := range alternatives {
-			alternatives[i] = strings.TrimSpace(alternatives[i])
-		}
-		alternatives = append(alternatives, strings.Split(text.Example, " or ")...)
-		if got == "" || got != text.Example && !slices.Contains(alternatives, got) {
-			t.Errorf("value %s = %q, the example is %q", id, got, text.Example)
+		if got := b.values[id].Text; got == "" || !slices.Contains(text.Examples, got) {
+			t.Errorf("value %s = %q, the examples are %q", id, got, text.Examples)
 		}
 	}
 }

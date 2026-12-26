@@ -25,7 +25,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\plughost\run.ps1 -Commander "C:
 ```
 
 Without `-Commander`, the script looks for Commander in the folders beside this
-repo. `-Revision` picks a commit of Commander, `HEAD` when you leave it out.
+repo. `-Revision` picks a commit of Commander, `HEAD` when you leave it out. It has
+to be v0.3.0-beta.3 or newer.
 Changes that aren't committed don't count.
 
 The program can only be built inside Commander's source. The script puts a copy
@@ -42,9 +43,10 @@ It reads commands, one per line:
 
 | Command | What it does |
 |---|---|
-| `on <id>` | Switches a plugin on. The first time, it answers yes to Commander's question |
+| `on <id>` | Switches a plugin on. The first time, it answers yes to Commander's question; after that, a question is an error |
 | `off <id>` | Switches a plugin off |
-| `action <id> <action>` | Runs an action of the plugin |
+| `action <id> <action>` | Runs an action of the plugin, as after a tap on a button |
+| `held <id> <action>` | The same, as after holding the button |
 | `state <id> <values…>` | Gives the plugin as Settings shows it, the signals that are on, and the text of a button for each value |
 | `loadlayout <folder>` | Loads a configuration. That folder needs the file `plughost-test` too |
 

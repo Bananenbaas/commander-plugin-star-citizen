@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -62,7 +63,7 @@ var values = catalog.New(texts.English()).Hello(nil).Values
 
 func TestHello(t *testing.T) {
 	h := catalog.New(texts.English()).Hello(nil)
-	if want := slices.Concat(situations, states); !slices.Equal(h.Signals, want) {
+	if want := slices.Concat(situations, states); !reflect.DeepEqual(h.Signals, want) {
 		t.Errorf("signals:\n%v\nwant:\n%v", h.Signals, want)
 	}
 	if got := ids(h.Values); !slices.Equal(got, strings.Fields(valueIDs)) {

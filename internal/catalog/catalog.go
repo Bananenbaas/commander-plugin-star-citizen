@@ -65,11 +65,19 @@ func (c *Catalog) Hello(features []string) protocol.Hello {
 		h.Signals = append(h.Signals, protocol.Entry{ID: s.id, Name: c.texts.Signals[s.id]})
 	}
 	for _, v := range values {
-		h.Values = append(h.Values, protocol.Entry{ID: v.id, Name: c.texts.Values[v.id].Name})
+		text := c.texts.Values[v.id]
+		h.Values = append(h.Values, protocol.Entry{
+			ID: v.id, Name: text.Name, Group: c.texts.Groups[v.group], Examples: text.Examples,
+		})
 	}
 	for _, a := range Actions {
 		if a.IsFor(features) {
-			h.Actions = append(h.Actions, protocol.Entry{ID: a.ID, Name: c.texts.Actions[a.ID].Name})
+			text := c.texts.Actions[a.ID]
+			h.Actions = append(h.Actions, protocol.Entry{
+				ID: a.ID, Name: text.Name, Group: c.texts.Groups[a.Group],
+				Set: c.texts.Sets[a.Set], Choice: text.Choice, Relative: a.IsStep,
+				Confirm: a.NeedsConfirm, Warning: text.Warning,
+			})
 		}
 	}
 	return h

@@ -8,8 +8,8 @@ import (
 )
 
 type Value struct {
-	Name    string `json:"name"`
-	Example string `json:"example"`
+	Name     string   `json:"name"`
+	Examples []string `json:"example"`
 }
 
 type Action struct {

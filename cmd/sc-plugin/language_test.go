@@ -38,7 +38,7 @@ func otherLanguage() *texts.Texts {
 		Values: map[string]texts.Value{}, Actions: map[string]texts.Action{}, Words: map[texts.Word]string{},
 	}
 	for id, v := range english.Values {
-		other.Values[id] = texts.Value{Name: another(v.Name), Example: another(v.Example)}
+		other.Values[id] = texts.Value{Name: another(v.Name), Examples: []string{another(v.Examples[0])}}
 	}
 	for id, a := range english.Actions {
 		other.Actions[id] = texts.Action{Name: another(a.Name), Choice: another(a.Choice), Warning: another(a.Warning)}
@@ -53,7 +53,7 @@ func whatHappens(t *testing.T, session []telemetrytest.Moment, language *texts.T
 	t.Helper()
 	inBubble(t, func(t *testing.T, r *rig) {
 		r.deps.texts = language
-		r.deps.features = []string{"confirm"}
+		r.features = []string{"confirm"}
 		r.plays(session)
 		r.press("gear", "eject")
 		r.at(time.Since(r.start) + time.Second)

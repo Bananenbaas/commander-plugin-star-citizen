@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -68,18 +69,19 @@ func TestOnlyAValidActionIDIsRepeatedInTheLog(t *testing.T) {
 }
 
 func TestDangerousActionNeedsACommanderThatCanConfirm(t *testing.T) {
-	const refused = `1s action "Self-destruct" wasn't sent: this version of Commander or the plugin can't ask you to confirm it`
+	const refused = `1s action "Self-destruct" wasn't sent: this version of Commander can't make you hold the button; update Commander to use it`
 	for name, tt := range map[string]struct {
 		features     []string
 		sent, logged []string
 	}{
 		"no features":     {nil, []string{"v_jettison_volatile_cargo"}, []string{refused}},
 		"another feature": {[]string{"other"}, []string{"v_jettison_volatile_cargo"}, []string{refused}},
+		"not a real name": {[]string{"Confirm", "confirm "}, []string{"v_jettison_volatile_cargo"}, []string{refused}},
 		"confirm":         {[]string{"confirm"}, []string{"v_self_destruct", "v_self_destruct", "v_jettison_volatile_cargo"}, nil},
 	} {
 		t.Run(name, func(t *testing.T) {
 			inBubble(t, func(t *testing.T, r *rig) {
-				r.deps.features = tt.features
+				r.features = tt.features
 				r.run()
 				r.hello()
 				r.at(time.Second)
@@ -114,8 +116,45 @@ func TestLinesAboutActionsFitInTheLog(t *testing.T) {
 	}
 }
 
-func TestShippedPluginOffersNothingThatNeedsAConfirmation(t *testing.T) {
-	if d := shipped(&passphraseSearch{}); len(d.features) != 0 {
-		t.Errorf("features %q", d.features)
+func TestTheHelloOffersDangerousActionsOnlyToACommanderThatCanConfirm(t *testing.T) {
+	for name, tt := range map[string]struct {
+		features []string
+		actions  int
+	}{
+		"no features":     {nil, 190},
+		"another feature": {[]string{"other"}, 190},
+		"confirm":         {[]string{"other", "confirm"}, 193},
+	} {
+		t.Run(name, func(t *testing.T) {
+			inBubble(t, func(t *testing.T, r *rig) {
+				r.features = tt.features
+				r.run()
+				r.hello()
+				r.at(time.Second)
+				first := r.seen()[0]
+				var sent struct{ Hello protocol.Hello }
+				if err := json.Unmarshal([]byte(first.raw), &sent); err != nil {
+					t.Fatal(err)
+				}
+				confirmed := 0
+				for _, a := range sent.Hello.Actions {
+					if a.Confirm {
+						confirmed++
+					}
+				}
+				if len(sent.Hello.Actions) != tt.actions || confirmed != tt.actions-190 {
+					t.Errorf("%d actions, %d of them to be confirmed", len(sent.Hello.Actions), confirmed)
+				}
+			})
+		})
 	}
+}
+
+func TestOnlyTheFirstHelloSaysWhatCommanderCanDo(t *testing.T) {
+	connected(t, func(t *testing.T, r *rig) {
+		r.writes(helloWith("confirm"))
+		r.press("eject")
+		r.at(2 * time.Second)
+		r.wantsTriggered()
+	})
 }

@@ -9,16 +9,20 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/Bananenbaas/commander/screen/internal/action"
 	"github.com/Bananenbaas/commander/screen/internal/layout"
 	"github.com/Bananenbaas/commander/screen/internal/plugin"
 )
 
 const markerFile = "plughost-test"
+
+var errAskedAgain = errors.New("Commander asks for consent again")
 
 type event struct {
 	AtMs    int64   `json:"at_ms"`
@@ -66,13 +70,18 @@ type host struct {
 
 func newHost(dir string) *host {
 	h := &host{consented: make(map[string]bool), start: time.Now()}
-	h.manager = plugin.New(plugin.Options{
+	changed := func() { h.write(event{Changed: true}) }
+	options := plugin.Options{
 		Dir:      dir,
 		Version:  "plughost",
-		Consent:  consentInMemory{},
+		Consent:  consentStore(),
 		Logf:     func(format string, args ...any) { h.write(event{Log: fmt.Sprintf(format, args...)}) },
-		OnChange: func() { h.write(event{Changed: true}) },
-	})
+		OnChange: changed,
+	}
+	if separate := reflect.ValueOf(&options).Elem().FieldByName("OnValues"); separate.IsValid() {
+		separate.Set(reflect.ValueOf(changed))
+	}
+	h.manager = plugin.New(options)
 	return h
 }
 
@@ -104,9 +113,12 @@ func (h *host) carryOut(command string) answer {
 	case kind == "on" && len(words) == 1:
 		return outcome(h.switchOn(words[0]))
 	case kind == "off" && len(words) == 1:
-		return outcome(h.manager.SetOn(words[0], false, false))
+		_, err := h.manager.SetOn(words[0], false, "")
+		return outcome(err)
 	case kind == "action" && len(words) == 2:
-		return outcome(h.manager.Action(words[0], words[1]))
+		return outcome(h.action(words[0], words[1], false))
+	case kind == "held" && len(words) == 2:
+		return outcome(h.action(words[0], words[1], true))
 	case kind == "state" && len(words) >= 1:
 		return h.state(words[0], words[1:])
 	case kind == "loadlayout" && rest != "":
@@ -123,12 +135,26 @@ func outcome(err error) answer {
 }
 
 func (h *host) switchOn(id string) error {
-	answersTheQuestion := !h.consented[id]
-	err := h.manager.SetOn(id, true, answersTheQuestion)
-	if err == nil {
-		h.consented[id] = true
+	question, err := h.manager.SetOn(id, true, "")
+	if err != nil || question == nil {
+		return err
 	}
+	if h.consented[id] {
+		return errAskedAgain
+	}
+	h.consented[id] = true
+	_, err = h.manager.SetOn(id, true, question.Files)
 	return err
+}
+
+func (h *host) action(id, name string, held bool) error {
+	switch send := any(h.manager.Action).(type) {
+	case func(string, string) error:
+		return send(id, name)
+	case func(action.Plugin, bool) error:
+		return send(action.Plugin{Plugin: id, Action: name}, held)
+	}
+	return errors.New("this version of Commander takes actions in another way")
 }
 
 func (h *host) state(id string, valueIDs []string) answer {
@@ -162,12 +188,29 @@ func loadLayout(dir string) error {
 	return err
 }
 
+func consentStore() plugin.ConsentStore {
+	for _, store := range []any{consentInMemory{}, consentWithTakeOver{}} {
+		if fitting, ok := store.(plugin.ConsentStore); ok {
+			return fitting
+		}
+	}
+	panic("this version of Commander keeps consent in another way")
+}
+
 type consentInMemory struct{}
 
-func (consentInMemory) Load() (allowed map[string]string, ignored []string, takenOver bool, err error) {
-	return map[string]string{}, nil, true, nil
+func (consentInMemory) Load() (allowed map[string]string, ignored []string, err error) {
+	return map[string]string{}, nil, nil
 }
 
 func (consentInMemory) Save(id, fingerprint string) error { return nil }
 
-func (consentInMemory) TakeOver(map[string]string) (taken bool, err error) { return false, nil }
+type consentWithTakeOver struct{}
+
+func (consentWithTakeOver) Load() (allowed map[string]string, ignored []string, takenOver bool, err error) {
+	return map[string]string{}, nil, true, nil
+}
+
+func (consentWithTakeOver) Save(id, fingerprint string) error { return nil }
+
+func (consentWithTakeOver) TakeOver(map[string]string) (taken bool, err error) { return false, nil }

@@ -418,10 +418,16 @@ sign, separator and order. The digits, the 24-hour clock and which unit is used
 in English, like Commander's log. A set is a row of actions that belong together,
 such as "Landing gear" with the choices "Toggle", "Deploy" and "Retract".
 
-The `hello` holds only the id and the name of each entry. The other fields
-wait until their names in Commander's protocol are final. A test writes the
-`hello` with all of them too, and keeps both below 56 KiB, since Commander takes
-no line above 64 KiB.
+The `hello` holds what Commander's menu needs: for a value its group and
+examples, for an action its group, set and choice, `relative` for a choice that
+steps (next, previous, increase, decrease), and `confirm` with a warning for the
+three dangerous actions. A field with nothing in it is left out. An example is a
+list: every state that the value can show, or one text such as `163 m/s`.
+Signals have only an id and a name. The name of an action is always complete
+("Landing gear: toggle"), since a Commander that doesn't know sets shows nothing
+else. Such a Commander skips the fields. The `hello` takes about 39 KiB. A test
+keeps it below 56 KiB, since Commander takes no line above 64 KiB. The numbers
+behind values and the list of what is in view aren't used yet.
 
 **Values** (for DisplayPad buttons; `{value}` in the button's text). The example
 in the texts file shows the form of each one. The rules:
@@ -534,9 +540,12 @@ wrong press of the first three can cost the ship. They are offered only to a
 Commander whose `hello` names the feature `confirm`, so that it can ask the player
 to hold the button; each carries a warning that Commander can show. The plugin
 also refuses to send them to any other Commander, with a log line, because a
-button can be older than the Commander that runs it. The `protocol` package can't
-read features yet, so for now the program passes none and the three are never
-offered or sent. `jettison` needs no confirmation.
+button can be older than the Commander that runs it. Only the features in
+Commander's first `hello` count, never its version number: a `hello` without
+features, or with something other than a list, means that it can't confirm.
+Commander v0.3.0-beta.3 and older send none. The player can switch off holding
+for one button, so the plugin doesn't check how long a button was held.
+`jettison` needs no confirmation.
 
 Actions go to the game one at a time, in the order they were pressed, with a
 1 s limit each. A press that waited longer than 500 ms, or that comes while

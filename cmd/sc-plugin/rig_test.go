@@ -48,6 +48,7 @@ type rig struct {
 
 	mu         sync.Mutex
 	lines      []line
+	features   []string
 	candidates []passphrase.Candidate
 	lookErr    error
 	sequence   uint64
@@ -218,7 +219,21 @@ func (r *rig) writes(text string) {
 	}
 }
 
-func (r *rig) hello() { r.writes(commanderHello) }
+func (r *rig) hello() {
+	if r.features == nil {
+		r.writes(commanderHello)
+		return
+	}
+	r.writes(helloWith(r.features...))
+}
+
+func helloWith(features ...string) string {
+	list, err := json.Marshal(features)
+	if err != nil {
+		panic(err)
+	}
+	return `{"hello":{"commander":"0.3.0","features":` + string(list) + `,"protocol":1}}`
+}
 
 func (r *rig) press(ids ...string) {
 	var lines []string
