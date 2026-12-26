@@ -118,6 +118,17 @@ func turretMark() mark {
 	return mark{key(line(12, point{54, 44}, point{88, 18})), over(4, common(circle(46, 66, 29), above(66))), key(box(8, 72, 84, 88, 3))}
 }
 
+func gunZoneMark() mark { return append(scaled(gunMark(), 0.7, 14, 17), key(ring(50, 50, 41, 9))) }
+
+func readyToFireMark() mark { return mark{key(line(14, point{12, 48}, point{36, 74}, point{88, 18}))} }
+
+func waitingMark() mark {
+	return mark{
+		key(line(9, point{22, 10}, point{78, 10}), line(9, point{22, 90}, point{78, 90})),
+		key(polygon(3, point{30, 20}, point{70, 20}, point{52, 50}, point{70, 80}, point{30, 80}, point{48, 50})),
+	}
+}
+
 func burstMark() mark {
 	return mark{key(without(star(10, 45, 29), union(line(9, point{50, 32}, point{50, 52}), circle(50, 66, 5.5))))}
 }

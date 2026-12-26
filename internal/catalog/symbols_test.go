@@ -11,6 +11,7 @@ import (
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/frametest"
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/pb"
+	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
 )
 
 const shippedSymbols = "../../assets/symbols"
@@ -45,6 +46,13 @@ func everyLook(t *testing.T) map[look]bool {
 			see(f)
 		}
 	})
+	for state := range 8 {
+		f := frametest.FullWithEightWeapons()
+		for _, w := range f.Weapons.Weapons {
+			w.IsPowered, w.ReadyToFire, w.ContainedInPreset = state&1 != 0, state&2 != 0, state&4 != 0
+		}
+		see(f)
+	}
 	for _, level := range []float32{1, 0.3, 0.1} {
 		see(shielded(inSCM, level))
 	}
@@ -112,6 +120,27 @@ func TestTheSymbolIsThatOfTheState(t *testing.T) {
 		}
 		if l.symbol != want {
 			t.Errorf("%s with the text %q sends the symbol %q, want %q", l.id, l.text, l.symbol, want)
+		}
+	}
+}
+
+func TestWarningsAnswersAndWeaponsHaveASymbolPerState(t *testing.T) {
+	files := symbolFiles(t)
+	missing := func(id string, states ...string) {
+		for _, state := range states {
+			if !files[id+"-"+state] {
+				t.Errorf("%s-%s has no symbol", id, state)
+			}
+		}
+	}
+	for id, v := range texts.English().Values {
+		switch strings.Join(v.Examples, "/") {
+		case "None/Minor/Major/No power":
+			missing(id, "none", "minor", "major", "no_power")
+		case "Yes/No":
+			missing(id, "yes", "no")
+		case "Ready/Not ready/No power":
+			missing(id, "ready", "not_ready", "no_power")
 		}
 	}
 }

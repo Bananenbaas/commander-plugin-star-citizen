@@ -147,8 +147,7 @@ func systemMark() mark {
 }
 
 func peaceMark() mark {
-	gun := scaled(gunMark(), 0.7, 14, 17)
-	return append(gun, key(ring(50, 50, 41, 9)), over(5, line(9, point{21, 21}, point{79, 79})))
+	return append(gunZoneMark(), over(5, line(9, point{21, 21}, point{79, 79})))
 }
 
 func cuffsMark() mark {

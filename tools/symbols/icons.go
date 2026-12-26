@@ -119,15 +119,20 @@ func weaponIcons() []icon {
 	return all
 }
 
+func warnings() map[string]mark {
+	return map[string]mark{
+		"missile_warning": missileMark(), "hit_warning": impactMark(), "proximity_warning": proximityMark(), "shield_warning": shieldMark(),
+		"weapon_warning": gunMark(), "power_warning": boltMark(), "thruster_warning": thrusterMark(), "cooling_warning": snowflakeMark(),
+		"quantum_drive_warning": quantumMark(), "radar_warning": radarMark(),
+	}
+}
+
 func warningIcons() []icon {
-	warning := func(id string, m mark) []icon { return one(id, withBadge(m, warned())) }
-	return joinedIcons(
-		warning("missile_warning", missileMark()), warning("hit_warning", impactMark()), warning("proximity_warning", proximityMark()),
-		warning("shield_warning", shieldMark()), warning("weapon_warning", gunMark()), warning("power_warning", boltMark()),
-		warning("thruster_warning", thrusterMark()), warning("cooling_warning", snowflakeMark()),
-		warning("quantum_drive_warning", quantumMark()), warning("radar_warning", radarMark()),
-		one("self_destruct", burstMark()), one("eject", ejectMark()), one("emergency_exit", exitMark()), one("jettison", jettisonMark()),
-	)
+	all := joinedIcons(one("self_destruct", burstMark()), one("eject", ejectMark()), one("emergency_exit", exitMark()), one("jettison", jettisonMark()))
+	for id, m := range warnings() {
+		all = joinedIcons(all, one(id, withBadge(m, warned())))
+	}
+	return all
 }
 
 func workIcons() []icon {

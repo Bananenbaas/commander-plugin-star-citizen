@@ -99,6 +99,14 @@ var gameModeWords = map[string]texts.Word{
 }
 
 var stateNames = map[texts.Word]string{
+	texts.Yes:               "yes",
+	texts.No:                "no",
+	texts.None:              "none",
+	texts.Minor:             "minor",
+	texts.Major:             "major",
+	texts.NoPower:           "no_power",
+	texts.WeaponReady:       "ready",
+	texts.WeaponNotReady:    "not_ready",
 	texts.On:                "on",
 	texts.Off:               "off",
 	texts.GimbalsLocked:     "on",

@@ -249,10 +249,10 @@
   6027 {"value":{"id":"location","text":"Area18"}}
   6027 {"value":{"id":"location_path","text":"Stanton, ArcCorp, Area18"}}
   6027 {"value":{"id":"star_system","text":"Stanton"}}
-  6027 {"value":{"id":"armistice","text":"Yes"}}
+  6027 {"value":{"id":"armistice","text":"Yes","symbol":"armistice-yes"}}
   6027 {"value":{"id":"crimestat","text":"0"}}
   6027 {"value":{"id":"jurisdiction","text":"Invented Law"}}
-  6027 {"value":{"id":"breathable","text":"Yes"}}
+  6027 {"value":{"id":"breathable","text":"Yes","symbol":"breathable-yes"}}
   6027 {"value":{"id":"external_temp","text":"21 °C"}}
   6027 {"value":{"id":"pressure","text":"1013 hPa"}}
   6027 {"value":{"id":"gravity","text":"1.00 G"}}
@@ -291,7 +291,7 @@
   7100 {"value":{"id":"fuel","text":"74%"}}
   7100 {"value":{"id":"quantum_fuel","text":"61%"}}
   7100 {"value":{"id":"boost_reserves","text":"100%"}}
-  7100 {"value":{"id":"boost_critical","text":"No"}}
+  7100 {"value":{"id":"boost_critical","text":"No","symbol":"boost_critical-no"}}
   7100 {"value":{"id":"boost","text":"Off","symbol":"boost-off"}}
   7100 {"value":{"id":"boost_output","text":"0%"}}
   7100 {"value":{"id":"master_mode","text":"SCM","symbol":"master_mode-scm"}}
@@ -305,16 +305,16 @@
   7100 {"value":{"id":"advanced_hud_nav","text":"Off","symbol":"advanced_hud_nav-off"}}
   7100 {"value":{"id":"advanced_hud_labels","text":"Off","symbol":"advanced_hud_labels-off"}}
   7100 {"value":{"id":"course_prediction","text":"Off","symbol":"course_prediction-off"}}
-  7100 {"value":{"id":"missile_warning","text":"None"}}
-  7100 {"value":{"id":"hit_warning","text":"None"}}
-  7100 {"value":{"id":"proximity_warning","text":"None"}}
-  7100 {"value":{"id":"shield_warning","text":"None"}}
-  7100 {"value":{"id":"weapon_warning","text":"None"}}
-  7100 {"value":{"id":"power_warning","text":"None"}}
-  7100 {"value":{"id":"thruster_warning","text":"None"}}
-  7100 {"value":{"id":"cooling_warning","text":"None"}}
-  7100 {"value":{"id":"quantum_drive_warning","text":"None"}}
-  7100 {"value":{"id":"radar_warning","text":"None"}}
+  7100 {"value":{"id":"missile_warning","text":"None","symbol":"missile_warning-none"}}
+  7100 {"value":{"id":"hit_warning","text":"None","symbol":"hit_warning-none"}}
+  7100 {"value":{"id":"proximity_warning","text":"None","symbol":"proximity_warning-none"}}
+  7100 {"value":{"id":"shield_warning","text":"None","symbol":"shield_warning-none"}}
+  7100 {"value":{"id":"weapon_warning","text":"None","symbol":"weapon_warning-none"}}
+  7100 {"value":{"id":"power_warning","text":"None","symbol":"power_warning-none"}}
+  7100 {"value":{"id":"thruster_warning","text":"None","symbol":"thruster_warning-none"}}
+  7100 {"value":{"id":"cooling_warning","text":"None","symbol":"cooling_warning-none"}}
+  7100 {"value":{"id":"quantum_drive_warning","text":"None","symbol":"quantum_drive_warning-none"}}
+  7100 {"value":{"id":"radar_warning","text":"None","symbol":"radar_warning-none"}}
   7100 {"value":{"id":"gear","text":"Deployed","symbol":"gear-deployed"}}
   7100 {"value":{"id":"landed","text":"Landed","symbol":"landed-landed"}}
   7100 {"value":{"id":"lights","text":"Off","symbol":"lights-off"}}
@@ -329,8 +329,8 @@
   7100 {"value":{"id":"cruise","text":"Off","symbol":"cruise-off"}}
   7100 {"value":{"id":"speed_limiter","text":"Off","symbol":"speed_limiter-off"}}
   7100 {"value":{"id":"g_safe","text":"On","symbol":"g_safe-on"}}
-  7100 {"value":{"id":"g_safe_disabled_by_boost","text":"No"}}
-  7100 {"value":{"id":"spacebrake_boost","text":"No"}}
+  7100 {"value":{"id":"g_safe_disabled_by_boost","text":"No","symbol":"g_safe_disabled_by_boost-no"}}
+  7100 {"value":{"id":"spacebrake_boost","text":"No","symbol":"spacebrake_boost-no"}}
   7100 {"value":{"id":"esp","text":"On","symbol":"esp-on"}}
   7100 {"value":{"id":"proximity_assist","text":"Off","symbol":"proximity_assist-off"}}
   7100 {"value":{"id":"stability_assist","text":"On","symbol":"stability_assist-on"}}
@@ -370,7 +370,7 @@
   8327 {"signal":{"id":"gear","on":false}}
   8327 {"signal":{"id":"armistice","on":false}}
   8600 {"value":{"id":"gear","text":"Retracted","symbol":"gear-retracted"}}
-  8600 {"value":{"id":"armistice","text":"No"}}
+  8600 {"value":{"id":"armistice","text":"No","symbol":"armistice-no"}}
   8600 {"value":{"id":"speed","text":"101 m/s"}}
   8600 {"value":{"id":"speed_or_eta","text":"101 m/s"}}
   8600 {"value":{"id":"altitude","text":"1272 m"}}
@@ -430,7 +430,7 @@
  12100 {"value":{"id":"shield_generators","text":"On","symbol":"shield_generators-on"}}
  12237 {"signal":{"id":"gear","on":true}}
  12237 {"signal":{"id":"armistice","on":true}}
- 12600 {"value":{"id":"armistice","text":"Yes"}}
+ 12600 {"value":{"id":"armistice","text":"Yes","symbol":"armistice-yes"}}
  12600 {"value":{"id":"speed","text":"2 m/s"}}
  12600 {"value":{"id":"speed_or_eta","text":"2 m/s"}}
  12600 {"value":{"id":"altitude","text":"5 m"}}

@@ -175,6 +175,16 @@ func warned() badge {
 	return badge{without(sign, union(line(6, point{77, 70}, point{77, 79}), circle(77, 88, 3.6))), toneKey, 5}
 }
 
+func cautioned() badge {
+	sign := polygon(4, point{77, 60}, point{95, 91}, point{59, 91})
+	return badge{union(hollow(sign, 6), line(4.5, point{77, 71}, point{77, 78}), circle(77, 84, 2.6)), toneKey, 5}
+}
+
+func alarmed() badge {
+	sign := star(9, 45, 33)
+	return badge{without(placed(sign, 0.54, 49, 48), union(line(6, point{71, 65}, point{71, 77}), circle(71, 85, 3.4), line(6, point{81, 65}, point{81, 77}), circle(81, 85, 3.4))), toneKey, 5}
+}
+
 func numbered(n int) badge {
 	const left, right, top, middle, bottom = 73, 85, 68, 79, 90
 	bars := map[rune]shape{

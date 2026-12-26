@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/Bananenbaas/commander-plugin-star-citizen/internal/texts"
@@ -65,6 +66,22 @@ func states() []icon {
 			}
 			all = joinedIcons(all, one(id+"-on", marks[id]), one(id+"-off", off(marks[id])))
 		}
+	}
+	for id, m := range warnings() {
+		all = joinedIcons(all, one(id+"-none", m), one(id+"-minor", withBadge(m, cautioned())), one(id+"-major", withBadge(m, alarmed())), one(id+"-no_power", slashed(m)))
+	}
+	for _, id := range []string{"breathable", "g_safe_disabled_by_boost", "spacebrake_boost"} {
+		all = joinedIcons(all, one(id+"-yes", marks[id]), one(id+"-no", slashed(marks[id])))
+	}
+	all = joinedIcons(all,
+		one("boost_critical-yes", marks["boost_critical"]), one("boost_critical-no", flameMark()),
+		one("armistice-yes", peaceMark()), one("armistice-no", gunZoneMark()))
+	for n := 1; n <= 8; n++ {
+		id := "weapon_" + strconv.Itoa(n)
+		all = joinedIcons(all,
+			one(id+"_in_preset-yes", withBadge(rowsMark(), numbered(n))), one(id+"_in_preset-no", withBadge(slashed(rowsMark()), numbered(n))),
+			one(id+"_status-ready", withBadge(readyToFireMark(), numbered(n))), one(id+"_status-not_ready", withBadge(waitingMark(), numbered(n))),
+			one(id+"_status-no_power", withBadge(slashed(boltMark()), numbered(n))))
 	}
 	return all
 }

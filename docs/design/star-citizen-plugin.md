@@ -678,8 +678,9 @@ comes from the state itself, never from the shown text. The plugin sends it with
 every message about such a value, since a message without it brings the button's
 own symbol back. Without a state (no ship, or a state that the plugin doesn't
 know) it sends none. The symbol of `shields` follows the same limits as its
-color: high, half below 50 %, low below 25 %, and off. Warnings, yes-or-no values
-and the other levels have no symbols of their own. A test compares the files with
+color: high, half below 50 %, low below 25 %, and off. A warning has
+one for none, minor, major and no power. The other levels, and lists such as the
+last player event, have only the symbol of the value. A test compares the files with
 what is sent, both ways. Commander v0.3.0-beta.3 and older skip the field.
 
 `tools/symbols/` draws the pictures and the symbols into `assets/`, and a
