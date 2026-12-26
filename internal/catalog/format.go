@@ -16,9 +16,8 @@ import (
 )
 
 const (
-	colorGood = "#30E070"
-	colorLow  = "#FF9000"
-	colorBad  = "#FF2020"
+	colorLow = "#FF9000"
+	colorBad = "#FF2020"
 
 	colorSwitchedOff = "#8A93A0"
 
@@ -121,8 +120,6 @@ func level(t *texts.Texts, part float64) (text, color string) {
 		color = colorBad
 	case p < lowBelowPercent:
 		color = colorLow
-	default:
-		color = colorGood
 	}
 	return percentText(t, part), color
 }

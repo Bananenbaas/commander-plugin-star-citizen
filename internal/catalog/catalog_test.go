@@ -127,7 +127,7 @@ func TestOnlyDifferencesAreSent(t *testing.T) {
 }
 
 func TestPilotFrame(t *testing.T) {
-	const green = "#30E070"
+	const ownColor = ""
 	b := newBoard(t)
 	b.settle(frametest.Pilot())
 	b.wantOn("pilot", "in_game", "gear", "shields", "quantum_ready", "power", "engines", "landed", "scm")
@@ -135,16 +135,16 @@ func TestPilotFrame(t *testing.T) {
 		{ID: "status", Text: "In game"},
 		{ID: "situation", Text: "Pilot seat"},
 		{ID: "ship", Text: "Prospector"},
-		{ID: "shields", Text: "82%", Color: green},
-		{ID: "hull", Text: "97%", Color: green},
-		{ID: "fuel", Text: "74%", Color: green},
+		{ID: "shields", Text: "82%", Color: ownColor},
+		{ID: "hull", Text: "97%", Color: ownColor},
+		{ID: "fuel", Text: "74%", Color: ownColor},
 		{ID: "quantum_fuel", Text: "61%"},
 		{ID: "quantum_eta"},
 		{ID: "speed", Text: "0 m/s"},
 		{ID: "speed_or_eta", Text: "0 m/s"},
 		{ID: "altitude", Text: "4 m"},
-		{ID: "health", Text: "100%", Color: green},
-		{ID: "oxygen", Text: "98%", Color: green},
+		{ID: "health", Text: "100%", Color: ownColor},
+		{ID: "oxygen", Text: "98%", Color: ownColor},
 		{ID: "hunger", Text: "64%"},
 		{ID: "thirst", Text: "57%"},
 		{ID: "body_temp", Text: "37 °C"},
@@ -619,7 +619,7 @@ func TestShieldsValueInNAVMode(t *testing.T) {
 		for _, step := range []struct {
 			mode        pb.VehicleMasterMode
 			text, color string
-		}{{scm, "100%", green}, {nav, "off", gray}, {scm, "100%", green}} {
+		}{{scm, "100%", ""}, {nav, "off", gray}, {scm, "100%", ""}} {
 			b.frame(flying(step.mode, 1))
 			b.wantValue("shields", step.text, step.color)
 			b.wait(50 * time.Millisecond)

@@ -12,9 +12,9 @@ import (
 )
 
 const (
-	green  = "#30E070"
-	orange = "#FF9000"
-	red    = "#FF2020"
+	ownColor = ""
+	orange   = "#FF9000"
+	red      = "#FF2020"
 )
 
 func TestFormats(t *testing.T) {
@@ -47,14 +47,14 @@ func TestFormats(t *testing.T) {
 		text   string
 		color  string
 	}{
-		{"shields", shields, 0.74, "74%", green},
-		{"shields", shields, 0.496, "50%", green},
+		{"shields", shields, 0.74, "74%", ownColor},
+		{"shields", shields, 0.496, "50%", ownColor},
 		{"shields", shields, 0.494, "49%", orange},
 		{"shields", shields, 0.246, "25%", orange},
 		{"shields", shields, 0.244, "24%", red},
 		{"shields", shields, 0, "0%", red},
-		{"shields", shields, 1, "100%", green},
-		{"shields", shields, 1.2, "100%", green},
+		{"shields", shields, 1, "100%", ownColor},
+		{"shields", shields, 1.2, "100%", ownColor},
 		{"shields", shields, -0.2, "0%", red},
 		{"hull", hull, 0.31, "31%", orange},
 		{"hull", hull, 0, "0%", red},
@@ -133,11 +133,11 @@ func TestHealth(t *testing.T) {
 		current, max float32
 		text, color  string
 	}{
-		{100, 100, "100%", green},
-		{95, 95, "95%", green},
+		{100, 100, "100%", ownColor},
+		{95, 95, "95%", ownColor},
 		{40, 40, "40%", orange},
 		{20, 95, "20%", red},
-		{120, 120, "100%", green},
+		{120, 120, "100%", ownColor},
 		{50, 0, "", ""},
 	} {
 		t.Run(fmt.Sprintf("%v of %v", tt.current, tt.max), func(t *testing.T) {

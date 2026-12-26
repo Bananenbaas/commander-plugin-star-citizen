@@ -196,8 +196,8 @@ func TestShieldsPerSideFollowTheLayout(t *testing.T) {
 		faces []float32
 		want  [4]string
 	}{
-		{[]float32{0.9, 0.4, 0.2, 0}, [4]string{"90%#30E070", "40%#FF9000", "20%#FF2020", "0%#FF2020"}},
-		{[]float32{0.9, 0.4}, [4]string{"90%#30E070", "40%#FF9000"}},
+		{[]float32{0.9, 0.4, 0.2, 0}, [4]string{"90%", "40%#FF9000", "20%#FF2020", "0%#FF2020"}},
+		{[]float32{0.9, 0.4}, [4]string{"90%", "40%#FF9000"}},
 		{[]float32{0.9}, [4]string{}},
 		{[]float32{0.9, 0.4, 0.2}, [4]string{}},
 		{nil, [4]string{}},

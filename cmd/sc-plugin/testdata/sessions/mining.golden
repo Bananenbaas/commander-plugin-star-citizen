@@ -254,9 +254,9 @@
   5337 {"value":{"id":"heading","text":"270°"}}
   5337 {"value":{"id":"g_force","text":"1.0 G"}}
   5337 {"value":{"id":"g_force_peak","text":"3.0 G"}}
-  5337 {"value":{"id":"shields","text":"82%","color":"#30E070"}}
-  5337 {"value":{"id":"hull","text":"97%","color":"#30E070"}}
-  5337 {"value":{"id":"fuel","text":"74%","color":"#30E070"}}
+  5337 {"value":{"id":"shields","text":"82%"}}
+  5337 {"value":{"id":"hull","text":"97%"}}
+  5337 {"value":{"id":"fuel","text":"74%"}}
   5337 {"value":{"id":"quantum_fuel","text":"61%"}}
   5337 {"value":{"id":"boost_reserves","text":"100%"}}
   5337 {"value":{"id":"boost_critical","text":"No"}}
@@ -307,10 +307,10 @@
   5337 {"value":{"id":"atmospheric_density","text":"1.200 kg/m³"}}
   5337 {"value":{"id":"gravity","text":"1.00 G"}}
   5337 {"value":{"id":"radiation","text":"0.000"}}
-  5337 {"value":{"id":"health","text":"100%","color":"#30E070"}}
+  5337 {"value":{"id":"health","text":"100%"}}
   5337 {"value":{"id":"hunger","text":"64%"}}
   5337 {"value":{"id":"thirst","text":"57%"}}
-  5337 {"value":{"id":"oxygen","text":"98%","color":"#30E070"}}
+  5337 {"value":{"id":"oxygen","text":"98%"}}
   5337 {"value":{"id":"heart_rate","text":"72 BPM"}}
   5337 {"value":{"id":"body_temp","text":"37 °C"}}
   5337 {"value":{"id":"intoxication","text":"Sober"}}
@@ -352,8 +352,8 @@
   8177 {"value":{"id":"missile_warning","text":"Major"}}
   8177 {"value":{"id":"shield_warning","text":"Major"}}
   8177 {"value":{"id":"shields","text":"30%","color":"#FF9000"}}
-  8177 {"value":{"id":"hull","text":"62%","color":"#30E070"}}
-  8177 {"value":{"id":"health","text":"58%","color":"#30E070"}}
+  8177 {"value":{"id":"hull","text":"62%"}}
+  8177 {"value":{"id":"health","text":"58%"}}
   8677 {"value":{"id":"shields","text":"0%","color":"#FF2020"}}
   8677 {"value":{"id":"hull","text":"6%","color":"#FF2020"}}
   8677 {"value":{"id":"health","text":"14%","color":"#FF2020"}}
@@ -491,7 +491,7 @@
  10167 {"value":{"id":"credits","text":"1,234,567"}}
  10167 {"value":{"id":"hunger","text":"64%"}}
  10167 {"value":{"id":"thirst","text":"57%"}}
- 10167 {"value":{"id":"oxygen","text":"98%","color":"#30E070"}}
+ 10167 {"value":{"id":"oxygen","text":"98%"}}
  10167 {"value":{"id":"heart_rate","text":"72 BPM"}}
  10167 {"value":{"id":"body_temp","text":"37 °C"}}
  10167 {"value":{"id":"intoxication","text":"Sober"}}
@@ -499,7 +499,7 @@
  10167 {"value":{"id":"player_name","text":"InventedMiner"}}
  10167 {"value":{"id":"game_mode","text":"Persistent Universe"}}
  10167 {"value":{"id":"pause_menu","text":"Closed"}}
- 10667 {"value":{"id":"health","text":"100%","color":"#30E070"}}
+ 10667 {"value":{"id":"health","text":"100%"}}
  10700 {"signal":{"id":"on_foot","on":true}}
  11167 {"value":{"id":"situation","text":"On foot or EVA"}}
  11547 {"signal":{"id":"on_foot","on":false}}

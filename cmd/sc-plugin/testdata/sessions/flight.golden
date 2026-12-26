@@ -262,10 +262,10 @@
   6027 {"value":{"id":"objectives_completed","text":"0/2"}}
   6027 {"value":{"id":"contract","text":"Test delivery"}}
   6027 {"value":{"id":"contract_giver","text":"Test Giver"}}
-  6027 {"value":{"id":"health","text":"100%","color":"#30E070"}}
+  6027 {"value":{"id":"health","text":"100%"}}
   6027 {"value":{"id":"hunger","text":"64%"}}
   6027 {"value":{"id":"thirst","text":"57%"}}
-  6027 {"value":{"id":"oxygen","text":"98%","color":"#30E070"}}
+  6027 {"value":{"id":"oxygen","text":"98%"}}
   6027 {"value":{"id":"heart_rate","text":"72 BPM"}}
   6027 {"value":{"id":"body_temp","text":"37 °C"}}
   6027 {"value":{"id":"intoxication","text":"Sober"}}
@@ -287,8 +287,8 @@
   7100 {"value":{"id":"g_force","text":"1.0 G"}}
   7100 {"value":{"id":"g_force_peak","text":"3.0 G"}}
   7100 {"value":{"id":"shields","text":"0%","color":"#FF2020"}}
-  7100 {"value":{"id":"hull","text":"97%","color":"#30E070"}}
-  7100 {"value":{"id":"fuel","text":"74%","color":"#30E070"}}
+  7100 {"value":{"id":"hull","text":"97%"}}
+  7100 {"value":{"id":"fuel","text":"74%"}}
   7100 {"value":{"id":"quantum_fuel","text":"61%"}}
   7100 {"value":{"id":"boost_reserves","text":"100%"}}
   7100 {"value":{"id":"boost_critical","text":"No"}}
@@ -366,7 +366,7 @@
   8100 {"value":{"id":"speed","text":"39 m/s"}}
   8100 {"value":{"id":"speed_or_eta","text":"39 m/s"}}
   8100 {"value":{"id":"altitude","text":"152 m"}}
-  8100 {"value":{"id":"shields","text":"55%","color":"#30E070"}}
+  8100 {"value":{"id":"shields","text":"55%"}}
   8327 {"signal":{"id":"gear","on":false}}
   8327 {"signal":{"id":"armistice","on":false}}
   8600 {"value":{"id":"gear","text":"Retracted"}}
@@ -374,8 +374,8 @@
   8600 {"value":{"id":"speed","text":"101 m/s"}}
   8600 {"value":{"id":"speed_or_eta","text":"101 m/s"}}
   8600 {"value":{"id":"altitude","text":"1272 m"}}
-  8600 {"value":{"id":"shields","text":"85%","color":"#30E070"}}
-  9100 {"value":{"id":"shields","text":"100%","color":"#30E070"}}
+  8600 {"value":{"id":"shields","text":"85%"}}
+  9100 {"value":{"id":"shields","text":"100%"}}
   9100 {"value":{"id":"speed","text":"163 m/s"}}
   9100 {"value":{"id":"speed_or_eta","text":"163 m/s"}}
   9100 {"value":{"id":"altitude","text":"3512 m"}}
@@ -425,7 +425,7 @@
  12100 {"value":{"id":"speed","text":"60 m/s"}}
  12100 {"value":{"id":"speed_or_eta","text":"60 m/s"}}
  12100 {"value":{"id":"altitude","text":"300 m"}}
- 12100 {"value":{"id":"shields","text":"100%","color":"#30E070"}}
+ 12100 {"value":{"id":"shields","text":"100%"}}
  12100 {"value":{"id":"master_mode","text":"SCM"}}
  12100 {"value":{"id":"shield_generators","text":"On"}}
  12237 {"signal":{"id":"gear","on":true}}

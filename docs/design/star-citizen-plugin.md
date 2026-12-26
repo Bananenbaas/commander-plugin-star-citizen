@@ -474,9 +474,10 @@ in the texts file shows the form of each one. The rules:
   numbers are rounded, the force feedback in steps of 5 %, so that a steady
   situation stays steady.
 
-A value color (`#rrggbb`) is sent where it helps: shields, hull, fuel,
-oxygen and health in green, orange below 50 %, red below 25 %, taken from
-the rounded number that is shown. Buttons without a color keep their own.
+A value color (`#rrggbb`) is sent only as a warning: shields, hull, fuel,
+oxygen and health turn orange below 50 % and red below 25 %, taken from the
+rounded number that is shown, and shields that are off turn gray. In every other
+case no color is sent, so the button keeps the color that the user chose.
 A number that is not finite, or a gauge without a maximum, gives an empty
 text: a gauge that the game did not fill in is all zero.
 
@@ -637,7 +638,7 @@ tables to a profile that is there already.
     `altitude`, each a white symbol in the button's color with a short text.
     Bottom row: the actions `gear`, `lights`, `flight_ready`,
     `quantum_mode`, `mining_mode` and `salvage_mode`, each a colored
-    picture with its word. The plugin sends the color of a level itself.
+    picture with its word. The plugin sends a color only as a warning.
   - `devices/kb7/profiles/star-citizen.toml`: all keys white, with the status
     lights on top. It has no screen buttons.
   - `media/pictures/star-citizen/` and `media/symbols/star-citizen/` are not in
