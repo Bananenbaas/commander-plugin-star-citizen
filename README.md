@@ -6,8 +6,6 @@ connects it to Star Citizen on the same PC.
 This project is unofficial and independent. It is neither endorsed nor
 supported by Roberts Space Industries or Cloud Imperium Games.
 
-****
-
 ## What it does
 
 - It shows live data from the game on DisplayPad buttons, such as shields,
