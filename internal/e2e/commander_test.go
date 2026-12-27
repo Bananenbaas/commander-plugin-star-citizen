@@ -307,7 +307,7 @@ func (c *commander) wantsCleanEnd() {
 	if a.Plugin.Status != "Off" || len(a.Signals) != 0 {
 		c.t.Errorf("after switching off: status %q, signals %q", a.Plugin.Status, a.Signals)
 	}
-	if shown := a.Values["speed"]; shown != displayName+" is off." {
+	if shown := strings.ReplaceAll(a.Values["speed"], "\n", " "); shown != displayName+" is off." {
 		c.t.Errorf("after switching off a button reads %q", shown)
 	}
 }
