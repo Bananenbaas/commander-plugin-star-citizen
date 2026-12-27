@@ -118,8 +118,8 @@ To change a button, open the **Buttons** tab and choose the button. Then:
   step**, then **Plugin action**, and choose the action.
 
 To change a light, open the **Lighting** tab. Under **Status lights**, change the
-keys or the color. To add a light, select **Add status light** and give it the
-name of one of the plugin's signals.
+keys or the color. To add a light, select **Add status light** and choose one of
+the plugin's signals in the list next to its name.
 
 Then select **Save**.
 

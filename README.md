@@ -6,8 +6,7 @@ connects it to Star Citizen on the same PC.
 This project is unofficial and independent. It is neither endorsed nor
 supported by Roberts Space Industries or Cloud Imperium Games.
 
-**There's no release or download yet. For now, you build the plugin from
-source.**
+****
 
 ## What it does
 
@@ -48,11 +47,15 @@ lights.
 ### Update
 
 1. Switch the plugin off in Commander's Settings.
-2. In `plugins\star-citizen`, delete everything except the `data` folder. That
+2. Download the new ZIP file from the
+   [releases page](https://github.com/Bananenbaas/commander-plugin-star-citizen/releases).
+3. In Commander's Settings, go to **Logging and files** and click **Open** next
+   to the configuration folder.
+4. In `plugins\star-citizen`, delete everything except the `data` folder. That
    folder holds your own files.
-3. Drag the `star-citizen` folder from the new ZIP file into the `plugins`
-   folder.
-4. Switch the plugin on. Commander asks again whether you trust the plugin.
+5. Drag the `star-citizen` folder from the new ZIP file into the `plugins`
+   folder. If Windows asks to merge the folders, agree. Your `data` folder stays.
+6. Switch the plugin on. Commander asks again whether you trust the plugin.
 
 ## Switch on telemetry in the game
 
