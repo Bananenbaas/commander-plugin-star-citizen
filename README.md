@@ -28,6 +28,32 @@ source.**
   mission objective, appears as the game sends it.
 - It doesn't send data to other computers or over the internet.
 
+## Install
+
+You need Windows and Commander 0.3.0-beta.3 or newer.
+
+1. Download the ZIP file, such as `star-citizen-0.1.0.zip`, from the
+   [releases page](https://github.com/Bananenbaas/commander-plugin-star-citizen/releases).
+2. In Commander, open **Settings**, go to **Logging and files**, and click
+   **Open** next to the configuration folder.
+3. Open the `plugins` folder there. If it isn't there, create it.
+4. Open the ZIP file and drag the `star-citizen` folder into the `plugins`
+   folder.
+5. Switch the plugin on in Commander's Settings. Commander asks whether you
+   trust the plugin.
+
+The `README.txt` in the `star-citizen` folder says how to set up buttons and
+lights.
+
+### Update
+
+1. Switch the plugin off in Commander's Settings.
+2. In `plugins\star-citizen`, delete everything except the `data` folder. That
+   folder holds your own files.
+3. Drag the `star-citizen` folder from the new ZIP file into the `plugins`
+   folder.
+4. Switch the plugin on. Commander asks again whether you trust the plugin.
+
 ## Switch on telemetry in the game
 
 1. Open **Options > Comms, FOIP, VR & Head Tracking** and scroll to the end of
@@ -40,39 +66,10 @@ The plugin finds the game's passphrase by itself.
 
 ## Ready-made buttons and lights
 
-The `templates` folder of the built plugin holds a game profile for Star
+The `templates` folder of the plugin holds a game profile for Star
 Citizen: DisplayPad buttons that show shields, hull, fuel, speed and more, six
 buttons for game actions, and status lights for the KB7. Its `README.md` says
 how to use it and how to use your own icons.
-
-## Build and install
-
-You need Windows, Commander 0.3.0-beta.1 or newer, [Go](https://go.dev/dl/)
-1.27 or newer and [Git](https://git-scm.com/). The first build downloads the Go
-libraries that the plugin uses.
-
-1. In Commander, open **Settings**, go to **Logging and files**, and click
-   **Open** next to the configuration folder. Note the folder's path.
-2. In PowerShell, run these commands with your configuration folder's path:
-
-   ```powershell
-   git clone https://github.com/Bananenbaas/commander-plugin-star-citizen
-   cd commander-plugin-star-citizen
-   powershell -ExecutionPolicy Bypass -File .\build.ps1 -Install "C:\path\to\configuration folder"
-   ```
-
-3. Switch the plugin on in Commander's Settings. Commander asks whether you
-   trust the plugin.
-
-Without `-Install`, the script only builds the folder `dist\star-citizen`.
-
-To update, switch the plugin off in Commander's Settings. Then run `git pull`
-and the build command again, and switch the plugin on. Commander asks
-again whether you trust the plugin. In Commander 0.3.0-beta.2 and older, you
-first see a message saying that the plugin's files changed. Switch the plugin
-on once more, and Commander asks.
-
-The built folder's `README.txt` says how to set up buttons and lights.
 
 ## Your data
 
@@ -199,6 +196,26 @@ everyone can read what you post.
 Before you post log lines, remove personal data from them, such as your name
 in a folder path. Never post your Game Telemetry passphrase or personal data,
 even in a private report.
+
+## Build it yourself
+
+For developers. You need Windows, [Go](https://go.dev/dl/) 1.27 or newer and
+[Git](https://git-scm.com/). The first build downloads the Go libraries that the
+plugin uses.
+
+```powershell
+git clone https://github.com/Bananenbaas/commander-plugin-star-citizen
+cd commander-plugin-star-citizen
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+This makes the folder `dist\star-citizen`, the same folder as in the ZIP file.
+To also copy it into Commander, switch the plugin off in Commander's Settings and
+add the path of your configuration folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Install "C:\path\to\configuration folder"
+```
 
 ## License
 

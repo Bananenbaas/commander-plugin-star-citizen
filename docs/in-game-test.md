@@ -77,7 +77,7 @@ Fill in **Result** with `ok`, `skipped`, or what you saw instead.
 ## Icons that change
 
 This needs a version of Commander newer than v0.3.0-beta.3. Give each value a
-button with the plugin's icon, and switch off **Show the value as text**.
+button with the plugin's icon, and switch off **Show text**.
 
 | # | Do this | You see | Result |
 |---|---|---|---|

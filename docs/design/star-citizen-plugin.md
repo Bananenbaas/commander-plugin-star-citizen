@@ -736,8 +736,22 @@ a `picture`.
 - **Contact:** GitHub Issues of `commander-plugin-star-citizen` for support
   and privacy questions. Security problems go
   through GitHub's private vulnerability reporting (`SECURITY.md`).
-- Releases (a zip of `dist/star-citizen/` on GitHub Releases) are left for
-  later; the first versions are built and copied by hand.
+- **Releases:** a tag such as `v0.1.0` or `v0.1.0-beta.1` on `main` makes the
+  workflow `release.yml` test and build the plugin and prepare a release with
+  three files. It stays a draft until a person publishes it on GitHub.
+  - `star-citizen-0.1.0.zip` holds one folder, `star-citizen`, with everything
+    from `dist/star-citizen/`. `data` is in it as an empty folder: a file there
+    stops the release, since `data` belongs to the user.
+  - `plugin-release.json` holds the plugin's id, the version, the oldest version
+    of Commander that it works with and the name of the ZIP file. It is not
+    in `plugin.toml`, where Commander refuses a key that it doesn't know. Its own
+    name never changes, so that a program can find it in any release.
+  - `SHA256SUMS.txt` holds the checksums of both, in the form of `sha256sum`.
+
+  `tools/release` makes these files. The workflow sends the ZIP file to
+  VirusTotal when the repo has the secret `VIRUSTOTAL`, and links the scan in the
+  text of the release. The program logs the tag when it starts:
+  `SC Link v0.1.0`. A build from another commit logs that commit.
 
 ### Repos
 
@@ -751,8 +765,8 @@ a `picture`.
   license, releases and issues.
 
 No git submodules: the overview links to the plugin repos. Installing means
-copying `dist/star-citizen/` into the `plugins/` folder of Commander's
-configuration folder.
+copying the folder `star-citizen` from the ZIP file of a release into the
+`plugins/` folder of Commander's configuration folder.
 
 Layout of `commander-plugin-star-citizen`:
 
@@ -774,13 +788,14 @@ third_party/cig/             CIG's LICENSE and NOTICE
 LICENSE  SECURITY.md         MIT, the plugin's own code
 templates/  assets/pictures/  assets/symbols/
 internal/e2e/                the plugin against the real Commander
-tools/                       symbols, scsim (a fake game)
+tools/                       symbols, scsim (a fake game), release
 tools/plughost/              a module of its own, GPL: Commander's plugin
                              manager for internal/e2e, never shipped
 tools/sdk/                   a module of its own: genproto, sdkwatch
 build.ps1                    builds dist/star-citizen/
-.github/workflows/           ci.yml (vet, test, race, build), sdk-watch.yml
-.github/scripts/             the two halves of the SDK watch
+.github/workflows/           ci.yml (vet, test, race, build), sdk-watch.yml,
+                             release.yml
+.github/scripts/             the two halves of the SDK watch, virustotal.sh
 ```
 
 ### SDK watch

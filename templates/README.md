@@ -6,7 +6,7 @@ change all of them later in Commander.
 Install the plugin and switch it on first. These templates don't work without
 it.
 
-You need Commander 0.3.0-beta.1 or newer. Older versions of Commander can't load
+You need Commander 0.3.0-beta.3 or newer. Older versions of Commander can't load
 these files. The files stay where they are and work once you update Commander.
 
 ## What you get
@@ -101,29 +101,39 @@ If the button already has an `action`, only delete the `state` line.
 
 ## Change things in Commander
 
-Open Commander's window and choose your game profile. Then:
+These steps use the names in versions of Commander newer than 0.3.0-beta.3. In
+older versions, some names are different.
 
-- **A button:** open the **Buttons** tab and choose the button. Under
-  **Shows**, pick **Title** or **Plugin value**. Choose the value and the text
-  around `{value}`. Under **Look**, choose a color, a symbol or your own
-  picture. To run a game action, add the step **Plugin action**.
-- **A light:** open the **Lighting** tab. Under **Status lights**, change the
-  keys or the color, or add a light and choose one of the plugin's signals
-  as its name.
+Open Commander's window and choose your game profile.
 
-Then save.
+To change a button, open the **Buttons** tab and choose the button. Then:
+
+- **To show live data:** under **What this button shows**, choose **Plugin** and
+  pick a value. To add your own text, use **Text before the value** and **Text
+  after the value** under **How this button looks**.
+- **To change its icon or colors:** use **How this button looks**. Under
+  **Icon**, choose an icon. To see all of them, select **More icons...**. To
+  hide the text or the frame, switch off **Show text** or **Show frame**.
+- **To run a game action:** under **What this button does**, select **Add
+  step**, then **Plugin action**, and choose the action.
+
+To change a light, open the **Lighting** tab. Under **Status lights**, change the
+keys or the color. To add a light, select **Add status light** and give it the
+name of one of the plugin's signals.
+
+Then select **Save**.
 
 ## Your own icons
 
-A button can use a PNG file in two ways:
+You can use your own PNG file in two ways:
 
-- **Picture:** under **Look**, choose **Custom picture**. The PNG fills the
-  whole key, and the button shows no title. A square picture of 304 × 304
-  pixels works well. Leave a little room at the edges, because the key's
-  rim hides the outer pixels when you look at it from an angle.
-- **Symbol:** under **Commander style**, choose **Choose symbol**. Use white on
-  a transparent background. Commander colors it with the button's color and
-  adds your title or value below it.
+- **As a picture that fills the button:** under **What this button shows**,
+  choose **Picture**, then **Choose picture**. A square picture of 304 × 304
+  pixels works well. Leave a little room at the edges, because the key's rim
+  hides the outer pixels when you look at it from an angle.
+- **As an icon:** under **How this button looks**, select **More icons...**, then
+  **From a file**. Use white on a transparent background. Commander gives it the
+  button's icon color.
 
 The plugin comes with its own icons. Its `symbols` folder has a white symbol for
 every value and action, and its `pictures` folder has a few colored pictures. Each file has the id of its value or

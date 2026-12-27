@@ -30,7 +30,7 @@ func TestGeneratedCodeIsComparedBeforeAnyCodeRuns(t *testing.T) {
 }
 
 func TestNoWorkflowCachesGo(t *testing.T) {
-	for _, name := range []string{"ci.yml", "sdk-watch.yml"} {
+	for _, name := range []string{"ci.yml", "sdk-watch.yml", "release.yml"} {
 		text := workflow(t, name)
 		if setups, uncached := strings.Count(text, "uses: actions/setup-go@"), strings.Count(text, "cache: false"); setups != uncached {
 			t.Errorf("%s: %d of %d Go setups without a cache", name, uncached, setups)

@@ -39,12 +39,13 @@ The plugin finds the game's passphrase by itself.
 
 INSTALL THE PLUGIN
 
-You need Commander 0.3.0-beta.1 or newer.
+You need Windows and Commander 0.3.0-beta.3 or newer.
 
 1. In Commander, open Settings, go to Logging and files, and click Open next
    to the configuration folder.
 2. Open the plugins folder there. If it isn't there, create it.
-3. Copy this whole folder into it. The folder's name must be star-citizen.
+3. Copy the star-citizen folder, the one that this file is in, into it. Keep
+   the folder's name.
 4. Switch the plugin on in Commander's Settings. Commander asks whether you
    trust the plugin.
 
@@ -52,14 +53,11 @@ You need Commander 0.3.0-beta.1 or newer.
 UPDATE THE PLUGIN
 
 1. Switch the plugin off in Commander's Settings.
-2. In plugins\star-citizen, delete everything except the data folder.
-3. Copy the new files into plugins\star-citizen.
+2. In plugins\star-citizen, delete everything except the data folder. That
+   folder holds your own files.
+3. Drag the star-citizen folder from the new ZIP file into the plugins folder.
 4. Switch the plugin on in Commander's Settings. Commander asks again
    whether you trust the plugin.
-
-In Commander 0.3.0-beta.2 and older, you first see a message saying that the
-plugin's files changed. Switch the plugin on once more, and Commander asks
-whether you trust it.
 
 
 SET UP BUTTONS AND LIGHTS
