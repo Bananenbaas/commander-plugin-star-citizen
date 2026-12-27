@@ -51,5 +51,6 @@ It reads commands, one per line:
 | `loadlayout <folder>` | Loads a configuration. That folder needs the file `plughost-test` too |
 
 It writes one JSON object per line: `log` for a line of Commander's log,
-`changed` when Commander would draw its buttons again, and `answer` after each
-command, with an `error` when it failed.
+`changed` when Commander would draw its buttons again, `failed` with the action
+when its button would show that it didn't work, and `answer` after each command,
+with an `error` when the command failed.

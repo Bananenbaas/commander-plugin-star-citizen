@@ -20,6 +20,7 @@ import (
 const (
 	secret                = "secret"
 	displayName           = "SC Link (unofficial)"
+	doesNotKnowFailed     = `unknown message "failed"; ignored`
 	frameEvery            = 50 * time.Millisecond
 	valuesThatFollowSpeed = 2
 	maxChangesInSecond    = 3 * valuesThatFollowSpeed
@@ -99,6 +100,7 @@ func TestRealCommander(t *testing.T) {
 	c.wantsPressedOnce(g, "v_toggle_landing_system")
 	c.wantsCalmFlight(g)
 	c.wantsEjectOnlyAfterHolding(g)
+	c.wantsFailureOnTheButton(g)
 
 	c.wantsCleanEnd()
 	write(t, "a note", folder, "plugins", pluginID, "data", "note.txt")
@@ -117,7 +119,7 @@ func TestRealCommander(t *testing.T) {
 	}
 
 	for _, word := range []string{"ignored", "left out", "refused", "dropped", "error output", "did not end within"} {
-		if c.countLogs(word) != 0 {
+		if c.countLogs(word) != c.countLogsWithBoth(word, doesNotKnowFailed) {
 			t.Errorf("Commander's log says %q", word)
 		}
 	}
@@ -136,6 +138,53 @@ func (c *commander) countLogs(text string) (lines int) {
 		}
 	}
 	return lines
+}
+
+func (c *commander) countLogsWithBoth(one, other string) (lines int) {
+	for _, l := range c.logs() {
+		if strings.Contains(l, one) && strings.Contains(l, other) {
+			lines++
+		}
+	}
+	return lines
+}
+
+func (c *commander) failures() (actions []string) {
+	for _, e := range c.seen() {
+		if e.Failed != "" {
+			actions = append(actions, e.Failed)
+		}
+	}
+	return actions
+}
+
+func (c *commander) wantsFailureOnTheButton(g *game) {
+	c.t.Helper()
+	if got := c.failures(); len(got) != 0 {
+		c.t.Errorf("before an action failed, the buttons of %q show a failure", got)
+	}
+	g.AnswerTrigger(pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_FAILED, nil)
+	defer g.AnswerTrigger(pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_OK, nil)
+	var want []string
+	for range 2 {
+		c.mustDo("action", pluginID, "lights")
+		want = append(want, "lights")
+		c.waitUntil("a failed action", func(answer) bool {
+			return len(c.failures()) == len(want) || c.countLogs(doesNotKnowFailed) == 1
+		})
+	}
+	time.Sleep(time.Second)
+	knows := c.countLogs(doesNotKnowFailed) == 0
+	c.t.Logf("Commander knows failed actions: %v", knows)
+	if !knows {
+		return
+	}
+	if got := c.failures(); !slices.Equal(got, want) {
+		c.t.Errorf("the buttons of %q show a failure, want %q", got, want)
+	}
+	if got := c.countLogs(`action "lights" failed: The game answered FAILED.`); got != len(want) {
+		c.t.Errorf("Commander logged the reason %d times, want %d", got, len(want))
+	}
 }
 
 func (c *commander) wantsWholeOffer() {

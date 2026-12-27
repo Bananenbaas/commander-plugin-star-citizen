@@ -85,6 +85,7 @@ func BenchmarkFrameThatChangesEverythingToLine(b *testing.B) {
 type nowhere struct{}
 
 func (nowhere) Send([]protocol.Value, []protocol.Signal) error { return nil }
+func (nowhere) Fail(protocol.Failure) error                    { return nil }
 func (nowhere) Log(string) (bool, error)                       { return true, nil }
 
 func BenchmarkUnchangedFrame(b *testing.B) {

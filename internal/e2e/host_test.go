@@ -31,6 +31,7 @@ type event struct {
 	AtMs    int64 `json:"at_ms"`
 	Log     string
 	Changed bool
+	Failed  string
 	Answer  *answer
 }
 

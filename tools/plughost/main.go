@@ -28,6 +28,7 @@ type event struct {
 	AtMs    int64   `json:"at_ms"`
 	Log     string  `json:"log,omitempty"`
 	Changed bool    `json:"changed,omitempty"`
+	Failed  string  `json:"failed,omitempty"`
 	Answer  *answer `json:"answer,omitempty"`
 }
 
@@ -153,6 +154,12 @@ func (h *host) action(id, name string, held bool) error {
 		return send(id, name)
 	case func(action.Plugin, bool) error:
 		return send(action.Plugin{Plugin: id, Action: name}, held)
+	case func(action.Plugin, bool, func(error)) error:
+		return send(action.Plugin{Plugin: id, Action: name}, held, func(err error) {
+			if err != nil {
+				h.write(event{Failed: name})
+			}
+		})
 	}
 	return errors.New("this version of Commander takes actions in another way")
 }

@@ -102,7 +102,7 @@ missing in Commander v0.3.0-beta.3 and older.
 |---|---|---|---|
 | 28 | Press the action buttons of the ready-made profile | One press is one action in the game | |
 | 29 | Press the other actions that fit your ship | The same; write down the ones that do nothing | |
-| 30 | Set **Game Telemetry Actions** to **No** and press a button | Nothing happens in the game, and the log says to switch the option on | |
+| 30 | Set **Game Telemetry Actions** to **No** and press a button | Nothing happens in the game, and the log says to switch the option on. A DisplayPad button shows a warning sign for 2 seconds (in a version of Commander newer than v0.3.0-beta.3) | |
 
 ## Technical information
 

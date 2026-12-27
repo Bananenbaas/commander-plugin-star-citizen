@@ -206,9 +206,9 @@ func (l *loop) run(ctx context.Context, commander *input, game gameLink, outputE
 		case err := <-outputEnded:
 			return err
 		case p := <-commander.presses:
-			l.logOncePerConnection(l.worker.offer(p))
-		case line := <-l.worker.lines:
-			l.logOncePerConnection(line)
+			l.report(result{p.actionID, l.worker.offer(p)})
+		case r := <-l.worker.failures:
+			l.report(r)
 		case link := <-game.links:
 			l.showLink(link)
 		case f := <-game.frames:
@@ -238,6 +238,16 @@ func (l *loop) showFrame(f *pb.TelemetryStreamResponse) {
 
 func (l *loop) tick() {
 	l.faults.contain(func() { l.box.Put(l.board.Tick(time.Now())) })
+}
+
+func (l *loop) report(r result) {
+	if !r.failed {
+		return
+	}
+	if protocol.ValidID(r.actionID) {
+		l.box.Fail(protocol.Failure{ID: r.actionID, Reason: r.reason})
+	}
+	l.logOncePerConnection(r.line)
 }
 
 func (l *loop) logOncePerConnection(line string) {

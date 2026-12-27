@@ -53,6 +53,8 @@ func (r *rig) Send(values []protocol.Value, signals []protocol.Signal) error {
 	return r.write(strings.Join(parts, " "))
 }
 
+func (r *rig) Fail(f protocol.Failure) error { return r.write("failed " + f.ID + " " + f.Reason) }
+
 func (r *rig) Log(line string) (bool, error) { return true, r.write("log " + line) }
 
 func (r *rig) write(what string) error {
@@ -297,6 +299,42 @@ func TestSignalDoesNotWaitForAllLogLines(t *testing.T) {
 	})
 }
 
+func TestFailedActionGoesBeforeTheLogLinesAndAfterASignal(t *testing.T) {
+	inBubble(t, func(t *testing.T, r *rig) {
+		unblock := r.block()
+		for i := range 50 {
+			r.box.Log(fmt.Sprint(i))
+		}
+		r.at(0)
+		r.box.Fail(protocol.Failure{ID: "gear", Reason: "one"})
+		r.box.Fail(protocol.Failure{ID: "gear", Reason: "one"})
+		r.box.Put(gear(true))
+		unblock()
+		r.at(time.Second)
+		written := r.written()
+		if want := []string{"0s gear:true", "0s failed gear one", "0s failed gear one", "0s log 1"}; !slices.Equal(written[1:5], want) {
+			t.Errorf("writes %q, want %q", written[1:5], want)
+		}
+	})
+}
+
+func TestOldestFailedActionsAreDropped(t *testing.T) {
+	inBubble(t, func(t *testing.T, r *rig) {
+		unblock := r.block()
+		r.box.Log("first")
+		r.at(0)
+		for i := range maxWaitingFailures + 3 {
+			r.box.Fail(protocol.Failure{ID: "gear", Reason: fmt.Sprint(i)})
+		}
+		unblock()
+		r.at(time.Second)
+		written := r.written()
+		if len(written) != maxWaitingFailures+1 || written[1] != "0s failed gear 3" {
+			t.Errorf("%d writes: %q", len(written), written)
+		}
+	})
+}
+
 func TestOldestLogLinesAreDropped(t *testing.T) {
 	inBubble(t, func(t *testing.T, r *rig) {
 		unblock := r.block()
@@ -326,13 +364,14 @@ func TestLastFlush(t *testing.T) {
 		r.speed("2")
 		r.at(100 * time.Millisecond)
 		r.box.Log("bye")
+		r.box.Fail(protocol.Failure{ID: "gear"})
 		r.cancel()
 		if err := <-r.ended; err != nil || time.Since(r.start) != 100*time.Millisecond {
 			t.Errorf("got %v after %v", err, time.Since(r.start))
 		}
 		written := r.written()
 		slices.Sort(written)
-		if want := []string{"0s speed=1", "100ms log bye", "100ms speed=2"}; !slices.Equal(written, want) {
+		if want := []string{"0s speed=1", "100ms failed gear", "100ms log bye", "100ms speed=2"}; !slices.Equal(written, want) {
 			t.Errorf("writes %q, want %q", written, want)
 		}
 	})

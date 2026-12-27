@@ -13,13 +13,15 @@ import (
 )
 
 const (
-	ValueGap       = 500 * time.Millisecond
-	SlowValueGap   = 1 * time.Second
-	maxWaitingLogs = 98
+	ValueGap           = 500 * time.Millisecond
+	SlowValueGap       = 1 * time.Second
+	maxWaitingLogs     = 98
+	maxWaitingFailures = 100
 )
 
 type Writer interface {
 	Send(values []protocol.Value, signals []protocol.Signal) error
+	Fail(f protocol.Failure) error
 	Log(line string) (sent bool, err error)
 }
 
@@ -32,6 +34,7 @@ type Outbox struct {
 	values      paced
 	slowValues  paced
 	urgent      bool
+	failures    []protocol.Failure
 	logs        []string
 	droppedLogs int
 }
@@ -63,6 +66,16 @@ func (o *Outbox) Put(c catalog.Change) {
 		o.slowValues.put(v)
 	}
 	o.urgent = o.urgent || c.Urgent
+}
+
+func (o *Outbox) Fail(f protocol.Failure) {
+	defer o.wakeWriter()
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if len(o.failures) == maxWaitingFailures {
+		o.failures = slices.Delete(o.failures, 0, 1)
+	}
+	o.failures = append(o.failures, f)
 }
 
 func (o *Outbox) Log(line string) {
@@ -120,6 +133,9 @@ func (o *Outbox) write(values []protocol.Value, signals []protocol.Signal) (wrot
 	if len(values)+len(signals) > 0 {
 		return true, o.writer.Send(values, signals)
 	}
+	if f, waiting := o.takeFailure(); waiting {
+		return true, o.writer.Fail(f)
+	}
 	if line, waiting := o.takeLog(); waiting {
 		_, err := o.writer.Log(line)
 		return true, err
@@ -165,6 +181,17 @@ func (p *paced) take(atOnce bool) []protocol.Value {
 	}
 	p.takenAt = time.Now()
 	return p.latest.take()
+}
+
+func (o *Outbox) takeFailure() (f protocol.Failure, waiting bool) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if len(o.failures) == 0 {
+		return protocol.Failure{}, false
+	}
+	f = o.failures[0]
+	o.failures = slices.Delete(o.failures, 0, 1)
+	return f, true
 }
 
 func (o *Outbox) takeLog() (line string, waiting bool) {

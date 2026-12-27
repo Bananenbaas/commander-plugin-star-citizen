@@ -36,9 +36,25 @@ type press struct {
 }
 
 type waitingPress struct {
+	actionID   string
 	gameAction string
 	name       string
 	at         time.Time
+}
+
+type outcome struct {
+	failed bool
+	reason string
+	line   string
+}
+
+var succeeded = outcome{}
+
+func failure(reason, line string) outcome { return outcome{failed: true, reason: reason, line: line} }
+
+type result struct {
+	actionID string
+	outcome
 }
 
 type worker struct {
@@ -47,7 +63,7 @@ type worker struct {
 	features []string
 	faults   *faults
 	queue    chan waitingPress
-	lines    chan string
+	failures chan result
 }
 
 func newWorker(
@@ -60,24 +76,24 @@ func newWorker(
 		features: features,
 		faults:   newFaults("an action", log),
 		queue:    make(chan waitingPress, maxWaitingPresses),
-		lines:    make(chan string),
+		failures: make(chan result),
 	}
 }
 
-func (w *worker) offer(p press) (line string) {
+func (w *worker) offer(p press) outcome {
 	action, known := catalog.ActionByID(p.actionID)
 	if !known {
-		return lineUnknown(p.actionID)
+		return unknownAction(p.actionID)
 	}
 	name := w.texts.Actions[action.ID].Name
 	if !action.IsFor(w.features) {
-		return lineNeedsConfirm(name)
+		return needsConfirm(name)
 	}
 	select {
-	case w.queue <- waitingPress{action.Game, name, p.at}:
-		return noLine
+	case w.queue <- waitingPress{action.ID, action.Game, name, p.at}:
+		return succeeded
 	default:
-		return lineDropped(name)
+		return dropped(name)
 	}
 }
 
@@ -87,12 +103,12 @@ func (w *worker) run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case p := <-w.queue:
-			line := w.handle(ctx, p)
-			if line == noLine {
+			o := w.handle(ctx, p)
+			if !o.failed {
 				continue
 			}
 			select {
-			case w.lines <- line:
+			case w.failures <- result{p.actionID, o}:
 			case <-ctx.Done():
 				return
 			}
@@ -100,52 +116,59 @@ func (w *worker) run(ctx context.Context) {
 	}
 }
 
-func (w *worker) handle(ctx context.Context, p waitingPress) (line string) {
+func (w *worker) handle(ctx context.Context, p waitingPress) outcome {
 	if time.Since(p.at) > maxPressAge {
-		return lineDropped(p.name)
+		return dropped(p.name)
 	}
 	ctx, cancel := context.WithTimeout(ctx, actionLimit)
 	defer cancel()
+	o := failure("Error in the plugin.", noLine)
 	w.faults.contain(func() {
 		answer, err := w.trigger(ctx, p.gameAction)
-		line = lineAnswer(p.name, answer, err)
+		o = answered(p.name, answer, err)
 	})
-	return line
+	return o
 }
 
-func lineUnknown(actionID string) string {
-	if !protocol.ValidID(actionID) {
-		return lineUnknownAction
+func unknownAction(actionID string) outcome {
+	line := lineUnknownAction
+	if protocol.ValidID(actionID) {
+		line = fmt.Sprintf("%s %q", lineUnknownAction, actionID)
 	}
-	return fmt.Sprintf("%s %q", lineUnknownAction, actionID)
+	return failure("Unknown action.", line)
 }
 
 func lineAction(name, whatHappened string) string {
 	return `action "` + name + `"` + whatHappened
 }
 
-func lineNeedsConfirm(name string) string {
-	return lineAction(name, " wasn't sent: this version of Commander can't make you hold the button; update Commander to use it")
+func needsConfirm(name string) outcome {
+	return failure("This version of Commander can't make you hold the button. Update Commander to use it.",
+		lineAction(name, " wasn't sent: this version of Commander can't make you hold the button; update Commander to use it"))
 }
 
-func lineDropped(name string) string {
-	return lineAction(name, " wasn't sent: the plugin couldn't handle the button press in time")
+func dropped(name string) outcome {
+	return failure("The plugin couldn't handle the button press in time.",
+		lineAction(name, " wasn't sent: the plugin couldn't handle the button press in time"))
 }
 
-func lineAnswer(name string, answer pb.TriggerGameActionStatus, err error) string {
+func answered(name string, answer pb.TriggerGameActionStatus, err error) outcome {
 	switch {
 	case errors.Is(err, telemetry.ErrNotConnected):
-		return lineAction(name, " got no response: the game isn't connected")
+		return failure("The game isn't connected.", lineAction(name, " got no response: the game isn't connected"))
 	case errors.Is(err, telemetry.ErrNotListed):
-		return lineAction(name, " isn't available: this game version doesn't offer it, or Game Telemetry Actions is off")
+		return failure("This game version doesn't offer it, or Game Telemetry Actions is off.",
+			lineAction(name, " isn't available: this game version doesn't offer it, or Game Telemetry Actions is off"))
 	case status.Code(err) == codes.PermissionDenied:
-		return lineActionsOff
+		return failure("Switch on Game Telemetry Actions in the game's options.", lineActionsOff)
 	case err != nil:
-		return lineAction(name, ": error "+status.Code(err).String())
+		code := status.Code(err).String()
+		return failure("Error "+code+".", lineAction(name, ": error "+code))
 	case answer == pb.TriggerGameActionStatus_TRIGGER_GAME_ACTION_STATUS_OK:
-		return noLine
+		return succeeded
 	}
-	return lineAction(name, ": the game answered "+strings.TrimPrefix(answer.String(), "TRIGGER_GAME_ACTION_STATUS_"))
+	word := strings.TrimPrefix(answer.String(), "TRIGGER_GAME_ACTION_STATUS_")
+	return failure("The game answered "+word+".", lineAction(name, ": the game answered "+word))
 }
 
 const maxActionListLines = 40

@@ -577,6 +577,16 @@ connection before them. "No answer, the game is not connected" does not say
 that the action was not sent: it may have gone out just before the connection
 ended.
 
+Commander also gets a `failed` message for every press that didn't work, so that
+it can show a warning sign on the button:
+`{"failed": {"id": "gear", "reason": "The game isn't connected."}}`. It comes once
+per press, for each of the causes above, for a dangerous action that this Commander
+can't confirm, for an id the plugin doesn't know and for an error in the plugin
+itself. It leaves at most about 1.5 s after the press: 0.5 s of waiting and the 1 s
+limit. An action that works sends nothing. Commander logs the reason at every
+press. The plugin's own log lines stay for the versions of Commander that don't
+know the message; those ignore it, with one line in their log.
+
 ### Messages to Commander
 
 On start: read Commander's `hello`, answer with the plugin's `hello` (all

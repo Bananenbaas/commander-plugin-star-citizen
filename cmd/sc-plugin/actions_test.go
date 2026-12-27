@@ -37,14 +37,26 @@ func TestPanicInAnActionIsContained(t *testing.T) {
 			w.run(ctx)
 			close(ended)
 		}()
+		var failed []result
+		go func() {
+			for r := range w.failures {
+				failed = append(failed, r)
+			}
+		}()
 		for _, id := range []string{"gear", "gear", "lights"} {
-			if line := w.offer(press{id, time.Now()}); line != noLine {
-				t.Error(line)
+			if o := w.offer(press{id, time.Now()}); o.failed {
+				t.Error(o.line)
 			}
 		}
 		synctest.Wait()
 		cancel()
 		<-ended
+		close(w.failures)
+		synctest.Wait()
+		inThePlugin := result{"gear", outcome{failed: true, reason: "Error in the plugin."}}
+		if want := []result{inThePlugin, inThePlugin}; !slices.Equal(failed, want) {
+			t.Errorf("failed %+v", failed)
+		}
 		if want := []string{"v_toggle_landing_system", "v_toggle_landing_system", "v_lights"}; !slices.Equal(sent, want) {
 			t.Errorf("sent %q", sent)
 		}
@@ -62,8 +74,8 @@ func TestOnlyAValidActionIDIsRepeatedInTheLog(t *testing.T) {
 		{"other characters", "gear\n{}", "unknown action"},
 		{"empty", "", "unknown action"},
 	} {
-		if line := w.offer(press{tt.id, time.Now()}); line != tt.want {
-			t.Errorf("%s: %.80q", tt.name, line)
+		if o := w.offer(press{tt.id, time.Now()}); !o.failed || o.line != tt.want {
+			t.Errorf("%s: %.80q", tt.name, o.line)
 		}
 	}
 }
@@ -99,19 +111,19 @@ func TestDangerousActionNeedsACommanderThatCanConfirm(t *testing.T) {
 
 func TestLinesAboutActionsFitInTheLog(t *testing.T) {
 	longest := strings.Repeat("W", protocol.MaxText)
-	lines := []string{
-		lineNeedsConfirm(longest), lineDropped(longest),
-		lineAnswer(longest, 0, telemetry.ErrNotConnected), lineAnswer(longest, 0, telemetry.ErrNotListed),
+	outcomes := []outcome{
+		needsConfirm(longest), dropped(longest), unknownAction(longest),
+		answered(longest, 0, telemetry.ErrNotConnected), answered(longest, 0, telemetry.ErrNotListed),
 	}
 	for code := range codes.Unauthenticated + 1 {
-		lines = append(lines, lineAnswer(longest, 0, status.Error(code, "text")))
+		outcomes = append(outcomes, answered(longest, 0, status.Error(code, "text")))
 	}
 	for answer := range pb.TriggerGameActionStatus_name {
-		lines = append(lines, lineAnswer(longest, pb.TriggerGameActionStatus(answer), nil))
+		outcomes = append(outcomes, answered(longest, pb.TriggerGameActionStatus(answer), nil))
 	}
-	for _, line := range lines {
-		if len(line) > protocol.MaxLogText {
-			t.Errorf("%d characters: %q", len(line), line)
+	for _, o := range outcomes {
+		if len(o.line) > protocol.MaxLogText || len(o.reason) > protocol.MaxReason {
+			t.Errorf("too long: %+v", o)
 		}
 	}
 }

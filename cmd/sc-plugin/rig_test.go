@@ -140,6 +140,7 @@ func parseLine(t testing.TB, at time.Duration, raw string) line {
 	var m struct {
 		Hello  json.RawMessage
 		Log    string
+		Failed *struct{ ID, Reason string }
 		Value  *struct{ ID, Text, Color, Symbol string }
 		Signal *struct {
 			ID string
@@ -158,6 +159,8 @@ func parseLine(t testing.TB, at time.Duration, raw string) line {
 		l.state = m.Value.Text + m.Value.Color
 	case m.Signal != nil:
 		l.kind, l.id, l.state = "signal", m.Signal.ID, fmt.Sprint(m.Signal.On)
+	case m.Failed != nil:
+		l.kind, l.id, l.state = "failed", m.Failed.ID, m.Failed.Reason
 	default:
 		l.kind, l.state = "log", m.Log
 	}
