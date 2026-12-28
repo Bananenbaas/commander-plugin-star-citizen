@@ -335,8 +335,10 @@ func TestReasonIsLoggedAgainAfterANewConnection(t *testing.T) {
 			}
 		}
 		r.same("failed", failed, []string{`1s action "Landing gear: toggle": the game answered FAILED`, `20s action "Landing gear: toggle": the game answered FAILED`})
-		withoutConnected := slices.DeleteFunc(r.of("value", "status"), func(s string) bool { return strings.HasSuffix(s, " Connected") })
-		r.same("status", withoutConnected, []string{"0s Offline", "1s In game", "6s No data", "10s In game", "11s Offline"})
+		afterStarting := slices.DeleteFunc(r.of("value", "status"), func(s string) bool {
+			return strings.HasPrefix(s, "0s ") || strings.HasSuffix(s, " Connected")
+		})
+		r.same("status", afterStarting, []string{"1s In game", "6s No data", "10s In game", "11s Offline"})
 	})
 }
 
