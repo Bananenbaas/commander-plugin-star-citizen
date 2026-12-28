@@ -1,3 +1,5 @@
+github.com/Bananenbaas/commander-plugins v0.3.0 h1:p8X+jFycdc2xUZjzencsSIgJOnyWkwrQiydQiWrgkfk=
+github.com/Bananenbaas/commander-plugins v0.3.0/go.mod h1:yG7vbqQUlp31OVhLy+KHWikuBwkO9banSClo8N56EME=
 github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
 github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
 github.com/golang/protobuf v1.5.4 h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek=
