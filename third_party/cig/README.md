@@ -1,8 +1,8 @@
 # Files from CIG's Star Citizen SDK
 
 - Source: https://github.com/cig-oss/starcitizen-sdk
-- Tag: `sc-5.0.4`
-- Commit: `6142464dc436238ea2b69ba714de5605272742ea`
+- Tag: `sc-5.0.5`
+- Commit: `00ce583d9a1788de2fa23da08b6840db21c7c2a0`
 
 | In this repo | What it is |
 |---|---|
