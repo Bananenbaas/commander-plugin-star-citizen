@@ -19,8 +19,9 @@ const (
 	pluginID     = "star-citizen"
 	minCommander = "v0.3.0-beta.3"
 
-	infoFile = "plugin-release.json"
-	sumsFile = "SHA256SUMS.txt"
+	programFile = "sc-plugin.exe"
+	infoFile    = "plugin-release.json"
+	sumsFile    = "SHA256SUMS.txt"
 )
 
 var versionForm = regexp.MustCompile(`\Av(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[1-9][0-9]*)?\z`)
@@ -47,16 +48,20 @@ func makeRelease(version, from, to string) error {
 	if err := requireEmpty(to); err != nil {
 		return err
 	}
-	zipName := pluginID + "-" + strings.TrimPrefix(version, "v") + ".zip"
+	info, err := infoOf(version)
+	if err != nil {
+		return err
+	}
+	if built, err := os.ReadFile(filepath.Join(from, infoFile)); err != nil {
+		return err
+	} else if !bytes.Equal(built, info) {
+		return fmt.Errorf("%s in the built folder isn't the one of %s", infoFile, version)
+	}
 	zipped, err := zipFolder(from)
 	if err != nil {
 		return err
 	}
-	info, err := json.MarshalIndent(releaseInfo{pluginID, version, minCommander, zipName}, "", "  ")
-	if err != nil {
-		return err
-	}
-	files := []file{{zipName, zipped}, {infoFile, append(info, '\n')}}
+	files := []file{{zipNameOf(version), zipped}, {infoFile, info}}
 	files = append(files, file{sumsFile, sumsOf(files)})
 	if err := os.MkdirAll(to, 0o755); err != nil {
 		return err
@@ -69,11 +74,20 @@ func makeRelease(version, from, to string) error {
 	return nil
 }
 
+func zipNameOf(version string) string {
+	return pluginID + "-" + strings.TrimPrefix(version, "v") + ".zip"
+}
+
+func infoOf(version string) ([]byte, error) {
+	info, err := json.MarshalIndent(releaseInfo{pluginID, version, minCommander, zipNameOf(version)}, "", "  ")
+	return append(info, '\n'), err
+}
+
 func checkBuilt(folder string) error {
 	if filepath.Base(folder) != pluginID {
 		return fmt.Errorf("the built folder has to be named %s", pluginID)
 	}
-	for _, needed := range []string{"plugin.toml", "sc-plugin.exe"} {
+	for _, needed := range []string{"plugin.toml", programFile, infoFile} {
 		if info, err := os.Lstat(filepath.Join(folder, needed)); err != nil || !info.Mode().IsRegular() {
 			return fmt.Errorf("the built folder holds no %s", needed)
 		}

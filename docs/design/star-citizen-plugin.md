@@ -745,7 +745,10 @@ a `picture`.
   - `plugin-release.json` holds the plugin's id, the version, the oldest version
     of Commander that it works with and the name of the ZIP file. It is not
     in `plugin.toml`, where Commander refuses a key that it doesn't know. Its own
-    name never changes, so that a program can find it in any release.
+    name never changes, so that a program can find it in any release. The same
+    file is in the ZIP file, next to `plugin.toml`, where Commander reads which
+    version is installed. `build.ps1` writes it for every build, with the
+    version that the program itself says; the release stops if that isn't the tag.
   - `SHA256SUMS.txt` holds the checksums of both, in the form of `sha256sum`.
 
   `tools/release` makes these files. The workflow sends the ZIP file to

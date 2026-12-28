@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"google.golang.org/grpc/grpclog"
 
@@ -17,6 +19,10 @@ import (
 var version = "dev"
 
 func main() {
+	if slices.Equal(os.Args[1:], []string{"-version"}) {
+		fmt.Println(version)
+		return
+	}
 	silenceLibraries()
 	search := &passphraseSearch{
 		pluginDir:       pluginDir(),

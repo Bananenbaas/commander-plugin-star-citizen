@@ -73,6 +73,9 @@ jobs:
       - name: The files match their checksums
         working-directory: files
         run: sha256sum --check --strict SHA256SUMS.txt
+      - name: The ZIP file holds the same plugin-release.json
+        working-directory: files
+        run: unzip -p "star-citizen-${TAG#v}.zip" star-citizen/plugin-release.json | cmp - plugin-release.json
       - name: Scan the ZIP file with VirusTotal
         env:
           VT_API_KEY: ${{ secrets.VIRUSTOTAL }}

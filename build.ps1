@@ -93,6 +93,11 @@ function Find-LocalPath([string]$Program) {
     }
 }
 
+function Write-ReleaseInfo {
+    go run -C $repo ./tools/release -describe $dist
+    Assert-Success 'Asking the program for its version'
+}
+
 function Get-FilesWithoutFollowingLinks([string]$Folder) {
     foreach ($item in Get-ChildItem -LiteralPath $Folder -Force) {
         if (-not $item.PSIsContainer) {
@@ -154,6 +159,7 @@ function New-DistFolder {
         Remove-Item -LiteralPath $program -Force
         Stop-Build "$programName holds a path of this PC, so it was deleted: $leaked"
     }
+    Write-ReleaseInfo
 
     $copies = @{
         'dist-files\plugin.toml'    = 'plugin.toml'
